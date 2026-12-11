@@ -1,0 +1,75 @@
+/* The FastAPI page injects its same-origin endpoint before this script loads. */
+window.BedsideLiveChat = (() => {
+  'use strict';
+  const endpoint = window.BedsideChatEndpoint;
+  const active = typeof endpoint === 'string' && endpoint === '/api/chat';
+  let history = [];
+
+  async function ask(question, signal) {
+    const response = await fetch(endpoint, {
+      method: 'POST', signal, cache: 'no-store', credentials: 'same-origin',
+      headers: {'Content-Type':'application/json'}, body: JSON.stringify({question, history})
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.message || '暂时无法连接咨询服务，请稍后重试。');
+    }
+    const result = await response.json();
+    if (result.kind === 'urgent') return {urgent:true};
+    const cards = new Map(result.sources.map(s => [s.id, s]));
+    const lines = result.claims.map(claim => {
+      const card = cards.get(claim.source);
+      if (!card || !claim.text) throw new Error('这句回答的出处不完整，请重试。');
+      return {text:claim.text, card};
+    });
+    const text = [result.message, ...lines.map(x => x.text), result.followup].filter(Boolean).join('\n');
+    if (!text) throw new Error('本次没有收到完整答复，请重试。');
+    return {text, lines, intro:result.message, followup:result.followup, model:result.model,
+      options:[{label:'整理给医生', action:'memo'}]};
+  }
+
+  function remember(question, answer) {
+    history = [...history, {question, answer:answer.slice(0,2000)}].slice(-6);
+  }
+
+  function sourceLine(line, number) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cited-line';
+    const sentence = document.createElement('p');
+    sentence.textContent = line.text;
+    const disclosure = document.createElement('details');
+    disclosure.className = 'evidence-note';
+    const summary = document.createElement('summary');
+    const card = line.card;
+    summary.textContent = card.id === 'patient' ? '核对您提供的原句' : '依据 ' + number + ' · ' + card.institution;
+    const content = document.createElement('div');
+    const extract = document.createElement('p');
+    extract.textContent = (card.id === 'patient' ? '“' : '依据摘要　') + card.text + (card.id === 'patient' ? '”' : '');
+    content.append(extract);
+    if (card.url && /^https:\/\//i.test(card.url)) {
+      const location = document.createElement('p');
+      location.textContent = '原文位置　' + card.title + ' · ' + card.section;
+      if (card.review_id) location.textContent += '（复核编号 ' + card.review_id + '）';
+      const link = document.createElement('a');
+      link.className = 'source-link'; link.href = card.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = '打开机构原文 ↗'; content.append(location, link);
+    }
+    disclosure.append(summary, content); wrap.append(sentence, disclosure); return wrap;
+  }
+
+  function render(bubble, reply) {
+    if (reply.intro) bubble.append(document.createTextNode(reply.intro));
+    reply.lines.forEach((line, i) => bubble.append(sourceLine(line, i + 1)));
+    if (reply.followup) {
+      const question = document.createElement('p');
+      question.className = 'next-question'; question.textContent = reply.followup; bubble.append(question);
+    }
+    if (reply.model) {
+      const mark = document.createElement('small');
+      mark.className = 'model-attribution'; mark.textContent = '本轮模型 · ' + reply.model; bubble.append(mark);
+    }
+  }
+
+  return {active, ask, remember, render, clear() { history = []; },
+    memo() {return history.slice(-3).map(turn => '我想问医生：' + turn.question).join('\n');}};
+})();

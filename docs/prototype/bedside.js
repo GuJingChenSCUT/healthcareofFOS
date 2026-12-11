@@ -9,7 +9,9 @@
   const resetDialog = byId('reset-dialog');
   const memoText = byId('memo-text');
   const hasSpeechOutput = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-  const liveModelPreview = new URLSearchParams(location.search).get('model') === 'live';
+  const live = window.BedsideLiveChat;
+  let continuous = false;
+  let voiceEpoch = 0;
   let modelRequest = null;
   let session = model.newSession();
   let lastReply = model.welcome;
@@ -42,18 +44,30 @@
   function setHint(message) { byId('input-hint').textContent = message; }
   function stopReading() { if (hasSpeechOutput) window.speechSynthesis.cancel(); }
   function interruptTurn() {
+    continuous = false;
+    voiceEpoch++;
     modelRequest?.abort();
     modelRequest = null;
     abortCapture();
     stopReading();
   }
-  function speak(reply) {
-    if (!readAloud || !hasSpeechOutput || helpActive || memoDialog.open || resetDialog.open || !reply) return;
+  function speak(reply, after) {
+    if (!readAloud || !hasSpeechOutput || helpActive || memoDialog.open || resetDialog.open || !reply) {
+      after?.();
+      return;
+    }
     stopReading();
     const details = (reply.parts || []).map(([label, text]) => label + '。' + text);
     const utterance = new SpeechSynthesisUtterance([reply.text, ...details].join('。'));
     utterance.lang = 'zh-CN';
     utterance.rate = 0.94;
+    if (after) {
+      const epoch = voiceEpoch;
+      utterance.onend = () => { if (epoch === voiceEpoch && continuous) after(); };
+      utterance.onerror = () => {
+        if (epoch === voiceEpoch && continuous) typingFallback('朗读已中断。答复保留在对话中，您可以打字或重试语音。');
+      };
+    }
     window.speechSynthesis.speak(utterance);
   }
   function updateReadToggle() {
@@ -65,8 +79,12 @@
   }
 
   function updatePrimary() {
-    let label = '开始说话', symbol = 'mic';
-    if (recording) {
+    let label = live.active ? '开始连续说话' : '开始说话', symbol = 'mic';
+    if (continuous) {
+      label = '结束连续对话'; symbol = 'stop';
+    } else if (modelRequest) {
+      label = '取消本次提问'; symbol = 'stop';
+    } else if (recording) {
       label = {opening:'取消开启', listening:'结束说话', stopping:'结束收音'}[recording.phase];
       symbol = 'stop';
     } else if (draft.value.trim()) {
@@ -91,14 +109,13 @@
     updatePrimary();
   }
   function typingFallback(message) {
-    abortCapture(); textMode = true;
+    interruptTurn(); textMode = true;
     updatePrimary(); setHint(message);
     draft.focus({preventScroll:true});
   }
   function startCapture() {
-    modelRequest?.abort();
     const Recognition = speechInputClass();
-    if (!navigator.onLine) { setHint('当前离线。已加载的求助卡仍可打开。'); return; }
+    if (!navigator.onLine) { interruptTurn(); setHint('当前离线。已加载的求助卡仍可打开。'); return; }
     if (!Recognition || !window.isSecureContext) {
       typingFallback('此浏览器无法使用语音。请打字或点选示例。');
       return;
@@ -111,7 +128,7 @@
       instance.lang = 'zh-CN';
       instance.interimResults = true;
       instance.continuous = false;
-      recording = {instance, phase:'opening', deadline:null};
+      recording = {instance, phase:'opening', deadline:null, confirmed:''};
       updatePrimary();
       setHint('正在请求麦克风，可点按钮取消。');
       recording.deadline = setTimeout(() => {
@@ -121,7 +138,7 @@
         if (!stillCurrent()) return;
         clearTimeout(recording.deadline);
         recording.phase = 'listening'; updatePrimary();
-        setHint('正在听，请说话。说完可再点同一按钮。');
+        setHint(continuous ? '正在听。说完稍停即可发送，点主按钮随时结束。' : '正在听，请说话。说完可再点同一按钮。');
       };
       instance.onresult = event => {
         if (!stillCurrent()) return;
@@ -129,13 +146,23 @@
         const text = results.map(result => result[0].transcript).join('').trim().slice(0,1600);
         draft.value = text;
         const confirmed = results.filter(result => result.isFinal).map(result => result[0].transcript).join('');
+        recording.confirmed = confirmed.trim().slice(0,1600);
         if (confirmed && model.needsHelp(confirmed)) { urgentInput(confirmed); return; }
         updatePrimary();
       };
       instance.onend = () => {
         if (!stillCurrent()) return;
         clearTimeout(recording.deadline);
+        const confirmed = recording.confirmed;
         recording = null;
+        if (continuous) {
+          if (confirmed) {
+            send(confirmed, 'say', true);
+          } else {
+            typingFallback('没有听清完整的问题。可核对输入框后发送，或重试语音。');
+          }
+          return;
+        }
         if (draft.value.trim()) {
           if (!readPreferenceChosen && hasSpeechOutput) { readAloud = true; updateReadToggle(); }
           setHint('请核对听到的文字。可修改，再点“发送提问”。');
@@ -181,7 +208,8 @@
     const body = element('div','message-body');
     body.append(element('span','name',role === 'patient' ? '您' : '床边顾问'));
     const bubble = element('div','bubble');
-    bubble.append(document.createTextNode(reply.text));
+    if (reply.lines) live.render(bubble, reply);
+    else bubble.append(document.createTextNode(reply.text));
     if (reply.parts) {
       const parts = element('dl','answer-parts');
       for (const [key, value] of reply.parts) parts.append(element('dt','',key), element('dd','',value));
@@ -200,7 +228,6 @@
         b.addEventListener('click', () => {
           if (option.action === 'memo') { openMemo(); return; }
           if (option.action === 'help') { openHelp(); return; }
-          if (option.action === 'model-follow-up') { generateFollowUp(b); return; }
           send(option.value,option.action);
         });
         box.append(b);
@@ -213,51 +240,63 @@
   }
   function clearChoices() { log.querySelectorAll('.options').forEach(node => node.remove()); }
 
-  async function generateFollowUp(button) {
-    if (helpActive || !navigator.onLine) { setHint('当前无法生成，可使用本地就医备忘。'); return; }
-    interruptTurn();
+  async function sendLive(text, fromVoice) {
+    if (!fromVoice) interruptTurn();
+    else if (!continuous) return;
+    showConsult();
+    const epoch = voiceEpoch;
     const controller = new AbortController();
     modelRequest = controller;
-    const label = button.textContent;
-    button.disabled = true;
-    button.textContent = '正在生成问句…';
+    document.body.classList.add('in-session');
+    clearChoices();
+    addMessage('patient', {text});
+    const pending = element('div','consult-access','正在查找依据并核对答复…');
+    log.append(pending); log.scrollTop = log.scrollHeight;
+    draft.value = ''; updatePrimary();
+    const current = () => !controller.signal.aborted && modelRequest === controller && !helpActive;
+    const timer = setTimeout(() => controller.abort('timeout'), 125000);
+    controller.signal.addEventListener('abort', () => {
+      if (controller.signal.reason === 'timeout') {
+        pending.textContent = '本次咨询超时，可再发送一次。';
+        if (!draft.value) draft.value = text;
+        typingFallback(pending.textContent);
+      } else {
+        pending.textContent = '这次提问已停止。';
+      }
+    }, {once:true});
+    setHint(continuous ? '正在核对回答。可随时点主按钮结束。' : '正在核对回答，可点主按钮取消。');
     try {
-      // 浏览器只传示例编号。模型输入由 FastAPI 根据示例生成。
-      const response = await fetch('/api/preview', {
-        method: 'POST', signal: controller.signal,
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({example: 'follow_up'})
-      });
-      const data = await response.json();
-      if (controller.signal.aborted) return;
-      if (!response.ok) { setHint(data.message || '模型调用失败，可以重新生成。'); return; }
-      if (typeof data.text !== 'string' || !data.text.trim()) { setHint('未收到完整问句，可以重新生成。'); return; }
-      const routes = {
-        primary_unconfigured: '主模型尚未配置，本次直接调用后备模型。',
-        timeout: '主模型超时，已自动切换。',
-        connection: '主模型连接中断，已自动切换。',
-        rate_limit: '主模型限流，已自动切换。',
-        server_error: '主模型服务异常，已自动切换。'
-      };
-      const provider = data.provider === 'deepseek' ? 'DeepSeek 后备模型' : '主模型';
-      const parts = [['生成模型', provider + ' · ' + data.model]];
-      if (routes[data.fallback_reason]) parts.push(['本次调用', routes[data.fallback_reason]]);
-      clearChoices();
-      addMessage('patient', {text: '用“请择期复查”这个示例，帮我拟一句问医生的话。'});
-      lastReply = {text: data.text, parts, options: [{label: '整理给医生', action: 'memo'}]};
-      addMessage('assistant', lastReply);
-      session.suggestedMemo = data.text;
-      updateMemoPreview();
-      setHint('生成的问句可在就医备忘里编辑。');
-      focusTalk(); speak(lastReply);
-    } catch {
-      if (!controller.signal.aborted) setHint('未能连接模型演示服务，可以重试或使用本地就医备忘。');
+      const reply = await live.ask(text, controller.signal);
+      if (!current()) return;
+      pending.remove(); modelRequest = null;
+      if (reply.urgent) { openHelp(); return; }
+      live.remember(text,reply.text);
+      lastReply = reply;
+      session.suggestedMemo = live.memo();
+      addMessage('assistant', reply);
+      updateMemoPreview(); updatePrimary(); focusTalk();
+      const again = fromVoice && continuous && epoch === voiceEpoch;
+      if (again) {
+        setHint(readAloud && hasSpeechOutput ? '正在朗读，结束后会继续听。' : '已显示回答，您可以继续说。');
+        speak(reply, () => {
+          if (continuous && epoch === voiceEpoch && !document.hidden && !helpActive) startCapture();
+        });
+      } else {
+        setHint('可继续追问。点击回答下方的依据可核对原文。');
+        speak(reply);
+      }
+    } catch (err) {
+      if (!current()) return;
+      modelRequest = null; pending.remove();
+      if (!draft.value) draft.value = text;
+      typingFallback((err instanceof TypeError ? '未能连接咨询服务。' : err.message) + ' 问题已保留，可以重试。');
     } finally {
+      clearTimeout(timer);
       if (modelRequest === controller) modelRequest = null;
-      button.disabled = false;
-      button.textContent = label;
+      updatePrimary();
     }
   }
+
   function showConsult() {
     if (location.hash !== '#consult') history.replaceState(null,'','#consult');
     byId('consult-view').hidden = false; byId('workflow-view').hidden = true;
@@ -279,7 +318,7 @@
       panel.scrollIntoView({block:'start'});
     }
   }
-  function send(input, intent = 'say') {
+  function send(input, intent = 'say', fromVoice = false) {
     const text = String(input || '').trim().slice(0,1600);
     if (!text || helpActive) return;
     if (model.needsHelp(text)) { urgentInput(text); return; }
@@ -287,12 +326,10 @@
       draft.value = ''; updatePrimary(); openMemo(); return;
     }
     if (!navigator.onLine) { setHint('当前离线，已保留草稿。需要帮助可直接点“立即求助”。'); return; }
+    if (live.active) { sendLive(text, fromVoice); return; }
     interruptTurn(); showConsult();
     const reply = model.respond(session,text,intent);
     if (reply.urgent) { urgentInput(text); return; }
-    if (liveModelPreview && intent === 'example-follow-up') {
-      reply.options.push({label: '用模型生成复诊问句', action: 'model-follow-up'});
-    }
     document.body.classList.add('in-session');
     clearChoices(); addMessage('patient',{text});
     lastReply = reply;
@@ -305,9 +342,21 @@
   }
   function mainPress() {
     if (helpActive || memoDialog.open || resetDialog.open || byId('consult-view').hidden) return;
+    if (continuous || modelRequest) {
+      interruptTurn();
+      setHint('已停止。您可以继续打字，或重新开启语音。'); return;
+    }
     if (recording) { finishCapture(); return; }
     if (draft.value.trim()) { send(draft.value); return; }
     if (textMode) { draft.focus(); setHint('输入问题后，点同一按钮发送。也可以直接选用示例。'); return; }
+    beginVoice();
+  }
+  function beginVoice() {
+    if (live.active) {
+      continuous = true;
+      voiceEpoch++;
+      if (!readPreferenceChosen && hasSpeechOutput) { readAloud = true; updateReadToggle(); }
+    }
     startCapture();
   }
   function urgentInput(text) {
@@ -358,6 +407,7 @@
   }
   function resetSession() {
     interruptTurn(); resetDialog.close(); session = model.newSession();
+    live.clear();
     lastReply = model.welcome; editedMemo = null; editedFrom = ''; textMode = false;
     readAloud = false; readPreferenceChosen = false; updateReadToggle();
     draft.value = ''; memoText.value = ''; byId('memo-status').textContent = ''; byId('refresh-memo').hidden = true;
@@ -406,10 +456,11 @@
   byId('copy-memo').addEventListener('click',copyMemo);
   byId('read-toggle').addEventListener('click', () => {
     readPreferenceChosen = true; readAloud = !readAloud; updateReadToggle();
-    if (readAloud) { abortCapture(); speak(lastReply); } else stopReading();
+    if (continuous) { interruptTurn(); setHint('已更新朗读设置。可以重新开始连续对话。'); }
+    else if (readAloud) { abortCapture(); speak(lastReply); } else stopReading();
   });
   byId('composer').addEventListener('submit',event => {event.preventDefault(); mainPress();});
-  draft.addEventListener('input', () => { if (recording) abortCapture(); updatePrimary(); });
+  draft.addEventListener('input', () => { if (continuous || recording) interruptTurn(); updatePrimary(); });
   draft.addEventListener('keydown',event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229 && draft.value.trim()) {
       event.preventDefault(); send(draft.value);
@@ -417,12 +468,24 @@
   });
   byId('retry-mic').addEventListener('click', () => {
     if (draft.value.trim()) { draft.focus(); setHint('请先发送或清除草稿，再重新录音。'); return; }
-    textMode = false; startCapture();
+    textMode = false; beginVoice();
   });
   window.addEventListener('online',networkChange);
   window.addEventListener('offline',networkChange);
   window.addEventListener('pagehide', interruptTurn);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && (continuous || recording || modelRequest)) {
+      interruptTurn(); setHint('咨询已暂停。回到此页后可继续提问。');
+    }
+  });
   window.addEventListener('hashchange',route);
+  if (live.active) {
+    byId('consult-mode').textContent = '实时模型';
+    byId('local-consult').hidden = true;
+    byId('mode-description').textContent = '问题和最近六轮对话会发送给配置的模型。体验时请省略姓名、证件号。';
+    byId('session-note').textContent = '对话保存在当前页面内存中。可随时结束语音或清空。';
+    setHint('点一下即可连续问答。也可以直接打字。');
+  }
   addMessage('assistant',model.welcome); updateReadToggle(); updatePrimary(); route();
   if (!navigator.onLine) networkChange();
 })();

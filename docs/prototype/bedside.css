@@ -201,3 +201,13 @@ body.listening .speak-btn { background: #875331; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; scroll-behavior: auto !important; } }
 
+
+.consult-access { font-size: .82rem; line-height: 1.55; color: #36505a; padding: .25rem 0 .65rem; }
+.consult-access a, .evidence-note summary { color: #086b68; }
+.cited-line p, .next-question { margin: 0; }
+.cited-line + .cited-line, .cited-line + .next-question { margin-top: .8rem; }
+.evidence-note { margin-top: .25rem; font-size: .82rem; line-height: 1.5; }
+.evidence-note summary { cursor: pointer; width: fit-content; padding: .25rem 0; font-weight: 650; }
+.evidence-note div { padding: .45rem .75rem; border-left: 2px solid #71b8af; overflow-wrap: anywhere; }
+.evidence-note div p + p { margin-top: .35rem; }
+.model-attribution { display: block; margin-top: .65rem; color: #52636c; font-size: .75rem; }

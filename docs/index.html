@@ -8,6 +8,8 @@
   <meta name="description" content="用一个问询按钮开始对话，体验看懂医嘱、准备就医和随时求助。">
   <link rel="stylesheet" href="./prototype/bedside.css">
   <script defer src="./prototype/consultation.js"></script>
+  <script defer src="./prototype/chat-config.js"></script>
+  <script defer src="./prototype/live-chat.js"></script>
   <script defer src="./prototype/bedside.js"></script>
 </head>
 <body>
@@ -41,7 +43,7 @@
     <noscript>请启用 JavaScript 体验交互。中国内地紧急医疗求助电话为 120，可直接使用电话拨打。</noscript>
     <section id="consult-view" aria-label="患者咨询">
       <header class="hero">
-        <div class="hero-text"><div class="hero-label">健康与医疗顾问<span>交互演示</span></div>
+        <div class="hero-text"><div class="hero-label">健康与医疗顾问<span id="consult-mode">示例演示</span></div>
           <h1>今天想问些什么？</h1><p>问健康问题、读懂医嘱、准备就医。</p>
         </div>
         <div class="signal-art" aria-hidden="true"><div class="signal-rings"></div><div class="wave-bars" id="wave-bars"></div></div>
@@ -51,6 +53,7 @@
           <div class="panel-head"><h2 id="talk-title"><svg class="ico"><use href="#i-chat"/></svg>咨询对话</h2>
             <button type="button" class="quiet voice-pref" id="read-toggle" aria-pressed="false"><svg class="ico"><use href="#i-volume"/></svg><span>朗读关</span></button>
           </div>
+          <div class="consult-access"><span id="mode-description">当前为示例问答。</span> <a id="local-consult" href="http://127.0.0.1:8770/" target="_blank" rel="noopener">打开本机实时咨询 ↗</a></div>
           <div class="chat-log" id="chat-log" role="log" aria-label="咨询对话记录" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
           <form class="composer" id="composer" autocomplete="off">
             <label class="sr-only" for="draft">问题或医嘱原句</label>
@@ -73,7 +76,7 @@
           <section class="memo-panel"><div class="memo-title"><svg class="ico"><use href="#i-note"/></svg><h2>就医备忘</h2></div><p id="memo-preview">有想问医生的事，可以在这里整理成一段话。</p><button type="button" class="text-btn" data-action="memo" id="memo-open">打开备忘</button></section>
         </aside>
       </div>
-      <div class="session-foot"><span>本页使用示例问答，请用虚构信息体验。</span><button type="button" class="text-btn" data-action="reset">结束并清空对话</button></div>
+      <div class="session-foot"><span id="session-note">请用虚构信息体验。实时咨询需在本机启动 FastAPI。</span><button type="button" class="text-btn" data-action="reset">结束并清空对话</button></div>
     </section>
 
     <section id="workflow-view" aria-labelledby="workflow-title" hidden>
@@ -81,7 +84,7 @@
       <div class="flow-grid">
         <section class="panel flow-panel"><h2>患者怎样走完一次咨询</h2>
           <ol class="steps">
-            <li><strong>提出问题</strong><p>点“开始说话”，识别出的文字先回到输入框。可修改，再按同一按钮发送。也可以直接选择示例。</p></li>
+            <li><strong>提出问题</strong><p>实时咨询中点一次“开始连续说话”。说完后问题自动发送，听完答复可以接着问。也可以在输入框中自行编辑和发送。</p></li>
             <li><strong>补充医嘱原句</strong><p>助手每轮只问一个关键问题。原文不在手边时，可直接整理待问事项。</p></li>
             <li><strong>读懂原文，核对下一步</strong><p>对话保留原句，分别列出意思和待确认事项。可改正原句，也可朗读答复。</p></li>
             <li><strong>整理就医备忘</strong><p>核对、编辑并复制给医生的问题，由本人决定怎样联系。结束后可清空。</p></li>
@@ -90,7 +93,7 @@
         </section>
         <div class="flow-side">
           <section class="panel flow-panel"><h2>求助可以在任何一步发生</h2><p>点“立即求助”会打断语音，直接显示本地求助卡。页面已加载时，断网也能看到号码。返回咨询需要本人选择。</p><button type="button" class="text-btn" data-action="help">查看求助卡</button></section>
-          <section class="panel flow-panel"><h2>后续怎样接入硬件</h2><p>现在由页面按钮触发录音、结束录音或发送，由浏览器提供可用的语音识别与朗读。后续把物理按键接到同一主操作，把设备识别文字送入同一输入流程。</p><p>当前问答由本地示例驱动。模型、医生接诊和硬件接口留待联调。语音识别可能使用浏览器厂商的在线服务。</p><div class="resource-links"><a href="https://github.com/GuJingChenSCUT/healthcareofFOS/blob/main/docs/content-architecture.md" target="_blank" rel="noopener">内容架构评审稿</a><a href="http://118.89.19.149/prototype/" target="_blank" rel="noopener">六方案 H5 参考</a><a href="https://bedside-care-design.justdog33.chatgpt.site/design-handbook.html#architecture" target="_blank" rel="noopener">上一版设计图</a></div></section>
+          <section class="panel flow-panel"><h2>后续怎样接入硬件</h2><p>现在由页面按钮触发录音、结束录音或发送，由浏览器提供可用的语音识别与朗读。后续把物理按键接到同一主操作，把设备识别文字送入同一输入流程。</p><p>实时咨询通过 FastAPI 连接模型，每条医学解释都可以展开依据并打开原文。医嘱原话可以就地核对。语音识别可能使用浏览器厂商的在线服务。</p><div class="resource-links"><a href="https://github.com/GuJingChenSCUT/healthcareofFOS/blob/main/docs/content-architecture.md" target="_blank" rel="noopener">内容架构评审稿</a><a href="http://118.89.19.149/prototype/" target="_blank" rel="noopener">六方案 H5 参考</a><a href="https://bedside-care-design.justdog33.chatgpt.site/design-handbook.html#architecture" target="_blank" rel="noopener">上一版设计图</a></div></section>
         </div>
       </div>
     </section>
@@ -101,6 +104,7 @@
     <div class="emergency-number"><span>中国内地医疗急救电话</span><strong>120</strong></div>
     <h3>接通时可以这样说</h3><ol class="call-points"><li>我在什么位置，包括楼栋、楼层和门牌号。</li><li>患者现在有什么表现，什么时候开始。</li><li>可以通过哪个电话号码联系我。</li></ol>
     <a class="source-link" href="https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jzjj/202108/t20210816_2469247.html" target="_blank" rel="noopener">资料来源 · 北京市卫生健康委员会</a>
+    <p><a class="source-link" href="https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jksh/202510/t20251029_4243218.html" target="_blank" rel="noopener">识别卒中信号 · 北京市卫生健康委员会</a></p>
     <a class="dial-btn" href="tel:120"><svg class="ico"><use href="#i-phone"/></svg>用电话拨打 120</a><small class="dial-note">真实急救号码。仅体验流程时，阅读本卡即可。</small>
     <button id="resume" type="button" class="secondary full">返回咨询</button>
   </dialog>
