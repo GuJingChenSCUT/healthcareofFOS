@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#126c62">
+  <title>床边顾问 · 患者咨询室</title>
+  <meta name="description" content="用一个问询按钮开始对话，体验看懂医嘱、准备就医和随时求助。">
+  <link rel="stylesheet" href="./prototype/bedside.css">
+  <script defer src="./prototype/consultation.js"></script>
+  <script defer src="./prototype/bedside.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-17v14m4-9v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="m6 3 3 1 .8 4-2 1.7a14 14 0 0 0 6.5 6.5l1.7-2 4 .8 1 3c.4 1.7-.8 3-2.6 3C10.2 20.1 3.9 13.8 3 5.6 3 3.8 4.3 2.6 6 3Z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-6.6 18-3.3-7.7L3 9.8 21 3Zm0 0-9.9 10.3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 14.5a4 4 0 0 1-4 4H9l-5.5 3v-5.1a4.1 4.1 0 0 1-1-2.9V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M7 9h9m-9 4h5"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5V4Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 12h8m-8 4h6"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-7 7h6m-3-3v6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 3 5 3 2 4v15c4-1 7-.5 10 2 3-2.5 6-3 10-2V4c-3-1-7-1-10 2Zm0 0v15"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="5" rx="1.5"/><path d="M8 12h8m-8 4h5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="nav-inner">
+      <a class="brand" href="#consult" aria-label="床边顾问，患者咨询首页"><span class="brand-mark"><svg class="ico"><use href="#i-wave"/></svg></span>床边顾问</a>
+      <nav aria-label="原型视图"><a href="#consult" id="nav-consult" aria-current="page">患者咨询</a><a href="#workflow" id="nav-workflow">软件流程</a></nav>
+      <button type="button" class="help-trigger" data-action="help"><svg class="ico"><use href="#i-phone"/></svg>立即求助</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <noscript>请启用 JavaScript 体验交互。中国内地紧急医疗求助电话为 120，可直接使用电话拨打。</noscript>
+    <section id="consult-view" aria-label="患者咨询">
+      <header class="hero">
+        <div class="hero-text"><div class="hero-label">健康与医疗顾问<span>交互演示</span></div>
+          <h1>今天想问些什么？</h1><p>问健康问题、读懂医嘱、准备就医。</p>
+        </div>
+        <div class="signal-art" aria-hidden="true"><div class="signal-rings"></div><div class="wave-bars" id="wave-bars"></div></div>
+      </header>
+      <div class="workspace">
+        <section class="panel talk-panel" aria-labelledby="talk-title">
+          <div class="panel-head"><h2 id="talk-title"><svg class="ico"><use href="#i-chat"/></svg>咨询对话</h2>
+            <button type="button" class="quiet voice-pref" id="read-toggle" aria-pressed="false"><svg class="ico"><use href="#i-volume"/></svg><span>朗读关</span></button>
+          </div>
+          <div class="chat-log" id="chat-log" role="log" aria-label="咨询对话记录" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+          <form class="composer" id="composer" autocomplete="off">
+            <label class="sr-only" for="draft">问题或医嘱原句</label>
+            <textarea id="draft" rows="2" maxlength="1600" placeholder="输入您的问题，或粘贴一句医嘱…"></textarea>
+            <div class="compose-row">
+              <button class="primary speak-btn" type="submit" id="main-action"><svg class="ico" aria-hidden="true"><use id="main-icon" href="#i-mic"/></svg><span id="main-label">开始说话</span></button>
+              <span class="compose-hint"><span id="input-hint" role="status">点一下说话，也可以打字</span> <button type="button" id="retry-mic" class="text-btn" hidden>重试语音</button></span>
+            </div>
+          </form>
+        </section>
+        <aside class="rail" aria-label="咨询工具">
+          <section class="panel shortcut-panel"><div class="panel-head"><h2><svg class="ico"><use href="#i-grid"/></svg>快捷提问</h2></div>
+            <div class="topics">
+              <button class="topic" type="button" data-topic="order"><span class="tile-icon jade"><svg class="ico"><use href="#i-doc"/></svg></span><span><strong>看懂一句医嘱</strong><small>复查时间、原文里的词</small></span><svg class="ico chevron"><use href="#i-next"/></svg></button>
+              <button class="topic" type="button" data-topic="visit"><span class="tile-icon blue"><svg class="ico"><use href="#i-bag"/></svg></span><span><strong>准备去看医生</strong><small>整理想说的事和想问的问题</small></span><svg class="ico chevron"><use href="#i-next"/></svg></button>
+              <button class="topic" type="button" data-topic="knowledge"><span class="tile-icon amber"><svg class="ico"><use href="#i-book"/></svg></span><span><strong>了解健康知识</strong><small>查看通俗说明和资料出处</small></span><svg class="ico chevron"><use href="#i-next"/></svg></button>
+              <button class="topic" type="button" data-topic="symptom"><span class="tile-icon rose"><svg class="ico"><use href="#i-pulse"/></svg></span><span><strong>我现在不舒服</strong><small>描述情况，或马上打开求助卡</small></span><svg class="ico chevron"><use href="#i-next"/></svg></button>
+            </div>
+          </section>
+          <section class="memo-panel"><div class="memo-title"><svg class="ico"><use href="#i-note"/></svg><h2>就医备忘</h2></div><p id="memo-preview">有想问医生的事，可以在这里整理成一段话。</p><button type="button" class="text-btn" data-action="memo" id="memo-open">打开备忘</button></section>
+        </aside>
+      </div>
+      <div class="session-foot"><span>本页使用示例问答，请用虚构信息体验。</span><button type="button" class="text-btn" data-action="reset">结束并清空对话</button></div>
+    </section>
+
+    <section id="workflow-view" aria-labelledby="workflow-title" hidden>
+      <header class="flow-head"><div class="hero-label">软件端设计</div><h1 id="workflow-title">一个按钮，一段对话</h1><p>手机上的主按钮承担问询键的作用。患者可以说、打字或点选，后续进入同一段咨询。</p></header>
+      <div class="flow-grid">
+        <section class="panel flow-panel"><h2>患者怎样走完一次咨询</h2>
+          <ol class="steps">
+            <li><strong>提出问题</strong><p>点“开始说话”，识别出的文字先回到输入框。可修改，再按同一按钮发送。也可以直接选择示例。</p></li>
+            <li><strong>补充医嘱原句</strong><p>助手每轮只问一个关键问题。原文不在手边时，可直接整理待问事项。</p></li>
+            <li><strong>读懂原文，核对下一步</strong><p>对话保留原句，分别列出意思和待确认事项。可改正原句，也可朗读答复。</p></li>
+            <li><strong>整理就医备忘</strong><p>核对、编辑并复制给医生的问题，由本人决定怎样联系。结束后可清空。</p></li>
+          </ol>
+          <button type="button" class="primary" id="try-order">体验复查咨询</button>
+        </section>
+        <div class="flow-side">
+          <section class="panel flow-panel"><h2>求助可以在任何一步发生</h2><p>点“立即求助”会打断语音，直接显示本地求助卡。页面已加载时，断网也能看到号码。返回咨询需要本人选择。</p><button type="button" class="text-btn" data-action="help">查看求助卡</button></section>
+          <section class="panel flow-panel"><h2>后续怎样接入硬件</h2><p>现在由页面按钮触发录音、结束录音或发送，由浏览器提供可用的语音识别与朗读。后续把物理按键接到同一主操作，把设备识别文字送入同一输入流程。</p><p>当前问答由本地示例驱动。模型、医生接诊和硬件接口留待联调。语音识别可能使用浏览器厂商的在线服务。</p><div class="resource-links"><a href="https://github.com/GuJingChenSCUT/healthcareofFOS/blob/main/docs/content-architecture.md" target="_blank" rel="noopener">内容架构评审稿</a><a href="http://118.89.19.149/prototype/" target="_blank" rel="noopener">六方案 H5 参考</a><a href="https://bedside-care-design.justdog33.chatgpt.site/design-handbook.html#architecture" target="_blank" rel="noopener">上一版设计图</a></div></section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="help-dialog" class="modal help-dialog" aria-labelledby="help-title">
+    <div class="emblem rose"><svg class="ico"><use href="#i-phone"/></svg></div><h2 id="help-title" tabindex="-1">紧急求助</h2><p>如遇紧急情况，请立即用电话联系急救，或请身边的人协助。</p>
+    <div class="emergency-number"><span>中国内地医疗急救电话</span><strong>120</strong></div>
+    <h3>接通时可以这样说</h3><ol class="call-points"><li>我在什么位置，包括楼栋、楼层和门牌号。</li><li>患者现在有什么表现，什么时候开始。</li><li>可以通过哪个电话号码联系我。</li></ol>
+    <a class="source-link" href="https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jzjj/202108/t20210816_2469247.html" target="_blank" rel="noopener">资料来源 · 北京市卫生健康委员会</a>
+    <a class="dial-btn" href="tel:120"><svg class="ico"><use href="#i-phone"/></svg>用电话拨打 120</a><small class="dial-note">真实急救号码。仅体验流程时，阅读本卡即可。</small>
+    <button id="resume" type="button" class="secondary full">返回咨询</button>
+  </dialog>
+  <dialog id="memo-dialog" class="modal" aria-labelledby="memo-title"><div class="modal-head"><h2 id="memo-title">就医备忘</h2><button data-close="memo" class="icon-btn" type="button" aria-label="关闭备忘"><svg class="ico"><use href="#i-close"/></svg></button></div>
+    <p>先核对内容，再决定是否复制给原诊疗团队。</p><label for="memo-text">我准备向医生说明</label><textarea id="memo-text" rows="7" maxlength="5000"></textarea>
+    <p class="dialog-status" id="memo-status" role="status"></p><button id="refresh-memo" type="button" class="text-btn" hidden>用最新对话替换编辑版</button><button id="copy-memo" type="button" class="primary full"><svg class="ico"><use href="#i-copy"/></svg>复制备忘</button>
+    <button type="button" class="text-btn full dialog-help" data-action="help">立即求助</button>
+  </dialog>
+  <dialog id="reset-dialog" class="modal" aria-labelledby="reset-title"><h2 id="reset-title">结束本次咨询？</h2><p>本页中的对话、输入草稿和就医备忘会一起清空。</p><div class="modal-actions"><button data-close="reset" type="button" class="secondary">继续咨询</button><button id="confirm-reset" type="button" class="primary">结束并清空</button></div><button type="button" class="text-btn full dialog-help" data-action="help">立即求助</button></dialog>
+</body>
+</html>
