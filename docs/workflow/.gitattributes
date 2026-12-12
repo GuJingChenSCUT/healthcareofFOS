@@ -1,0 +1,4 @@
+*.pdf binary
+*.png binary
+*.drawio text eol=lf
+index.html text eol=lf
