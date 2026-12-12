@@ -25,20 +25,31 @@ window.BedsideConsultation = (() => {
     return {stage: 'start', quote: '', symptom: '', suggestedMemo: ''};
   }
 
+  const rules = window.BedsideSafetyRules;
+  const split = new RegExp(rules.split);
+  const indirect = new RegExp(rules.indirect);
+  const current = new RegExp(rules.current);
+  const educational = new RegExp(rules.educational);
+  const negative = new RegExp(rules.negative);
+  const direct = new RegExp(rules.direct, 'g');
+  const signs = new RegExp(rules.signs.join('|'), 'g');
+  const riskContext = new RegExp(rules.combined.context);
+  const riskSign = new RegExp(rules.combined.sign, 'g');
+
   function needsHelp(text) {
-    // Direct requests and a small set of urgent utterances used in this prototype.
-    // Split clauses so a denial about one symptom cannot cancel another report.
-    return text.split(/[，。！？；,\n、;]|但是|但(?=[我他她])|可是/).some(clause => {
-      const s = clause.trim();
-      const current = /(?:我|他|她|患者|病人|家人|妈妈|爸爸|父亲|母亲|我妈|我爸)(?:现在|刚才|突然|已经|正在)/.test(s);
-      if (!current && /例如|假如|如果|若|一旦|医嘱.{0,5}(说|写)|是什么意思|时要说什么|时该说什么|有哪些表现/.test(s)) return false;
-      if (/^(?:请|我要|我想|我需要|帮我)?(?:马上|立即|紧急)?(?:求助|呼救|打开求助卡|救命|快救我)[吧啊呀！!。]?$/.test(s)) return true;
-      if (/(?:快|请|帮我|马上|我要|现在要)(?:呼叫|叫|打|拨打|拨)(?:一下|个|一辆)?\s*(?:急救电话|救护车|120)/.test(s)) return true;
-      const signs = /喘(?:不[上过]|不上来)|呼吸困难|不能呼吸|胸(?:口)?(?:突然)?(?:剧痛|很痛)|突发胸痛|突然胸痛|(?:突然|突发).{0,6}(?:说不清楚|说话不清|说不出话|口齿不清|嘴歪|一侧无力)|突然(?:晕倒|昏倒)|失去意识|叫不醒|(?:大量|大口)(?:出|流|吐)血|(?:出血|流血)(?:量很?大|很多)|快要(?:昏|晕)倒/g;
-      const sudden = /(?:突然|刚才|突发)(?:(?!没有|并无|否认|未出现|无明显).){0,8}(?:嘴歪|口角歪|说不清话|说话含糊|(?:一侧|左边?|右边?)(?:胳膊|手臂|手脚).{0,2}(?:无力|没劲))|头(?:突然)?疼得像炸开|突然.{0,4}(?:剧烈头痛|头痛欲裂)/g;
-      for (const match of [...s.matchAll(signs), ...s.matchAll(sudden)]) {
-        const before = s.slice(0, match.index);
-        if (!/(?:没有|并无|未出现|未发现|否认|无|没)(?:明显|出现|感觉|发生|觉得|再)?$/.test(before)) return true;
+    const atRisk = riskContext.test(text);
+    return text.replace(/[^\S\n]+/g, '').split(split).some(clause => {
+      if (indirect.test(clause) && !current.test(clause)) return false;
+      for (const found of clause.matchAll(signs)) {
+        if (!negative.test(clause.slice(0, found.index))) return true;
+      }
+      if (atRisk) for (const found of clause.matchAll(riskSign)) {
+        if (!negative.test(clause.slice(0, found.index))) return true;
+      }
+      if (educational.test(clause)) return false;
+      for (const found of clause.matchAll(direct)) {
+        const prefix = clause.slice(0, found.index);
+        if (!negative.test(prefix) && !prefix.endsWith('不')) return true;
       }
       return false;
     });
@@ -67,8 +78,9 @@ window.BedsideConsultation = (() => {
     if (/^(?:请|建议)?择期(?:到)?(?:门诊)?复[查诊]$/.test(plain)) {
       explanation = '这句话提醒您之后安排复查。仅凭这句原文，还不能确定具体哪一天去。';
       followup = '请问建议我什么时候复查？需要提前预约或带哪些资料？';
-    } else if (/^(?:请|建议)?出院后(?:两|二|2)周(?:到)?(?:门诊)?复[查诊]$/.test(plain)) {
-      explanation = '原文把复查时间写在出院后两周。请结合自己的出院日期，向原诊疗团队核对实际预约时间。';
+    } else if (/^(?:请|建议)?出院后(?:一|两|二|1|2)周(?:到)?(?:门诊)?复[查诊]$/.test(plain)) {
+      const interval = plain.match(/出院后.周/)[0];
+      explanation = '原文把复查时间写在' + interval + '。请结合自己的出院日期，向原诊疗团队核对实际预约时间。';
       followup = '请问该预约哪一天、哪个门诊？复查时要带哪些资料？';
     } else {
       explanation = '本演示还没有能可靠解释这句原文的资料。已保留您的原话，具体含义请向开具医嘱的团队确认。';
@@ -133,6 +145,21 @@ window.BedsideConsultation = (() => {
     if (/鼻(?:子)?(?:出|流)血|流(?:了|一点|少量)?鼻血/.test(text) && !['order','nose-check','nose-follow'].includes(session.stage)) return noseCheck(session);
     if (/120.{0,8}(?:说什么|说明什么|说哪些)|如何(?:正确)?拨打.{0,3}120/.test(text)) return callKnowledge(session);
     if (/原文不在手边|没有原文|找不到原文|没带(?:医嘱|出院单)/.test(text)) return unknownOrder(session);
+    text = text.replace(/[，,。；;]\s*(?:(?:可以|能不能|可不可以|能否|请)?再?(?:帮我|给我)?(?:解释|读|回读|讲讲|说说)|(?:这句话|这|那)?是什么意思|那我什么时候去)[^，,。；;]*[？?。]?$/, '');
+    if ((session.quote || /医嘱|复诊|复查|出院单|原文|原句/.test(text)) && !/能不能|可以改|如果|能否改|想改|改[成为].{0,16}吗/.test(text)) {
+      const parts = text.split(/更正(?!过的|的|后)|更正后(?:原文)?[为是：:]|改为|改成了?|(?:说|记|看|读|写)错了?|不对[，,。]|其实是|实际是|不是[^，,]{1,36}[，,]是/);
+      if (parts.length > 1) {
+        const last = parts.at(-1).replace(/^[，,。是：:\s为]+/, '');
+        const found = Array.from(last.matchAll(/[“「‘"]([^”」’"]+)[”」’"]/g));
+        const value = found.length === 1 ? found[0][1] : last.replace(/^(?:原文|原句|医嘱)[是为：:]?/, '').split(/[。？]/)[0];
+        if (found.length < 2 && /复[诊查]|门诊|[天周月]后/.test(value) && !/还是|不确定|记不清/.test(last)) {
+          return readOrder(session, value);
+        }
+        session.quote = ''; session.suggestedMemo = '';
+        return beginTopic(session,'order');
+      }
+      if (session.quote && /刚才.*(?:几周|几天|原句)|再读一遍|更正后.*几周/.test(text)) return readOrder(session, session.quote);
+    }
     const quoted = text.match(/^(?:我的|这句)?(?:医嘱(?:原文|原句)?|原文|原句)(?:写的?是|上写着|里写着|写着|是)?\s*[：:“「]+\s*([\s\S]+?)\s*[”」]?[。]?$/);
     if (quoted) return readOrder(session, quoted[1].trim());
     if (/^(?:我|患者|病人)(?:现在|突然|有点).{0,5}(?:头晕|恶心|疼|痛|难受)/.test(text)) {

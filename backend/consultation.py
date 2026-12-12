@@ -3,6 +3,7 @@
 import json
 import re
 from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request, Response
@@ -10,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from .evidence import FACTS, REVIEW_IDS
 from .model_router import ModelError, complete
+from .orders import CHANGE_REQUEST, CORRECTION, ORDER_WORD, QUESTION, RECALL, resolve_order, same_quantities, statement
+from .safety import CONDITIONAL_REFS, screen
 
 router = APIRouter()
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1600)]
@@ -54,13 +57,13 @@ ASK = {
     "duration": "这样大约持续多久了，对白天的生活有什么影响？",
     "stress": "最近哪件事最让您觉得难以应付？",
     "headache": "这次头痛是什么时候开始的，和以往相比有什么不同？",
-    "diet": "您最想先调整哪一餐？", "snack": "您说的更接近肚子饿、想吃甜食，还是伴有手抖或出汗？",
+    "diet": "您最想先调整哪一餐？", "snack": "正在用胰岛素或其他降糖药吗？现在有手抖、出汗等不适吗？",
     "glucose": "方便说一下近期测到的血糖、以及是否在用降糖药吗？",
-    "hydration": "医务人员给过您每天饮水量的具体要求吗？",
+    "hydration": "有没有限水医嘱，或喝水时容易呛咳的情况？",
     "bowel": "排便的变化大约从什么时候开始？", "neck": "疼痛从什么时候开始，有没有手臂麻木？",
     "joint": "日常走路或上下楼时，膝盖感觉怎么样？", "activity": "您更喜欢哪种活动，平时什么时候方便做？",
     "muscle": "除了酸痛，有没有明显无力或尿色变深？",
-    "appetite": "最近体重或吞咽情况有什么变化？", "child": "孩子多大，平时愿意尝试哪些食物或活动？",
+    "appetite": "最近体重或吞咽情况有什么变化？", "child": "孩子多大，吞咽和活动方面有没有需要留意的限制？",
     "pressure": "您想先了解在家怎么量，还是怎么把记录带给医生？",
     "report": "方便贴出报告中想了解的那一句吗？可以略去姓名和编号。",
     "order": "请把最想看懂的那句医嘱原文发来，姓名和编号可以略去。",
@@ -81,6 +84,8 @@ SYSTEM = """你是中文床边健康与医疗顾问。阅读本轮问题和最�
 urgent 表示需要立即呼叫急救的危急表现。单纯咨询急救知识、否认或假设不是当前急症。
 公开资料要求尽快或立即去就医、而患者未描述呼吸意识等危急表现时，选 answer 并引用资料明确就医时效。
 例如运动后尿色如浓茶，即使疼痛不明显，也用 muscle_alarm 说明立即就医评估。若合并意识丧失等则立即呼救。
+普通运动后肌肉酸痛同时选 soreness 和 muscle_alarm。老人食欲问题用 appetite，先问吞咽和体重，不给未核实的食谱。
+问及下午饥饿或嗜甜时用 glucose，不直接建议加餐。没有提到孩子的全家活动可以从 activity 中选择，不要假设成员年龄。
 有合适资料时选 answer 并给对应有依据的回答。普通嗜甜不等于低血糖；只有确有相应情境才谈急救。
 仅解释自述的医嘱/报告文字时选 order。source=patient 的句子须由用户说过的 quote 直接支持，只解释字面含义；
 用户追问刚才那句、具体写了什么时，优先查看本轮或历史里的患者原话及最近引文，已经给过就直接按字面答，不要再索取。缺少原文时选 clarify 和 order/report；报告中的医学知识须单独引用资料。要求个体诊断、调整药物剂量或无可靠资料选 refer。
@@ -98,24 +103,30 @@ adequate 判定：仅显示被你认为适用的完整资料，能否回应主�
 无关的附加候选不会使相关且足够的资料失效。已经出现深色尿、意识不清等危险表现时，不可只给一般生活建议。
 输出严格 JSON {"supported":[true,false],"usable_cards":[true,false],"adequate":true}。数组与候选同序同长度。"""
 
-# 当前紧急陈述不依赖云端。区分同句里的否定、假设和实际症状。
-SIGNS = re.compile(r"喘不[上过]|呼吸困难|不能呼吸|胸(?:口)?(?:突然)?(?:剧痛|很痛)|突[然发]胸痛|"
-                   r"突[然发].{0,6}(?:说话不清|口齿不清|嘴歪|一侧无力)|突[然发](?:昏倒|晕倒)|"
-                   r"失去意识|叫不醒|(?:大量|大口)(?:出|流|吐)血|(?:出血|流血)(?:量很?大|很多)|"
-                   r"(?:突然|刚才|突发)(?:(?!没有|并无|否认|未出现|无明显).){0,8}(?:嘴歪|口角歪|说不清话|说话含糊|(?:一侧|左边?|右边?)(?:胳膊|手臂|手脚).{0,2}(?:无力|没劲))|"
-                   r"头(?:突然)?疼得像炸开|突然.{0,4}(?:剧烈头痛|头痛欲裂)|快要[昏晕]倒")
-NEG = re.compile(r"(?:没有|并无|未出现|未发现|否认|无|没)(?:明显|出现|感觉|发生|觉得|再)?$")
-DIRECT = re.compile(r"^(?:请|我要|我想|我需要|帮我)?(?:马上|立即|紧急)?(?:求助|呼救|打开求助卡|救命|快救我)[吧啊呀!]*$|"
-                    r"(?:快|请|帮我|马上|我要|现在要)(?:呼叫|叫|打|拨打|拨)(?:一下|个|一辆)?\s*(?:急救电话|救护车|120)")
+# Both runtimes read the same data. Never evaluate JavaScript on the server.
+RULE_FILE = Path(__file__).resolve().parents[1] / "docs/prototype/safety-rules.js"
+RULES = json.loads(RULE_FILE.read_text("utf-8").split("window.BedsideSafetyRules = ", 1)[1].strip().removesuffix(";"))
+SIGNS = re.compile("|".join(RULES["signs"]))
+DIRECT = re.compile(RULES["direct"])
+NEG = re.compile(RULES["negative"])
 
 
 def emergency_now(question: str) -> bool:
-    for part in re.split(r"[，。！？；,\n、;]|但是|可是|但(?=[我他她])", question):
-        part = part.strip()
-        if re.search(r"如果|假如|例如|医嘱.{0,5}[写说]|是什么意思|怎么判断|有哪些表现", part) and not re.search(r"[我他她](?:现在|刚才|正在)", part):
+    condition = RULES["combined"]
+    at_risk = re.search(condition["context"], question)
+    for part in re.split(RULES["split"], re.sub(r"[^\S\n]+", "", question)):
+        if re.search(RULES["indirect"], part) and not re.search(RULES["current"], part):
             continue
-        if DIRECT.search(part) or any(not NEG.search(part[:m.start()]) for m in SIGNS.finditer(part)):
+        if any(not NEG.search(part[:m.start()]) for m in SIGNS.finditer(part)):
             return True
+        if at_risk and any(not NEG.search(part[:m.start()]) for m in re.finditer(condition["sign"], part)):
+            return True
+        if re.search(RULES["educational"], part):
+            continue
+        for found in DIRECT.finditer(part):
+            prefix = part[:found.start()]
+            if not NEG.search(prefix) and not prefix.endswith("不"):
+                return True
     return False
 
 
@@ -124,21 +135,6 @@ def parse_json(model, text):
     if plain.startswith("\x60\x60\x60") and plain.endswith("\x60\x60\x60"):
         plain = plain.split("\n", 1)[-1][:-3].strip()
     return model.model_validate_json(plain)
-
-
-def recent_order_quote(body):
-    for question in [body.question, *(turn.question for turn in reversed(body.history))]:
-        quoted = re.search(r'(?:医嘱|出院单|报告|原句|原文|更正)[^“‘「"\n]{0,24}[“‘「"]([^”’」"\n]{1,240})[”’」"]', question)
-        if quoted:
-            return quoted[1]
-        plain = re.search(r"(?:原文|原句|更正后|实际写的)(?:写着|写的是|是|为)?[：:]\s*([^？?\n]{1,240})$", question)
-        if plain:
-            return plain[1].strip()
-        if re.fullmatch(r"(?:请|建议)?(?:择期|出院后[一二两三四五六七八九十\d]+[天周月])(?:门诊)?复[诊查][。！]?", question):
-            return question
-        if re.search(r"更正|我刚才说错|我刚才写错", question):
-            break
-    return ""
 
 
 def source(key):
@@ -150,9 +146,13 @@ def patient_card(excerpt):
             "title": "本次对话", "section": "您输入的原句", "url": None}
 
 
-def read_back(excerpt, route):
-    return outcome("order", claims=[{"source": "patient", "text": f"您提供的原句是“{excerpt}”。"}],
-                   sources=[patient_card(excerpt)], **route)
+def read_back(excerpt, route, *, corrected=False):
+    prefix = "按您最新更正的内容，原话是" if corrected else "您提供的原句是"
+    reply = outcome("order", claims=[{"source": "patient", "text": f"{prefix}“{excerpt}”。"}],
+                    sources=[patient_card(excerpt)], **route)
+    if corrected:
+        reply["corrected_quote"] = excerpt
+    return reply
 
 
 def outcome(kind, message="", *, claims=(), sources=(), followup="", provider=None, model=None):
@@ -161,12 +161,43 @@ def outcome(kind, message="", *, claims=(), sources=(), followup="", provider=No
 
 
 def urgent():
-    return outcome("urgent", "请现在打开求助卡，联系急救或请身边的人协助。",
-                   sources=[source("emergency")])
+    return outcome("urgent", "请立即拨打 120，或请身边的人用可用电话拨打，听从调度员指导。"
+                   "记下症状出现或发现的时间。若患者叫不醒、吞咽不安全或疑似卒中，不要喂食、喂水或喂药。",
+                   sources=[source("emergency"), source("stroke"), source("glucose_emergency")])
 
 
 def limited(route):
     return outcome("refer", "现在的资料不足以可靠回答您的具体情况。这一点可以记下来，请诊疗团队结合您的情况确认。", **route)
+
+
+def safety_response(plan):
+    cards = [{"id": key, **asdict(fact), "review_id": REVIEW_IDS.get(key) or CONDITIONAL_REFS.get(key)}
+             for key, fact in plan.cards]
+    return outcome(plan.kind, plan.message, followup=plan.question, sources=cards,
+                   claims=[{"source": c["id"], "text": c["text"]} for c in cards])
+
+
+def complete_safety_notes(question, accepted, used, followup):
+    """Preserve essential conditions even if a supported paraphrase omitted them."""
+    for item in accepted:
+        if item["source"] in {"headache", "glucose", "appetite", "bp", "muscle_alarm", "liver"}:
+            item["text"] = used[item["source"]]["text"]
+    for topic, warning in (("soreness", "muscle_alarm"), ("constipation", "bowel_alarm"),
+                           ("joint", "knee_injury")):
+        if topic in used and warning not in used:
+            used[warning] = source(warning)
+            accepted.append({"source": warning, "text": used[warning]["text"]})
+    for topic, ask in (("glucose", "snack"), ("water", "hydration"), ("appetite", "appetite"),
+                       ("child_food", "child"), ("family_activity", "child")):
+        if topic in used:
+            followup = ASK[ask]
+    if "neck" in used:
+        followup = "最近是否受过伤、出现手不听使唤或走路不稳？"
+    if "joint" in used:
+        followup = "最近有没有受伤，或医生要求限制活动的情况？"
+    if re.search("全家|一家人", question) and not re.search("孩子|儿童", question):
+        followup = "家人各自愿意尝试哪件小事？个人健康记录由本人决定是否分享。"
+    return followup
 
 
 @router.post("/api/chat")
@@ -174,10 +205,30 @@ async def chat(body: ChatRequest, request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     if emergency_now(body.question):
         return urgent()
+    plan = screen(body.question)
+    if plan:
+        return safety_response(plan)
+    order = resolve_order(body.question, body.history)
+    excerpt = order.quote
+    request_text = statement(body.question)
+    if CHANGE_REQUEST.search(request_text) and (excerpt or ORDER_WORD.search(request_text)):
+        return outcome("refer", "更改医嘱需要由原诊疗团队确认。您可以把想调整的内容和原因记下来，联系他们核对。")
+    related = ORDER_WORD.search(body.question) or RECALL.search(body.question)
+    correction = CORRECTION.search(request_text) and not QUESTION.search(request_text)
+    if order.ambiguous and (related or correction or re.search(r"几周|几天|多久", body.question)):
+        return {**outcome("clarify", "刚才的原句有更正或有多个版本。请只发最后确认的那一句，包括时间和单位。"),
+                "corrected_quote": ""}
+    recall_order = RECALL.search(body.question) and re.search(r"医嘱|复[诊查]|原[文句话]|那句|几[周天个]|更正|回读|再[读念]|写的", body.question)
+    if excerpt and not QUESTION.search(request_text) and not re.search(r"怎么办|调整|加量|该不该", request_text):
+        if (order.corrected and (correction or excerpt in body.question)) or recall_order:
+            return read_back(excerpt, {}, corrected=order.corrected)
     context = body.model_dump()
-    excerpt = recent_order_quote(body)
     if excerpt:
         context["最近患者提供的引文"] = excerpt
+    if order.corrected or order.ambiguous:
+        # Do not send a superseded medical instruction back as context.
+        context["history"] = [turn for turn in context["history"]
+                              if not ORDER_WORD.search(turn["question"]) and not CORRECTION.search(turn["question"])]
     client = request.app.state.model_client
     prompt = [{"role": "system", "content": SYSTEM},
               {"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
@@ -189,16 +240,12 @@ async def chat(body: ChatRequest, request: Request, response: Response):
         raise ModelError(generated.provider, "invalid_response") from exc
     if draft.mode == "urgent":
         return {**urgent(), **route}
-    recall = re.search(r"(?:刚才|之前|前面|上次).{0,24}(?:写.{0,5}(?:几周|几天|多久|什么)|原句怎么写|原文怎么写)", body.question)
-    if excerpt and recall and not re.search(r"能不能|该不该|怎么办|是否需要|调整|加量", body.question):
-        return read_back(excerpt, route)
     if draft.mode == "refer":
         return limited(route)
     followup = ASK.get(draft.ask, "")
     if draft.mode == "clarify":
         return outcome("clarify", followup or ASK["goal"], **route)
     # Only the patient's own messages can supply an excerpt. A previous model answer never can.
-    written = [body.question, *(turn.question for turn in body.history)]
     cards = {}
     candidates = []
     for claim in draft.claims:
@@ -208,9 +255,11 @@ async def chat(body: ChatRequest, request: Request, response: Response):
         if key in FACTS:
             card = source(key)
         elif key == "patient" and draft.mode == "order" and draft.quote.strip():
-            full_text = excerpt or next((q for q in [body.question, *reversed(written[1:])] if draft.quote in q), "")
-            if draft.quote not in full_text:
-                continue
+            full_text = excerpt or body.question
+            if order.ambiguous or draft.quote not in full_text or not same_quantities(claim.text, full_text):
+                if excerpt and not order.ambiguous:
+                    return read_back(excerpt, route, corrected=order.corrected)
+                return limited(route)
             card = patient_card(full_text)
         else:
             continue
@@ -246,4 +295,6 @@ async def chat(body: ChatRequest, request: Request, response: Response):
         used[claim.source] = card
     if not accepted:
         return limited(route)
+    if draft.mode == "answer":
+        followup = complete_safety_notes(body.question, accepted, used, followup)
     return outcome(draft.mode, claims=accepted, sources=used.values(), followup=followup, **route)

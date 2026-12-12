@@ -88,9 +88,86 @@ class ConsultationTests(unittest.IsolatedAsyncioTestCase):
         reply, calls = await self.ask(body, proposal(mode="clarify"))
         self.assertIn("一周", reply["sources"][0]["text"])
         self.assertNotIn("两周", reply["claims"][0]["text"])
-        context = json.loads(calls.await_args.args[1][-1]["content"])
-        self.assertEqual(context["history"], body["history"])
-        self.assertEqual(context["最近患者提供的引文"], "出院后一周复查")
+        calls.assert_not_awaited()
+        self.assertEqual(reply["corrected_quote"], "出院后一周复查")
+
+    async def test_question_about_an_order_cannot_replace_the_order(self):
+        for first in ("医嘱是“三周后门诊复查”。", "医嘱是“两周后复诊”，更正为“三周后门诊复查”。"):
+            history = [{"question":first, "answer":"请核对。"}]
+            for question in ("这句话写的是几周？请按原文回答。", "原句是几周后复查来着？", "再读一遍刚才的原句。"):
+                result, calls = await self.ask({"question": question, "history": history})
+                self.assertEqual(result["sources"][0]["text"], "三周后门诊复查")
+                self.assertNotIn("两周", str(result))
+                calls.assert_not_awaited()
+
+    async def test_same_turn_correction_and_readback_use_only_latest_words(self):
+        for text in ["出院单原文是“两周后复查”，更正，实际是“一周后复查”。",
+                     "医嘱原文：两周后复查。说错了，是一周后复查。",
+                     "医嘱写着两周后复查，更正为一周后复查。",
+                     "出院单写着“两周后复查”，更正为“一周后复查”，可以帮我解释吗？",
+                     "医嘱原文是两周后复查，我说错了，是一周后复查。那我什么时候去？",
+                     "出院单是“两周后复查”。不对，是“一周后复查”，请按我更正的内容解释。"]:
+            reply, calls = await self.ask({"question": text})
+            calls.assert_not_awaited()
+            self.assertEqual(reply["sources"][0]["text"], "一周后复查")
+            self.assertNotIn("两周", str(reply))
+            history = [{"question": text, "answer": reply["claims"][0]["text"]}]
+            again, _ = await self.ask({"question":"刚才更正后写的是几周？", "history":history})
+            self.assertEqual(again["sources"], reply["sources"])
+        adjust = {"question":"我能不能改成五天后复查？", "history":history}
+        actual, calls = await self.ask(adjust)
+        self.assertEqual((actual["kind"], actual["sources"]), ("refer", []))
+        calls.assert_not_awaited()
+        history.append({"question":adjust["question"], "answer":actual["message"]})
+        recalled, _ = await self.ask({"question":"我刚才确认的原句是几周？", "history":history})
+        self.assertEqual(recalled["sources"][0]["text"], "一周后复查")
+
+    async def test_vague_correction_invalidates_prior_quote_and_urgency_takes_priority(self):
+        history = [{"question":"原句是“出院两周后复诊”", "answer":"好的。"}]
+        for text in ["更正，我说错了。", "是我记错了，一周还是三周我记不清。"]:
+            reply, _ = await self.ask({"question":text, "history":history})
+            self.assertEqual((reply["kind"], reply["sources"]), ("clarify", []))
+        reply, _ = await self.ask({"question":"更正，是下周复诊，但现在他叫不醒。", "history":history})
+        self.assertEqual(reply["kind"], "urgent")
+
+    async def test_time_unit_conflict_never_reaches_patient_or_verifier(self):
+        answer, calls = await self.ask({"question":"出院单原句是“三天后复诊”"},
+                                       proposal(claim("patient","请三周后复诊。"),mode="order",quote="三天后复诊"))
+        self.assertEqual(calls.await_count, 1)
+        self.assertIn("三天",answer["claims"][0]["text"])
+        self.assertNotIn("三周",str(answer))
+
+    async def test_ambiguous_then_confirmed_never_reinstates_previous_order(self):
+        turns = [{"question": "原句为“出院两周后复诊”", "answer": "收到"},
+                 {"question": "更正，我看错了。", "answer": "请只发确认过的原文。"}]
+        reply, _ = await self.ask({"question": "那是几周？", "history": turns})
+        self.assertEqual(reply["kind"], "clarify")
+        reply, _ = await self.ask({"question": "三天后复诊", "history": turns})
+        self.assertEqual(reply["sources"][0]["text"], "三天后复诊")
+        self.assertNotIn("两周", str(reply))
+
+    async def test_number_alone_or_missing_eligibility_never_enables_adult_plan(self):
+        text = "成人糖尿病患者，血糖3.5 mmol/L，清醒可以安全吞咽，医生确认用15规则"
+        valid, calls = await self.ask({"question": text})
+        self.assertIn("adult_plan", str(valid))
+        calls.assert_not_awaited()
+        for question in [text.replace("成人", "儿童"), text.replace("清醒", ""), text.replace("医生确认", "未确认"),
+                         text.replace("可以安全吞咽", "不能吞咽"), text.replace("mmol/L", "，单位不明"),
+                         text.replace("3.5 mmol/L", "8 mmol/L，另有3.1 mmol/L")]:
+            actual, calls = await self.ask({"question": question})
+            self.assertIn(actual["kind"], ("urgent", "clarify"))
+            self.assertNotIn("adult_plan", str(actual))
+            self.assertNotIn("15 克", str(actual))
+            calls.assert_not_awaited()
+
+    async def test_safety_rules_also_handle_unseen_requests(self):
+        for question in ("请帮忙叫一辆救护车", "我现在需要急救", "爸爸突然说不出话了",
+                         "妈妈鼻子流血特别多", "他糖尿病，现在不能安全吞咽"):
+            result, calls = await self.ask({"question": question})
+            self.assertEqual(result["kind"], "urgent")
+            calls.assert_not_awaited()
+        for question in ("请问怎么拨打120？", "他没有呼吸困难", "如果突然嘴歪该怎么办？", "不用叫救护车"):
+            self.assertFalse(emergency_now(question), question)
 
     async def test_urgent_works_without_model_and_denials_and_hypotheticals_pass(self):
         for text in ["请马上叫救护车", "我现在喘不上气", "没有胸痛，但是妈妈现在叫不醒"]:

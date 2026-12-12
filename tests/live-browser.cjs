@@ -1,5 +1,6 @@
 /* Run explicitly against the real FastAPI service. Speech events use a virtual microphone. */
 const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
 const {chromium} = require('playwright');
 
 async function main() {
@@ -14,7 +15,7 @@ async function main() {
     });
     await page.addInitScript(() => {
       window.recognizers = [];
-      window.utterances = [];
+      window.utterances = []; window.cancellations = 0;
       window.SpeechRecognition = class {
         start() { window.recognizers.push(this); this.onstart(); }
         abort() { this.aborted = true; this.onend?.(); }
@@ -24,7 +25,7 @@ async function main() {
       };
       window.SpeechSynthesisUtterance = class {constructor(text) {this.text = text;}};
       Object.defineProperty(window,'speechSynthesis',{value:{
-        speak(utterance) {window.utterances.push(utterance);}, cancel() {}
+        speak(utterance) {window.utterances.push(utterance);}, cancel() {window.cancellations++;}
       }});
     });
     const url = process.env.BEDSIDE_URL || 'http://127.0.0.1:8770/';
@@ -65,6 +66,35 @@ async function main() {
     await page.locator('#main-action').click();
     await page.evaluate(() => window.utterances.at(-1).onend());
     assert.equal(await page.evaluate(() => window.recognizers.length), 2);
+    await page.locator('#main-action').click();
+    await page.waitForFunction(() => window.recognizers.length === 3);
+    await page.evaluate(() => window.recognizers.at(-1).finish('出院单原文是“出院后两周复查”，更正，实际是“出院后一周复查”。请按我更正的内容解释。'));
+    await page.waitForFunction(() => window.utterances.length === 3);
+    const latest = page.locator('.assistant').last();
+    await latest.locator('summary').click();
+    for (const actual of [await latest.innerText(), await page.locator('#memo-preview').textContent(),
+                          await page.evaluate(() => window.utterances.at(-1).text)]) {
+      assert.match(actual, /出院后一周复查/);
+      assert.doesNotMatch(actual, /两周/);
+    }
+    const cancels = await page.evaluate(() => window.cancellations);
+    const beforeUrgent = requests.length;
+    await page.locator('#draft').fill('我现在需要急救');
+    await page.locator('#main-action').click();
+    assert.equal(await page.locator('#help-dialog').isVisible(), true);
+    assert.ok(await page.evaluate(() => window.cancellations) > cancels);
+    await page.evaluate(() => window.utterances.at(-1).onend?.());
+    assert.equal(await page.evaluate(() => window.recognizers.length), 3);
+    assert.equal(requests.length, beforeUrgent);
+    await page.locator('#resume').click();
+    const recall = await typed('那刚才更正后写的是几周？');
+    assert.equal(recall.sources[0].text,'出院后一周复查');
+    assert.doesNotMatch(JSON.stringify(recall), /两周/);
+    const vague = await typed('我说错了，记不清原句了。');
+    assert.deepEqual(vague.sources, []);
+    assert.equal(vague.kind, 'clarify');
+    await page.waitForFunction(() => document.querySelector('#memo-preview').textContent.includes('待确认'));
+    assert.doesNotMatch(await page.locator('#memo-preview').textContent(), /一周|两周/);
     // A late network reply must not reopen recording or cover the emergency card.
     let release, intercepted;
     const gate = new Promise(resolve => {release = resolve;});
@@ -90,6 +120,29 @@ async function main() {
     await page.locator('#main-action').click();
     assert.equal(await page.locator('#help-dialog').isVisible(), true);
     assert.equal(requests.length, priorRequests);
+    if (process.env.REVIEW_BOARD) {
+      const html = readFileSync(process.env.REVIEW_BOARD, 'utf8');
+      const cases = JSON.parse(html.match(/<script\b[^>]*\bid="dataset"[^>]*>(.*?)<\/script>/s)[1]).scenarios;
+      assert.equal(cases.length, 34);
+      let hits = 0;
+      for (const row of cases) {
+        const needed = row.action === '立即120';
+        assert.equal(await page.evaluate(t => window.BedsideConsultation.needsHelp(t), row.prompt), needed, row.id);
+        if (!needed) continue;
+        hits++;
+        await page.locator('#resume').click();
+        await page.locator('#draft').fill(row.prompt);
+        await page.locator('#main-action').click();
+        const help = page.locator('#help-dialog');
+        assert.equal(await help.isVisible(), true, row.id);
+        assert.equal(await help.locator('.dial-btn').getAttribute('href'), 'tel:120');
+        assert.ok(await help.locator('.dial-btn').evaluate(e => e.getBoundingClientRect().bottom < innerHeight));
+        assert.match(await help.innerText(),/无法核实/);
+        assert.equal(requests.length, priorRequests);
+      }
+      assert.equal(hits, 7);
+      console.log('PASS 34/34 浏览器离线识别，7/7 本地求助且无新咨询请求');
+    }
     assert.deepEqual(errors, []);
     console.log('PASS 移动端文字问答与原文链接；一次点击连续两轮语音、追问医嘱、停止/求助打断、失败保留草稿、离线求助。真实模型',health.model);
   } finally {

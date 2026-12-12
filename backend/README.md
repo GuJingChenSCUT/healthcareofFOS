@@ -41,21 +41,28 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 - 返回值包含 `kind`、`claims`、`sources`、`followup` 和实际 `model`。患者自述的引文标为 `patient`，保留原句。引用资料上的复核编号可与内部复核台对照。[患者对话实现](consultation.py) · [公开来源和章节](evidence.py)
 - 急症表述和求助键可在页面本地打开急救卡并停止语音。拨号由本人操作。页面一次只处理一个咨询请求，停止后到达的结果不会重新打开麦克风。服务端的 `/api/preview` 保留固定复查示例接口。
 
+- [共用求助规则](../docs/prototype/safety-rules.js)由浏览器直接加载，后端只解析其中的 JSON。部署时请保留 `docs/prototype` 目录。修改后重启 FastAPI 并刷新 H5。
+- [条件限定资料](safety.py)只在适用条件明确时使用。安全分流、明确更正与原句回读可直接返回，此时 `model` 为 `null`。紧急路径优先，电话接通和消息送达状态未知。
+- [医嘱解析](orders.py)仅从患者消息中取原文。确认更正时 `corrected_quote` 返回本轮引用的字句，版本不明时返回空串并暂缓引用。患者手动编辑过的备忘仍由本人选择是否更新。
+
 ## 复现验证
 
-2026 年 12 月 12 日本机通过 FastAPI 实际调用了 DeepSeek 的 `deepseek-flash`。按内部复核台 2026-12-12.r1 的编号核对，25 个独立改写的患者问题全部返回预期主题和可定位的原文出处，跨轮医嘱回读通过。另选的 9 个场景均通过，覆盖短暂卒中表现、立即就医、透析限液、进食呛咳和轮椅活动等情况。这些结果记录交互和引用测试，临床有效性仍待专业评估。
+[项目逐项结果](../docs/validation.md)记录 2026 年 12 月 12 日本机运行。先执行单元测试。
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
 node --test tests/bedside-consultation.test.cjs
 ```
 
-服务启动后可显式运行实模验收。此命令会使用服务端模型额度，按 Q01 至 Q25 逐题检查预期主题、可用出处，再看医嘱追问和额外的风险场景。给定内部复核台时，脚本仅在本机核对编号和公开资料地址，发送给模型的是代码中的独立改写问题。原问答和研究统计保留在内部文件。[验收题和判定条件](../tests/live_corpus.py)
+启动本机服务后运行以下检查。涉及模型调用的检查会使用当前配置的额度。无内部文件时可先运行独立改写的公开测试 `tests/live_corpus.py`。
 
 ```powershell
-.\.venv\Scripts\python.exe tests/live_corpus.py
-# 可选，核对本机持有的复核台
-.\.venv\Scripts\python.exe tests/live_corpus.py --review-board "三引擎_医学证据复核台.html"
+$env:REVIEW_BOARD = Join-Path $HOME "Downloads/三引擎_医学证据复核台.html"
+.\.venv\Scripts\python.exe tests/review_board.py --review-board $env:REVIEW_BOARD
+.\.venv\Scripts\python.exe tests/live_corpus.py --review-board $env:REVIEW_BOARD
+node tests/live-browser.cjs
 ```
 
-装有 Node.js、Playwright 和 Chromium 的环境还可运行 `node tests/live-browser.cjs`。用 `BEDSIDE_BROWSER_PATH` 可指定已安装的 Edge 或 Chrome。这个测试使用模拟的麦克风与朗读事件和真实模型请求，验证单击后能连问两轮、点开依据、打断和重试。实际设备的麦克风拾音与普通话识别效果需要在对应设备上验证。
+- [复核台原题](../tests/review_board.py)从本机文件提取数据，不执行 HTML 脚本。逐条把场景或原题送入本机 `/api/chat`。普通问答经由配置的模型服务处理。参考答案、复核意见和整份文件不随请求发出。
+- [独立改写题](../tests/live_corpus.py)检查另外 25 个表述、9 个风险变体和跨轮回读。此脚本用复核台核对编号和公开资料地址。
+- [浏览器检查](../tests/live-browser.cjs)需要 Playwright 和 Chromium，可用 `BEDSIDE_BROWSER_PATH` 指定 Edge 或 Chrome。提供 `REVIEW_BOARD` 时，还会断网检查全部 34 个场景的求助分流。语音事件由测试模拟，不拨出电话。

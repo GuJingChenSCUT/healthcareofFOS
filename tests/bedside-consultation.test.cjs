@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const browser = {window: {}};
+vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/safety-rules.js'), 'utf8'), browser);
 vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/consultation.js'), 'utf8'), browser);
 const {newSession, respond, needsHelp} = browser.window.BedsideConsultation;
 
@@ -17,6 +18,29 @@ test('a direct request or sudden symptom interrupts any open consultation', () =
   assert.equal(s.stage, 'order');
   assert.equal(needsHelp('没有呼吸困难'), false);
   assert.equal(needsHelp('医嘱写着如果出现呼吸困难时就医'), false);
+});
+
+test('emergency requests include paraphrases, not negative or educational questions', () => {
+  for (const text of ['我现在需要急救', '救命啊！', '请帮我叫一辆救护车', '鼻子流血很多，越来越喘了',
+    '老伴刚刚说不出话', '他昨天没有症状\n现在呼吸困难', '突然右手使不上劲，刚才说话含混']) {
+    assert.equal(needsHelp(text), true, text);
+  }
+  for (const text of ['怎么拨打120？','不需要叫救护车。','刚才没有说话含糊','我没有呼吸困难',
+    '如果突然口角歪该怎么办？','我要学习急救知识','拨打120时需要说哪些信息？']) {
+    assert.equal(needsHelp(text), false, text);
+  }
+});
+
+test('corrections update the static quote, explanation and memo together', () => {
+  const session = newSession();
+  const reply = respond(session, '出院单原文是“出院后两周复查”，更正，实际是“出院后一周复查”。请按我更正的内容解释。');
+  assert.equal(reply.parts[0][1], '出院后一周复查');
+  assert.match(reply.parts[1][1], /一周/);
+  assert.doesNotMatch(session.suggestedMemo, /两周/);
+  assert.equal(respond(session, '刚才那句是几周？').parts[0][1], '出院后一周复查');
+  respond(session, '更正，我也记不清。');
+  assert.equal(session.quote, '');
+  assert.equal(session.suggestedMemo, '');
 });
 
 test('only supported original wording produces a date explanation', () => {

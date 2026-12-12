@@ -270,7 +270,7 @@
       if (!current()) return;
       pending.remove(); modelRequest = null;
       if (reply.urgent) { openHelp(); return; }
-      live.remember(text,reply.text);
+      live.remember(text,reply.text,reply.correction);
       lastReply = reply;
       session.suggestedMemo = live.memo();
       addMessage('assistant', reply);
@@ -342,6 +342,7 @@
   }
   function mainPress() {
     if (helpActive || memoDialog.open || resetDialog.open || byId('consult-view').hidden) return;
+    if (draft.value.trim() && model.needsHelp(draft.value)) { urgentInput(draft.value.trim()); return; }
     if (continuous || modelRequest) {
       interruptTurn();
       setHint('已停止。您可以继续打字，或重新开启语音。'); return;
@@ -372,6 +373,7 @@
     if (memoDialog.open) memoDialog.close();
     if (resetDialog.open) resetDialog.close();
     helpDialog.showModal();
+    helpDialog.scrollTop = 0;
     byId('help-title').focus({preventScroll:true});
   }
   function resume() {

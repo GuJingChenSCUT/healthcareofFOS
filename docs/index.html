@@ -7,6 +7,7 @@
   <title>床边顾问 · 患者咨询室</title>
   <meta name="description" content="用一个问询按钮开始对话，体验看懂医嘱、准备就医和随时求助。">
   <link rel="stylesheet" href="./prototype/bedside.css">
+  <script defer src="./prototype/safety-rules.js"></script>
   <script defer src="./prototype/consultation.js"></script>
   <script defer src="./prototype/chat-config.js"></script>
   <script defer src="./prototype/live-chat.js"></script>
@@ -85,27 +86,30 @@
         <section class="panel flow-panel"><h2>患者怎样走完一次咨询</h2>
           <ol class="steps">
             <li><strong>提出问题</strong><p>实时咨询中点一次“开始连续说话”。说完后问题自动发送，听完答复可以接着问。也可以在输入框中自行编辑和发送。</p></li>
-            <li><strong>补充医嘱原句</strong><p>助手每轮只问一个关键问题。原文不在手边时，可直接整理待问事项。</p></li>
-            <li><strong>读懂原文，核对下一步</strong><p>对话保留原句，分别列出意思和待确认事项。可改正原句，也可朗读答复。</p></li>
+            <li><strong>补充医嘱原句</strong><p>助手会请您补充需要核对的信息。原文不在手边时，可直接整理待问事项。</p></li>
+            <li><strong>读懂原文，核对下一步</strong><p>说错了可以当场更正。以最后确认的原话核对答复和引用。有多种说法时先确认原句。</p></li>
             <li><strong>整理就医备忘</strong><p>核对、编辑并复制给医生的问题，由本人决定怎样联系。结束后可清空。</p></li>
           </ol>
           <button type="button" class="primary" id="try-order">体验复查咨询</button>
         </section>
         <div class="flow-side">
-          <section class="panel flow-panel"><h2>求助可以在任何一步发生</h2><p>点“立即求助”会打断语音，直接显示本地求助卡。页面已加载时，断网也能看到号码。返回咨询需要本人选择。</p><button type="button" class="text-btn" data-action="help">查看求助卡</button></section>
-          <section class="panel flow-panel"><h2>后续怎样接入硬件</h2><p>现在由页面按钮触发录音、结束录音或发送，由浏览器提供可用的语音识别与朗读。后续把物理按键接到同一主操作，把设备识别文字送入同一输入流程。</p><p>实时咨询通过 FastAPI 连接模型，每条医学解释都可以展开依据并打开原文。医嘱原话可以就地核对。语音识别可能使用浏览器厂商的在线服务。</p><div class="resource-links"><a href="https://github.com/GuJingChenSCUT/healthcareofFOS/blob/main/docs/content-architecture.md" target="_blank" rel="noopener">内容架构评审稿</a><a href="http://118.89.19.149/prototype/" target="_blank" rel="noopener">六方案 H5 参考</a><a href="https://bedside-care-design.justdog33.chatgpt.site/design-handbook.html#architecture" target="_blank" rel="noopener">上一版设计图</a></div></section>
+          <section class="panel flow-panel"><h2>求助可以在任何一步发生</h2><p>识别到紧急求助或点“立即求助”时，页面会打断语音并显示求助卡。页面已加载时，断网也能看到号码。返回咨询需要本人选择。</p><button type="button" class="text-btn" data-action="help">查看求助卡</button></section>
+          <section class="panel flow-panel"><h2>后续怎样接入硬件</h2><p>现在由页面按钮触发录音、结束录音或发送，由浏览器提供可用的语音识别与朗读。后续把物理按键接到同一主操作，把设备识别文字送入同一输入流程。</p><p>实时咨询通过 FastAPI 连接模型，每条医学解释都可以展开依据并打开原文。医嘱原话可以就地核对。语音识别可能使用浏览器厂商的在线服务。</p><div class="resource-links"><a href="./workflow/" target="_blank" rel="noopener">查看咨询工作流图</a><a href="https://github.com/GuJingChenSCUT/healthcareofFOS/blob/main/docs/content-architecture.md" target="_blank" rel="noopener">内容架构评审稿</a><a href="http://118.89.19.149/prototype/" target="_blank" rel="noopener">六方案 H5 参考</a><a href="https://bedside-care-design.justdog33.chatgpt.site/design-handbook.html#architecture" target="_blank" rel="noopener">上一版设计图</a></div></section>
         </div>
       </div>
     </section>
   </main>
 
   <dialog id="help-dialog" class="modal help-dialog" aria-labelledby="help-title">
-    <div class="emblem rose"><svg class="ico"><use href="#i-phone"/></svg></div><h2 id="help-title" tabindex="-1">紧急求助</h2><p>如遇紧急情况，请立即用电话联系急救，或请身边的人协助。</p>
+    <div class="emblem rose"><svg class="ico"><use href="#i-phone"/></svg></div><h2 id="help-title" tabindex="-1">紧急求助</h2><p>请立即拨打 120，或请身边的人用可用电话拨打，听从调度员指导。</p>
     <div class="emergency-number"><span>中国内地医疗急救电话</span><strong>120</strong></div>
+    <a class="dial-btn" href="tel:120"><svg class="ico"><use href="#i-phone"/></svg>用电话拨打 120</a>
+    <small class="dial-note">真实急救号码。页面无法核实电话是否接通或家属是否收到通知。</small>
+    <p>记下症状出现或首次发现的时间。若患者叫不醒、吞咽不安全或疑似卒中，不要喂食、喂水或喂药。</p>
     <h3>接通时可以这样说</h3><ol class="call-points"><li>我在什么位置，包括楼栋、楼层和门牌号。</li><li>患者现在有什么表现，什么时候开始。</li><li>可以通过哪个电话号码联系我。</li></ol>
     <a class="source-link" href="https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jzjj/202108/t20210816_2469247.html" target="_blank" rel="noopener">资料来源 · 北京市卫生健康委员会</a>
     <p><a class="source-link" href="https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jksh/202510/t20251029_4243218.html" target="_blank" rel="noopener">识别卒中信号 · 北京市卫生健康委员会</a></p>
-    <a class="dial-btn" href="tel:120"><svg class="ico"><use href="#i-phone"/></svg>用电话拨打 120</a><small class="dial-note">真实急救号码。仅体验流程时，阅读本卡即可。</small>
+    <p><a class="source-link" href="https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/" target="_blank" rel="noopener noreferrer">意识不清时的注意事项 · 英国 NHS</a></p>
     <button id="resume" type="button" class="secondary full">返回咨询</button>
   </dialog>
   <dialog id="memo-dialog" class="modal" aria-labelledby="memo-title"><div class="modal-head"><h2 id="memo-title">就医备忘</h2><button data-close="memo" class="icon-btn" type="button" aria-label="关闭备忘"><svg class="ico"><use href="#i-close"/></svg></button></div>

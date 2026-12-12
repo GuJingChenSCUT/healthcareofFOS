@@ -6,6 +6,14 @@
 
 启动 FastAPI 后，打开本机实时咨询，点 **开始连续说话**，可以先问“出院单写着‘出院后两周门诊复查’，这是什么意思？”，再追问“刚才写的是几周？”。也可以打字。健康问题的回答附有可展开的依据和机构原文，医嘱解释可核对本人提供的原句。点 **整理给医生** 可编辑就医备忘，**立即求助** 随时打开本地求助卡。[启动与验证说明](backend/README.md)
 
+## 咨询工作流与验证
+
+[查看交互工作流图](https://gujingchenscut.github.io/healthcareofFOS/workflow/) · [三页 PDF](docs/workflow/workflow.pdf) · [可编辑源图](docs/workflow/workflow.drawio) · [逐题验收结果](docs/validation.md)
+
+页面和 FastAPI 使用同一份紧急识别规则。明确更正医嘱后，答复、引用、朗读和自动备忘都采用最新原句。原文无法确认时先补问。复核台 34 个安全场景和 25 道原题已逐项通过本机工程验收，临床适用性仍需专业评估。
+
+[![床边咨询工作流](docs/workflow/overview.png)](https://gujingchenscut.github.io/healthcareofFOS/workflow/)
+
 ## 患者可以从哪里开始
 
 | 患者的需要 | 产品设计 |

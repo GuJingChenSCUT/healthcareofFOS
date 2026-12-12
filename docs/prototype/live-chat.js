@@ -4,6 +4,7 @@ window.BedsideLiveChat = (() => {
   const endpoint = window.BedsideChatEndpoint;
   const active = typeof endpoint === 'string' && endpoint === '/api/chat';
   let history = [];
+  let memoQuestions = [];
 
   async function ask(question, signal) {
     const response = await fetch(endpoint, {
@@ -25,11 +26,17 @@ window.BedsideLiveChat = (() => {
     const text = [result.message, ...lines.map(x => x.text), result.followup].filter(Boolean).join('\n');
     if (!text) throw new Error('本次没有收到完整答复，请重试。');
     return {text, lines, intro:result.message, followup:result.followup, model:result.model,
+      correction:result.corrected_quote,
       options:[{label:'整理给医生', action:'memo'}]};
   }
 
-  function remember(question, answer) {
+  function remember(question, answer, correction) {
     history = [...history, {question, answer:answer.slice(0,2000)}].slice(-6);
+    if (correction !== undefined) {
+      memoQuestions = memoQuestions.filter(item => !/医嘱|原文|原句|出院|复[诊查]|更正|周后|天后|月后/.test(item));
+      question = correction ? '请帮我核对更正后的原句“' + correction + '”。' : '请帮我核对医嘱，原句待确认。';
+    }
+    memoQuestions = [...memoQuestions, question].slice(-3);
   }
 
   function sourceLine(line, number) {
@@ -70,6 +77,6 @@ window.BedsideLiveChat = (() => {
     }
   }
 
-  return {active, ask, remember, render, clear() { history = []; },
-    memo() {return history.slice(-3).map(turn => '我想问医生：' + turn.question).join('\n');}};
+  return {active, ask, remember, render, clear() { history = []; memoQuestions = []; },
+    memo() {return memoQuestions.map(question => '我想问医生：' + question).join('\n');}};
 })();
