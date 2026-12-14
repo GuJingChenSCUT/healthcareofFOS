@@ -25,10 +25,15 @@ async function main() {
       };
       window.SpeechSynthesisUtterance = class {constructor(text) {this.text = text;}};
       Object.defineProperty(window,'speechSynthesis',{value:{
+        getVoices() {return [];},
         speak(utterance) {window.utterances.push(utterance);}, cancel() {window.cancellations++;}
       }});
     });
     const url = process.env.BEDSIDE_URL || 'http://127.0.0.1:8770/';
+    // Exercise the browser recognizer even when a local speech model is installed.
+    await page.route('**/prototype/voice-config.js', route => route.fulfill({
+      contentType:'application/javascript', body:'window.BedsideVoiceApi = null;'
+    }));
     await page.goto(url);
     assert.equal(await page.locator('#consult-mode').textContent(), '实时模型');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -144,7 +149,7 @@ async function main() {
       console.log('PASS 34/34 浏览器离线识别，7/7 本地求助且无新咨询请求');
     }
     assert.deepEqual(errors, []);
-    console.log('PASS 移动端文字问答与原文链接；一次点击连续两轮语音、追问医嘱、停止/求助打断、失败保留草稿、离线求助。真实模型',health.model);
+    console.log('PASS 移动端文字问答与原文链接；一次点击连续两轮语音、追问医嘱、停止/求助打断、失败保留草稿、离线求助。模型标识',health.model);
   } finally {
     await browser.close();
   }

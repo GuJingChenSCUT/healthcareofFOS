@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -8,8 +9,10 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
-from .model_router import ModelError, Reply, complete
 from .consultation import router as consultation
+from .model_router import ModelError, Reply, complete
+from .sleep_records import router as sleep_records
+from .voice import router as voice
 
 
 @asynccontextmanager
@@ -19,8 +22,10 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="床边健康顾问 · 模型联调", lifespan=lifespan)
+app = FastAPI(title="床边健康顾问", lifespan=lifespan)
 app.include_router(consultation)
+app.include_router(sleep_records)
+app.include_router(voice)
 PATIENT_UI = Path(__file__).resolve().parents[1] / "docs"
 MESSAGES = (
     {"role": "system", "content": "你帮助患者准备就诊提问。用简体中文只写一句可直接发给医生的礼貌问句。保留原文，不添加就诊日期、检查项目、病史或治疗建议。"},
@@ -37,8 +42,8 @@ ERROR_MESSAGES = {
     "connection": "连接失败，请检查服务端网络后重试。",
     "rate_limit": "请求达到限额，请稍后重试。",
     "server_error": "上游服务暂时不可用，请稍后重试。",
-    "refused": "模型未能完成本次答复。",
-    "incomplete": "模型答复不完整，可以重试。",
+    "refused": "模型未能回答这个问题，可以换个问法。",
+    "incomplete": "本次答复不完整，可以重新生成。",
     "invalid_response": "返回的数据格式异常，可以重新生成。",
 }
 
@@ -61,7 +66,7 @@ async def preview(body: PreviewRequest, request: Request, response: Response) ->
 
 @app.exception_handler(ModelError)
 async def model_error(request: Request, exc: ModelError):
-    provider = "DeepSeek 后备模型" if exc.provider == "deepseek" else "主模型"
+    provider = "DeepSeek" if exc.provider == "deepseek" else "主模型"
     return JSONResponse(
         status_code=503 if exc.code in {"timeout", "connection", "rate_limit", "server_error"} else 502,
         content={
@@ -74,7 +79,18 @@ async def model_error(request: Request, exc: ModelError):
 
 @app.get("/bedside/prototype/chat-config.js", include_in_schema=False)
 async def chat_config():
-    return Response('window.BedsideChatEndpoint = "/api/chat";',
+    primary = bool(os.getenv("PRIMARY_BASE_URL") and os.getenv("PRIMARY_MODEL"))
+    enabled = primary or bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
+    endpoint = '"/api/chat"' if enabled else "null"
+    return Response(
+        f"window.BedsideChatEndpoint = {endpoint};\nwindow.BedsideHasPrimary = {str(primary).lower()};",
+        media_type="application/javascript", headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/bedside/prototype/sleep-config.js", include_in_schema=False)
+async def sleep_config():
+    return Response('window.BedsideSleepApi = "/api/sleep/records";',
                     media_type="application/javascript", headers={"Cache-Control": "no-store"})
 
 

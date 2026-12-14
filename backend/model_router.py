@@ -54,14 +54,15 @@ async def _chat(
     headers = {}
     if endpoint.api_key:
         headers["Authorization"] = f"Bearer {endpoint.api_key}"
-    if endpoint.name == "deepseek":
+    is_deepseek = httpx.URL(endpoint.base_url).host == "api.deepseek.com"
+    if is_deepseek:
         if not endpoint.api_key:
-            raise ModelError("deepseek", "missing_key")
+            raise ModelError(endpoint.name, "missing_key")
         payload["thinking"] = {"type": "disabled"}
         if temperature is not None:
             payload["temperature"] = temperature
 
-    deadline = 12 if endpoint.name == "primary" else 45
+    deadline = 45 if is_deepseek else 12
     try:
         # 整轮设限，包含上游持续回送空白保活数据的时间。
         async with asyncio.timeout(deadline):

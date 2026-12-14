@@ -8,9 +8,15 @@
   <meta name="description" content="用一个问询按钮开始对话，体验看懂医嘱、准备就医和随时求助。">
   <link rel="stylesheet" href="./prototype/bedside.css">
   <script defer src="./prototype/safety-rules.js"></script>
+  <script defer src="./prototype/sleep-config.js"></script>
+  <script defer src="./prototype/sleep-store.js"></script>
+  <script defer src="./prototype/sleep-conversation.js"></script>
+  <script defer src="./prototype/sleep-history.js"></script>
   <script defer src="./prototype/consultation.js"></script>
   <script defer src="./prototype/chat-config.js"></script>
   <script defer src="./prototype/live-chat.js"></script>
+  <script defer src="./prototype/voice-config.js"></script>
+  <script defer src="./prototype/voice-input.js"></script>
   <script defer src="./prototype/bedside.js"></script>
 </head>
 <body>
@@ -45,7 +51,7 @@
     <section id="consult-view" aria-label="患者咨询">
       <header class="hero">
         <div class="hero-text"><div class="hero-label">健康与医疗顾问<span id="consult-mode">示例演示</span></div>
-          <h1>今天想问些什么？</h1><p>问健康问题、读懂医嘱、准备就医。</p>
+          <h1>今天想问些什么？</h1><p>聊聊昨晚的睡眠，也可以读懂医嘱、准备就医。</p>
         </div>
         <div class="signal-art" aria-hidden="true"><div class="signal-rings"></div><div class="wave-bars" id="wave-bars"></div></div>
       </header>
@@ -55,13 +61,24 @@
             <button type="button" class="quiet voice-pref" id="read-toggle" aria-pressed="false"><svg class="ico"><use href="#i-volume"/></svg><span>朗读关</span></button>
           </div>
           <div class="consult-access"><span id="mode-description">当前为示例问答。</span> <a id="local-consult" href="http://127.0.0.1:8770/" target="_blank" rel="noopener">打开本机实时咨询 ↗</a></div>
+          <div class="return-strip" id="sleep-return" hidden><span id="sleep-return-label"></span><button type="button" class="text-btn" id="sleep-return-open">本人打开记录</button></div>
           <div class="chat-log" id="chat-log" role="log" aria-label="咨询对话记录" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
           <form class="composer" id="composer" autocomplete="off">
             <label class="sr-only" for="draft">问题或医嘱原句</label>
-            <textarea id="draft" rows="2" maxlength="1600" placeholder="输入您的问题，或粘贴一句医嘱…"></textarea>
+            <textarea id="draft" rows="2" maxlength="1600" placeholder="也可以打字或粘贴医嘱…"></textarea>
             <div class="compose-row">
-              <button class="primary speak-btn" type="submit" id="main-action"><svg class="ico" aria-hidden="true"><use id="main-icon" href="#i-mic"/></svg><span id="main-label">开始说话</span></button>
-              <span class="compose-hint"><span id="input-hint" role="status">点一下说话，也可以打字</span> <button type="button" id="retry-mic" class="text-btn" hidden>重试语音</button></span>
+              <button class="primary speak-btn" type="submit" id="main-action" aria-describedby="input-hint voice-mode"><svg class="ico" aria-hidden="true"><use id="main-icon" href="#i-mic"/></svg><span id="main-label">开始说话</span></button>
+              <div class="compose-hint">
+                <span id="input-hint" role="status">点一下说话，说完自动发送。</span>
+                <progress id="mic-level" max="100" value="0" aria-label="麦克风音量" hidden></progress>
+              </div>
+            </div>
+            <div class="voice-tools">
+              <span id="voice-mode"></span>
+              <button type="button" class="text-btn" id="mic-check" hidden>检查麦克风</button>
+              <button type="button" class="text-btn" id="voice-file" hidden>用已有录音</button>
+              <button type="button" class="text-btn" id="voice-replace" hidden>改用语音提问</button>
+              <button type="button" class="text-btn" id="voice-cancel" hidden>取消录音</button>
             </div>
           </form>
         </section>
@@ -75,9 +92,13 @@
             </div>
           </section>
           <section class="memo-panel"><div class="memo-title"><svg class="ico"><use href="#i-note"/></svg><h2>就医备忘</h2></div><p id="memo-preview">有想问医生的事，可以在这里整理成一段话。</p><button type="button" class="text-btn" data-action="memo" id="memo-open">打开备忘</button></section>
+          <details class="panel device-trial"><summary>平板按键与语音模拟</summary>
+            <div class="options"><button type="button" class="option" id="simulate-voice">模拟说“我今天失眠了”</button>
+              <button type="button" class="option" id="simulate-talk">问询键</button><button type="button" class="option" id="simulate-help">求助键</button></div>
+          </details>
         </aside>
       </div>
-      <div class="session-foot"><span id="session-note">请用虚构信息体验。实时咨询需在本机启动 FastAPI。</span><button type="button" class="text-btn" data-action="reset">结束并清空对话</button></div>
+      <div class="session-foot"><span id="session-note">本页使用示例问答，请用虚构信息体验。</span><button type="button" class="text-btn" data-action="reset">结束并清空对话</button></div>
     </section>
 
     <section id="workflow-view" aria-labelledby="workflow-title" hidden>
@@ -85,7 +106,7 @@
       <div class="flow-grid">
         <section class="panel flow-panel"><h2>患者怎样走完一次咨询</h2>
           <ol class="steps">
-            <li><strong>提出问题</strong><p>实时咨询中点一次“开始连续说话”。说完后问题自动发送，听完答复可以接着问。也可以在输入框中自行编辑和发送。</p></li>
+            <li><strong>提出问题</strong><p>点“开始说话”，允许使用麦克风后说一句。停顿后自动发送，也可以点“说完了”。若显示“录音提问”，请用系统录音或选择一段录音。实时咨询中如显示“开始连续说话”，听完朗读可接着问，再点一次即可停止。睡眠记录需另行确认。</p></li>
             <li><strong>补充医嘱原句</strong><p>助手会请您补充需要核对的信息。原文不在手边时，可直接整理待问事项。</p></li>
             <li><strong>读懂原文，核对下一步</strong><p>说错了可以当场更正。以最后确认的原话核对答复和引用。有多种说法时先确认原句。</p></li>
             <li><strong>整理就医备忘</strong><p>核对、编辑并复制给医生的问题，由本人决定怎样联系。结束后可清空。</p></li>
@@ -94,7 +115,7 @@
         </section>
         <div class="flow-side">
           <section class="panel flow-panel"><h2>求助可以在任何一步发生</h2><p>识别到紧急求助或点“立即求助”时，页面会打断语音并显示求助卡。页面已加载时，断网也能看到号码。返回咨询需要本人选择。</p><button type="button" class="text-btn" data-action="help">查看求助卡</button></section>
-          <section class="panel flow-panel"><h2>后续怎样接入硬件</h2><p>现在由页面按钮触发录音、结束录音或发送，由浏览器提供可用的语音识别与朗读。后续把物理按键接到同一主操作，把设备识别文字送入同一输入流程。</p><p>实时咨询通过 FastAPI 连接模型，每条医学解释都可以展开依据并打开原文。医嘱原话可以就地核对。语音识别可能使用浏览器厂商的在线服务。</p><div class="resource-links"><a href="./workflow/" target="_blank" rel="noopener">查看咨询工作流图</a><a href="https://github.com/GuJingChenSCUT/healthcareofFOS/blob/main/docs/content-architecture.md" target="_blank" rel="noopener">内容架构评审稿</a><a href="http://118.89.19.149/prototype/" target="_blank" rel="noopener">六方案 H5 参考</a><a href="https://bedside-care-design.justdog33.chatgpt.site/design-handbook.html#architecture" target="_blank" rel="noopener">上一版设计图</a></div></section>
+          <section class="panel flow-panel"><h2>用平板模拟床边操作</h2><p>在患者咨询页展开“平板按键与语音模拟”。先模拟一句睡眠描述，核对输入框，再点问询键发送。求助键随时打开本地求助卡。</p><p>本人确认的睡眠记录可在同一浏览器再次打开并回访。真实语音识别可能使用浏览器厂商的在线服务，请用虚构信息体验。</p><div class="resource-links"><a href="./workflow/" target="_blank" rel="noopener">查看咨询工作流图</a><a href="https://github.com/GuJingChenSCUT/healthcareofFOS/blob/main/docs/content-architecture.md" target="_blank" rel="noopener">内容架构评审稿</a><a href="http://118.89.19.149/prototype/" target="_blank" rel="noopener">六方案 H5 参考</a><a href="./design-handbook.html#architecture" target="_blank" rel="noopener">上一版设计图</a></div></section>
         </div>
       </div>
     </section>
@@ -117,6 +138,25 @@
     <p class="dialog-status" id="memo-status" role="status"></p><button id="refresh-memo" type="button" class="text-btn" hidden>用最新对话替换编辑版</button><button id="copy-memo" type="button" class="primary full"><svg class="ico"><use href="#i-copy"/></svg>复制备忘</button>
     <button type="button" class="text-btn full dialog-help" data-action="help">立即求助</button>
   </dialog>
-  <dialog id="reset-dialog" class="modal" aria-labelledby="reset-title"><h2 id="reset-title">结束本次咨询？</h2><p>本页中的对话、输入草稿和就医备忘会一起清空。</p><div class="modal-actions"><button data-close="reset" type="button" class="secondary">继续咨询</button><button id="confirm-reset" type="button" class="primary">结束并清空</button></div><button type="button" class="text-btn full dialog-help" data-action="help">立即求助</button></dialog>
+  <dialog id="sleep-history-dialog" class="modal sleep-history" aria-labelledby="sleep-history-title">
+    <div class="modal-head"><h2 id="sleep-history-title">我的睡眠记录</h2><button type="button" class="secondary" id="sleep-history-close">关闭</button></div>
+    <p id="sleep-history-status" role="status"></p>
+    <div id="sleep-history-detail" hidden>
+      <label for="sleep-record-select">已确认的记录</label><select id="sleep-record-select"></select>
+      <dl class="answer-parts" id="sleep-record-facts"></dl>
+      <form id="sleep-feedback-form" hidden>
+        <h3>这次回访</h3>
+        <label for="sleep-outcome">和上次相比，睡得怎么样？</label>
+        <select id="sleep-outcome" required><option value="">请选择</option><option value="better">好一些</option><option value="same">差不多</option><option value="worse">更差了</option><option value="unsure">说不清</option></select>
+        <div id="sleep-action-question" hidden><label for="sleep-action-result">上次选的“记下醒来时间”做得怎么样？</label>
+          <select id="sleep-action-result"><option value="">请选择</option><option value="done">做到了</option><option value="partly">做了一部分</option><option value="not_done">没有做</option><option value="unsure">记不清</option></select></div>
+        <div class="modal-actions"><button type="button" class="secondary" id="sleep-later">下次再问</button><button type="submit" class="primary">保存回访</button></div>
+      </form>
+      <button type="button" class="text-btn" id="sleep-delete">删除这条记录</button>
+      <div id="sleep-delete-check" hidden><p>删除后，这条记录和回访将一起移除。</p><div class="modal-actions"><button type="button" class="secondary" id="sleep-delete-cancel">保留记录</button><button type="button" class="secondary" id="sleep-delete-confirm">确认删除</button></div></div>
+    </div>
+    <button type="button" class="text-btn full dialog-help" data-action="help">立即求助</button>
+  </dialog>
+  <dialog id="reset-dialog" class="modal" aria-labelledby="reset-title"><h2 id="reset-title">结束本次咨询？</h2><p>本页中的对话、草稿和就医备忘会清空。本人已确认保存的睡眠记录可在“本人打开记录”中查看或删除。</p><div class="modal-actions"><button data-close="reset" type="button" class="secondary">继续咨询</button><button id="confirm-reset" type="button" class="primary">结束并清空</button></div><button type="button" class="text-btn full dialog-help" data-action="help">立即求助</button></dialog>
 </body>
 </html>

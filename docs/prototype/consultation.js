@@ -17,12 +17,12 @@ window.BedsideConsultation = (() => {
   const sampleQuote = choice('用示例「请择期复查」', '请择期复查。', 'example-follow-up');
   const quoteChoices = [sampleQuote, choice('用示例「出院后两周复查」', '出院后两周门诊复查。'), choice('原文不在手边')];
   const welcome = {
-    text: '您好，我是床边顾问。您可以问我就医时遇到的问题，也可以把想看懂的那句医嘱发过来。',
-    options: [choice('试问复查时间', topics.order, 'order'), choice('我现在不舒服', topics.symptom, 'symptom')]
+    text: '今天身体有什么变化？可以说“我今天失眠了”，也可以把想看懂的一句医嘱发给我。',
+    options: [choice('我今天失眠了'), choice('试问复查时间', topics.order, 'order'), choice('我现在不舒服', topics.symptom, 'symptom')]
   };
 
   function newSession() {
-    return {stage: 'start', quote: '', symptom: '', suggestedMemo: ''};
+    return {stage: 'start', quote: '', symptom: '', suggestedMemo: '', sleep: null, orderReply: null};
   }
 
   const rules = window.BedsideSafetyRules;
@@ -122,6 +122,32 @@ window.BedsideConsultation = (() => {
 
   function respond(session, text, intent = 'say') {
     if (needsHelp(text)) return {urgent: true};
+    if (session.sleep && intent === 'say' && /我(?:现在|突然|有点)?(?:不舒服|头晕|恶心|疼|痛|难受)/.test(text)) {
+      session.sleep = null; session.orderReply = null;
+      return beginTopic(session, 'symptom');
+    }
+    const sleepMention = intent === 'say' ? window.BedsideSleepConversation.mention(text) : null;
+    if ((session.sleep || sleepMention) && /加药|减药|停药|换药|加量|剂量|药量|吃几片|吃几粒|多吃一片/.test(text)) {
+      session.sleep = null;
+      return medicationReply(session, text);
+    }
+    if (!session.sleep && session.stage === 'order' && sleepMention?.kind === 'self') {
+      const order = text.match(/(?:医嘱(?:原文)?|原句|原文)(?:上|里)?(?:写着|是)?[：:\s]*[“「"]([^”」"]+)[”」"]/);
+      if (order) session.orderReply = readOrder(session, order[1]);
+    }
+    const sleepReply = window.BedsideSleepConversation.turn(session, text, intent, sleepMention);
+    if (sleepReply) return sleepReply;
+    const reply = consult(session, text, intent);
+    session.orderReply = ['order','review'].includes(session.stage) ? reply : null;
+    return reply;
+  }
+
+  function medicationReply(session, text) {
+    session.suggestedMemo = '想向开药的医务人员核对：' + text;
+    return {text: '个人用药安排需要开药的医务人员结合您的实际情况确认。可以把药名、现有医嘱和这条疑问整理好，联系原诊疗团队。', options: [memoButton, helpButton]};
+  }
+
+  function consult(session, text, intent) {
     if (Object.hasOwn(topics, intent)) return beginTopic(session, intent);
     if (intent === 'revise' || (session.quote && /^(?:我想|请帮我)?(?:更正|修改)(?:刚才的|医嘱)?原句[。！]?$/.test(text))) {
       session.stage = 'order';
@@ -195,8 +221,7 @@ window.BedsideConsultation = (() => {
       return {text: '这件事已记入就医备忘。打开后可以补充、修改，再决定是否复制给医生。', options: [memoButton, choice('再看一句医嘱', topics.order, 'order')]};
     }
     if (/加药|减药|停药|换药|剂量|药量|吃几片|几粒|能.{0,3}停.{0,2}药/.test(text)) {
-      session.suggestedMemo = '想向开药的医务人员核对：' + text;
-      return {text: '个人用药安排需要开药的医务人员结合您的实际情况确认。可以把药名、现有医嘱和这条疑问整理好，联系原诊疗团队。', options: [memoButton, helpButton]};
+      return medicationReply(session, text);
     }
     if (/医嘱|复查|复诊|检查报告|出院单/.test(text)) return beginTopic(session, 'order');
     if (/就医|想问医生|看医生|看病/.test(text)) return beginTopic(session, 'visit');

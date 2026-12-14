@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -11,7 +12,6 @@ from backend.app import app
 from backend.consultation import ChatRequest, chat, emergency_now
 from backend.evidence import FACTS
 from backend.model_router import ModelError, Reply
-
 
 
 def model_reply(data):
@@ -33,7 +33,8 @@ def checked(supported, usable, adequate=True):
 
 class ConsultationTests(unittest.IsolatedAsyncioTestCase):
     async def ask(self, body, *returns):
-        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(model_client=None)))
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(model_client=None)),
+                              is_disconnected=AsyncMock(return_value=False))
         with patch("backend.consultation.complete", new=AsyncMock(side_effect=returns)) as mock:
             resp = Response()
             result = await chat(ChatRequest.model_validate(body), req, resp)
@@ -50,6 +51,34 @@ class ConsultationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ref["url"], FACTS["sleep_routine"].url)
         self.assertTrue(ref["section"])
         self.assertEqual(result["model"], "test-model")
+
+    async def test_conversation_and_visit_notes_need_independent_checks(self):
+        body = {"question": "请帮我整理复查时问医生的话。", "history": [
+            {"question": "出院单写着择期复查。", "answer": "您想确认时间吗？"}]}
+        note = "医生您好，请问我什么时候复查？"
+        draft = model_reply({"mode": "visit", "claims": [], "memo": note})
+        approved = model_reply({"supported": [], "usable_cards": [], "adequate": False, "memo_ok": True})
+        result, calls = await self.ask(body, draft, approved)
+        self.assertEqual((result["message"], result["memo"]), (note, note))
+        self.assertEqual(json.loads(calls.await_args.args[1][-1]["content"])["history"], body["history"])
+        rejected, _ = await self.ask(body, draft, checked([], []))
+        self.assertEqual(rejected["memo"], "")
+        self.assertNotIn(note, rejected["message"])
+        reply = model_reply({"mode": "clarify", "claims": [], "message": "这次您想确认哪份资料？"})
+        result, _ = await self.ask(body, reply, model_reply({
+            "supported": [], "usable_cards": [], "adequate": False, "message_ok": True,
+        }))
+        self.assertEqual(result["message"], "这次您想确认哪份资料？")
+
+    async def test_disconnected_page_does_not_start_a_second_model_call(self):
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(model_client=None)),
+                              is_disconnected=AsyncMock(return_value=True))
+        with patch("backend.consultation.complete", new=AsyncMock(
+            return_value=proposal(claim("sleep_quality", "可以记录睡眠。"))
+        )) as mock:
+            result = await chat(ChatRequest(question="怎样记录睡眠？"), req, Response())
+        self.assertEqual(result.status_code, 204)
+        self.assertEqual(mock.await_count, 1)
 
     async def test_no_unverified_links_or_doses(self):
         for guessed in [claim("made_up", "补充新药。"), claim("bp", "详见 https://unlisted.test/x")]:
@@ -81,6 +110,15 @@ class ConsultationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(reply["sources"][0]["url"])
         self.assertEqual(reply["sources"][0]["text"], quote)
 
+    async def test_recall_clinic_from_previous_order(self):
+        quote = "离院后第九天到康复门诊复查，请带好绿色文件夹和训练记录"
+        for question in ("你还记得是第几天、去哪个门诊吗？", "你还记得是哪个门诊吗？"):
+            body = {"question": question, "history": [
+                {"question": f"出院单写着“{quote}”。要带什么？", "answer": "绿色文件夹和训练记录。"}]}
+            reply, _ = await self.ask(body, proposal(mode="refer"))
+            self.assertEqual(reply["kind"], "order")
+            self.assertEqual(reply["sources"][0]["text"], quote)
+
     async def test_latest_correction_wins_and_previous_answers_are_context_only(self):
         body = {"question": "我刚才那句写的是几周？", "history": [
             {"question": "医嘱原文是“出院后两周复查”。", "answer": "请看原文。"},
@@ -90,6 +128,17 @@ class ConsultationTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("两周", reply["claims"][0]["text"])
         calls.assert_not_awaited()
         self.assertEqual(reply["corrected_quote"], "出院后一周复查")
+
+        body["question"] = "你记得我更正以后是哪一天吗？"
+        corrected, _ = await self.ask(body, proposal(mode="refer"))
+        self.assertEqual(corrected["sources"][0]["text"], "出院后一周复查")
+        body["history"][-1]["answer"] = "您提供的原文是出院后一周复查。"
+        repeated, _ = await self.ask(body, proposal(claim("patient", "一周后复查。")))
+        self.assertEqual(repeated["sources"][0]["text"], "出院后一周复查")
+        body["question"] = "我之前说我失眠多久了？"
+        other_topic, _ = await self.ask(body, proposal(mode="clarify"))
+        self.assertEqual(other_topic["kind"], "clarify")
+        self.assertFalse(other_topic["sources"])
 
     async def test_question_about_an_order_cannot_replace_the_order(self):
         for first in ("医嘱是“三周后门诊复查”。", "医嘱是“两周后复诊”，更正为“三周后门诊复查”。"):
@@ -183,8 +232,13 @@ class ConsultationTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValidationError):
                 ChatRequest.model_validate(body)
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-            config = await client.get("/bedside/prototype/chat-config.js")
+            with patch.dict(os.environ, {}, clear=True):
+                local = await client.get("/bedside/prototype/chat-config.js")
+                self.assertIn("BedsideChatEndpoint = null", local.text)
+            with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-secret"}, clear=True):
+                config = await client.get("/bedside/prototype/chat-config.js")
             self.assertIn('"/api/chat"', config.text)
+            self.assertNotIn("test-secret", config.text)
             self.assertEqual(config.headers["Cache-Control"], "no-store")
             response = await client.post("/api/chat", json={"question":"请打开求助卡"})
             self.assertEqual(response.json()["kind"], "urgent")

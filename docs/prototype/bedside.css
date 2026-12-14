@@ -56,6 +56,16 @@ h2 { font-size: 1.13rem; line-height: 1.5; font-weight: 720; }
 .panel-head h2 .ico,.memo-title .ico { color: var(--teal); }
 .quiet { border: 1px solid var(--line); border-radius: 20px; padding: 6px 11px; background: white; color: var(--muted); font-size: .86rem; min-height: 35px; }
 .quiet[aria-pressed="true"] { color: var(--teal); background: #eaf6f0; border-color: #99c5b8; }
+.consult-access { padding: 8px 20px; font-size: .84rem; color: #3b5f57; background: #f1f7f4; border-bottom: 1px solid var(--line); }
+.consult-pending { display: flex; gap: 9px; align-items: center; color: var(--muted); font-size: .9rem; margin: 5px 0; }
+.consult-pending[aria-busy=true]::before { content: ""; height: 13px; width: 13px; border: 2px solid #bddcd4; border-top-color: var(--teal); border-radius: 50%; animation: pending-spin .9s linear infinite; }
+@keyframes pending-spin { to { transform: rotate(360deg); } }
+.cited-line + .cited-line,.cited-line + .next-question { margin-top: .8rem; }
+.evidence-note { margin-top: .25rem; font-size: .84rem; line-height: 1.55; }
+.evidence-note summary { cursor: pointer; width: fit-content; padding: .25rem 0; color: var(--teal); font-weight: 650; }
+.evidence-note div { padding: .45rem .75rem; border-left: 2px solid #71b8af; overflow-wrap: anywhere; }
+.evidence-note div p + p { margin-top: .35rem; }
+.model-attribution { display: block; margin-top: .55rem; color: var(--muted); font-size: .78rem; }
 .chat-log { height: clamp(245px,32vh,338px); overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #c3d6ce transparent; scrollbar-width: thin; padding: 19px 21px 16px; background: linear-gradient(#fbfdfc,#fff); }
 .message { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 15px; }
 .message:last-child { margin-bottom: 0; }
@@ -85,6 +95,10 @@ textarea:focus { border-color: #1a7968; }
 .speak-btn { min-width: 46%; flex-shrink: 0; }
 body.listening .speak-btn { background: #875331; }
 .compose-hint { font-size: .85rem; color: var(--muted); line-height: 1.43; }
+#mic-level { display: block; width: 100%; height: 10px; accent-color: var(--teal); margin-top: 4px; }
+.voice-tools { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; color: var(--muted); font-size: .82rem; margin-top: 5px; }
+#voice-mode { margin-right: auto; }
+.voice-tools .text-btn { font-size: .86rem; min-height: 38px; padding: 5px 0; }
 .rail,.flow-side { display: grid; gap: 14px; }
 .shortcut-panel .panel-head { min-height: 56px; }
 .topics { padding: 2px 16px 5px; }
@@ -141,12 +155,29 @@ body.listening .speak-btn { background: #875331; }
 .dialog-help { margin-top: 10px; color: #91433a; }
 .dialog-status:empty { display: none; }
 #copy-memo { margin-top: 12px; }
+.return-strip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; padding: 6px 16px; background: #e9f3ed; color: #29483a; font-size: .92rem; }
+.return-strip[hidden], .sleep-history [hidden] { display: none; }
+.return-strip button { min-height: 38px; }
+.device-trial { padding: 11px 16px; }
+.device-trial summary { cursor: pointer; font-weight: 650; color: var(--deep); }
+.device-trial .options { margin-top: 10px; }
+.sleep-history select { width: 100%; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--deep); font: inherit; }
+.sleep-history dl { overflow-wrap: anywhere; margin: 12px 0; }
+.sleep-history dt { font-weight: 650; }
+.sleep-history dd { margin: 2px 0 8px; }
+.sleep-history form { border-top: 1px solid var(--line); padding-top: 12px; }
+#sleep-delete { margin-top: 14px; }
+#sleep-history-status:empty { display: none; }
+.chat-log.reviewing-sleep { height: clamp(338px, 50vh, 470px); }
+.sleep-review .answer-parts { display: grid; grid-template-columns: 4.5em minmax(0,1fr); gap: 3px 8px; }
+.sleep-review .answer-parts dt,.sleep-review .answer-parts dd { margin: 0; }
+.sleep-review .options button:first-child { background: var(--deep); color: white; }
 @media (max-width: 840px) {
   .nav-inner,.shell { padding-left: 20px; padding-right: 20px; }
   .workspace { grid-template-columns: minmax(0,1.5fr) minmax(230px,.85fr); gap: 13px; }
   .compose-row { flex-wrap: wrap; gap: 5px; }
   .speak-btn { width: 100%; }
-  .compose-hint { display: block; min-height: 1.2em; }
+  .compose-hint { display: block; width: 100%; min-height: 1.2em; }
 }
 @media (max-width: 660px) {
   .nav-inner,.shell { padding-left: 13px; padding-right: 13px; }
@@ -166,6 +197,7 @@ body.listening .speak-btn { background: #875331; }
   .wave-bars { gap: 2px; }
   .workspace,.flow-grid { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
   .panel-head { padding: 8px 13px; min-height: 49px; }
+  .consult-access { padding: 7px 13px; font-size: .8rem; }
   h2 { font-size: 1.05rem; }
   .chat-log { padding: 13px 12px; height: clamp(175px,30dvh,295px); }
   body.in-session .hero { display: none; }
@@ -178,6 +210,8 @@ body.listening .speak-btn { background: #875331; }
   #draft { min-height: 50px; height: 52px; }
   .compose-row { margin-top: 8px; }
   .compose-hint { font-size: .81rem; }
+  .voice-tools { column-gap: 12px; }
+  #voice-mode { flex-basis: 100%; }
   .rail { gap: 10px; }
   .shortcut-panel .panel-head { min-height: 43px; }
   .topics { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9px; padding: 2px 11px; }
@@ -200,14 +234,3 @@ body.listening .speak-btn { background: #875331; }
   .nav-inner .help-trigger { grid-column: 2; grid-row: 1; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; scroll-behavior: auto !important; } }
-
-
-.consult-access { font-size: .82rem; line-height: 1.55; color: #36505a; padding: .25rem 0 .65rem; }
-.consult-access a, .evidence-note summary { color: #086b68; }
-.cited-line p, .next-question { margin: 0; }
-.cited-line + .cited-line, .cited-line + .next-question { margin-top: .8rem; }
-.evidence-note { margin-top: .25rem; font-size: .82rem; line-height: 1.5; }
-.evidence-note summary { cursor: pointer; width: fit-content; padding: .25rem 0; font-weight: 650; }
-.evidence-note div { padding: .45rem .75rem; border-left: 2px solid #71b8af; overflow-wrap: anywhere; }
-.evidence-note div p + p { margin-top: .35rem; }
-.model-attribution { display: block; margin-top: .65rem; color: #52636c; font-size: .75rem; }

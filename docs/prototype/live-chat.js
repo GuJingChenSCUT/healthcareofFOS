@@ -27,7 +27,7 @@ window.BedsideLiveChat = (() => {
     if (!text) throw new Error('本次没有收到完整答复，请重试。');
     return {text, lines, intro:result.message, followup:result.followup, model:result.model,
       correction:result.corrected_quote,
-      options:[{label:'整理给医生', action:'memo'}]};
+      kind:result.kind, memo:result.memo, options:[]};
   }
 
   function remember(question, answer, correction) {
@@ -77,6 +77,22 @@ window.BedsideLiveChat = (() => {
     }
   }
 
-  return {active, ask, remember, render, clear() { history = []; memoQuestions = []; },
+  function prepare(reply, question, intent) {
+    const consultation = window.BedsideConsultation;
+    if (reply.kind === 'clarify' && Object.hasOwn(consultation.topics, intent)) {
+      const topic = consultation.respond(consultation.newSession(), question, intent);
+      reply.options.push(...topic.options);
+    }
+    const quote = reply.lines.find(line => line.card.id === 'patient')?.card.text;
+    if (quote) reply.options.push({label:'更正原句', action:'correct-order', value:quote});
+    if (['self', 'unsure'].includes(window.BedsideSleepConversation.mention(question)?.kind)) {
+      reply.options.push({label:'记录这次睡眠', action:'record-sleep', value:question});
+    }
+    if (reply.kind !== 'conversation' && !reply.options.some(option => option.action === 'memo')) {
+      reply.options.push({label:'整理给医生', action:reply.memo ? 'memo' : 'generate-memo'});
+    }
+  }
+
+  return {active, ask, remember, prepare, render, clear() { history = []; memoQuestions = []; },
     memo() {return memoQuestions.map(question => '我想问医生：' + question).join('\n');}};
 })();

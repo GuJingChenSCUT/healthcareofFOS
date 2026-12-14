@@ -28,10 +28,22 @@ class ModelRouterTests(unittest.IsolatedAsyncioTestCase):
             async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
                 return await complete(client, MESSAGES)
 
+    async def test_deepseek_as_primary_uses_deepseek_options(self):
+        def respond(request):
+            self.assertEqual(json.loads(request.content)["thinking"], {"type": "disabled"})
+            return success("deepseek-flash")
+
+        for base_url in ("https://api.deepseek.com", "https://api.deepseek.com/v1/"):
+            with self.subTest(base_url=base_url):
+                env = PRIMARY | {"PRIMARY_BASE_URL": base_url, "PRIMARY_MODEL": "deepseek-flash"}
+                reply = await self.run_route(env, respond)
+                self.assertEqual((reply.provider, reply.fallback_reason), ("primary", None))
+
     async def test_healthy_primary_needs_no_backup_key(self):
         def respond(request):
             self.assertEqual(str(request.url), "https://primary.test/v1/chat/completions")
             self.assertEqual(request.headers["Authorization"], "Bearer primary-test-value")
+            self.assertNotIn("thinking", json.loads(request.content))
             return success("main")
 
         reply = await self.run_route(PRIMARY, respond)

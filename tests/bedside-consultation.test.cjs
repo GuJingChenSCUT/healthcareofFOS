@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 const browser = {window: {}};
 vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/safety-rules.js'), 'utf8'), browser);
+vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/sleep-conversation.js'), 'utf8'), browser);
 vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/consultation.js'), 'utf8'), browser);
 const {newSession, respond, needsHelp} = browser.window.BedsideConsultation;
 
@@ -83,5 +84,59 @@ test('self-care example requires explicit eligibility and escalates persistent b
   assert.doesNotMatch(s.suggestedMemo, /已持续按压/);
   assert.match(pending.text, /从第一次/);
   assert.match(respond(s, '已经按压15分钟，仍在出血').text, /现在到急诊/);
+});
+
+test('sleep drafts require review and explicit confirmation, and can be corrected or discarded', () => {
+  const s = newSession();
+  assert.match(respond(s, '我今天失眠了').text, /反复/);
+  respond(s, '过去三晚有两晚');
+  respond(s, '白天开会很困');
+  let review = respond(s, '明早记下醒来时间', 'sleep-action');
+  assert.equal(review.saveSleep, undefined);
+  assert.equal(review.parts[1][1], '过去三晚有两晚');
+  assert.equal(respond(s, '修改记录', 'sleep-edit').draft, '我今天失眠了');
+  respond(s, '昨晚半夜醒了'); respond(s, '就这一晚'); respond(s, '记不清');
+  review = respond(s, '只记录这次情况');
+  assert.equal(review.parts[0][1], '昨晚半夜醒了');
+  assert.equal(respond(s, '仅保存记录').followUp, false);
+  assert.equal(respond(s, '确认保存，下次回访').saveSleep, true);
+  respond(s, '这次不记录');
+  assert.equal(s.sleep, null);
+});
+
+test('a sleep aside preserves both the pending order question and an existing reviewed quote', () => {
+  const s = newSession();
+  respond(s, '', 'order');
+  assert.match(respond(s, '对了，我今天失眠了。').text, /继续看刚才的医嘱/);
+  assert.equal(s.quote, '');
+  assert.match(respond(s, '继续看医嘱','sleep-leave').text, /原句/);
+  respond(s, '请择期复查');
+  const memo = s.suggestedMemo;
+  respond(s, '还有，我昨晚没睡好'); respond(s, '先聊我的睡眠','sleep-start');
+  assert.equal(respond(s, '我妈刚才突然说话含糊').urgent, true);
+  const back = browser.window.BedsideSleepConversation.finish(s, '已结束。');
+  assert.equal(back.parts[0][1], '请择期复查');
+  assert.equal(s.suggestedMemo, memo);
+});
+
+test('quoted, negated and third-person mentions never create a personal sleep draft', () => {
+  for (const line of ['我没有失眠', '我妈昨晚没睡好', '什么是失眠？', '如果我今天失眠了', '医嘱写着：“如果出现失眠，请复诊。”']) {
+    const s = newSession(); respond(s, line); assert.equal(s.sleep, null, line);
+  }
+  const s = newSession(); respond(s, '我今天失眠了'); respond(s, '不是我，是我妈昨晚失眠');
+  assert.equal(s.sleep, null);
+  respond(s, '我今晚睡不着'); assert.match(respond(s, '安眠药能加量吗').text, /医务人员/);
+  assert.equal(s.sleep, null);
+});
+
+test('a single turn can supply the original order, sleep frequency and daytime impact', () => {
+  const s = newSession(); respond(s, '', 'order');
+  respond(s, '医嘱是“出院后两周门诊复查”，对了，我连续三晚睡不着，白天很困。');
+  assert.equal(s.quote, '出院后两周门诊复查');
+  assert.match(respond(s, '先聊我的睡眠', 'sleep-start').text, /醒来的时间/);
+  const preview = respond(s, '只记录这次情况');
+  assert.equal(preview.parts[1][1], '连续三晚');
+  assert.equal(preview.parts[2][1], '白天很困');
+  assert.doesNotMatch(preview.parts[0][1], /医嘱/);
 });
 
