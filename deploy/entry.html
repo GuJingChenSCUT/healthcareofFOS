@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fdfbf5">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/web/paper.css">
+<title>进入就这一件 · 家庭主动健康伙伴</title>
+</head>
+<body>
+<main class="entrance">
+  <div class="brand">
+    <svg width="29" height="29" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M16 31C5 31 2 20 3 14c9 1 14 8 13 17M19 31c0-14 10-20 16-20-1 12-6 20-16 20M17 20Q8 10 19 1q8 11-2 19"/><circle cx="28" cy="5" r="3" fill="#b8442c"/></svg>
+    三引擎 <em>·</em> 就这一件
+  </div>
+  <h1>今天，从一件小事开始。</h1>
+  <p class="sub">选个习惯试一试，再记下自己的感受。</p>
+  <form action="/enter" method="post">
+    <label class="sect" for="code">试用访问码</label>
+    <input id="code" name="code" type="password" placeholder="输入管理员提供的访问码" autocomplete="current-password" autocapitalize="none" required maxlength="100">
+    <p class="warn" role="alert">{{message}}</p>
+    <button class="primary" type="submit">进入日记</button>
+  </form>
+  <p class="fine">仅供虚构内容试用，请勿填写真实健康或身份信息。文字将提交给外部模型，录音会上传转写。服务器保存打卡与计划，可在个人中心清除。</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-14",
+  "scope": "临时 SQLite + ASGI，无新增模型调用。以下为观察结果，含待修正行为。",
+  "replay": "100 routed, 80 simulated rounds, 90 completed actions. SQL isolation, retries, plans, stopping and deletion passed.",
+  "observations": {
+    "operations": 10,
+    "typed_success_responses": 0,
+    "voice_body_documented": false,
+    "same_id_different_task": [
+      200,
+      "SIT_LONG"
+    ],
+    "simultaneous_finish": [
+      200,
+      409
+    ],
+    "accept_with_rating": 200,
+    "save_while_between": 200,
+    "plan_fields": [
+      "alt",
+      "code",
+      "end",
+      "fixed",
+      "start",
+      "time"
+    ],
+    "earlier_save_replayed": [
+      200,
+      "15:00"
+    ],
+    "same_plan_completed_today": 2,
+    "after_pause": {
+      "plan_available": true,
+      "round_stage": "doing"
+    },
+    "after_urgent": {
+      "plan_available": true,
+      "round_stage": "doing"
+    },
+    "finish_existing_after_urgent": 200,
+    "old_schedule_after_worse": 200,
+    "unrelated_plan_after_stop": false,
+    "state_size": {
+      "one": 1975,
+      "count": 365,
+      "bytes": 704495
+    },
+    "journal_mode": "wal",
+    "schema_version": 0,
+    "invalid_json": 0,
+    "sqlite": "3.50.4"
+  }
+}

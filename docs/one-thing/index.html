@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fdfbf5">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="从营养、运动和恢复中选一个小目标。试试一个动作，记录自己的感受，再看看这一周。">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#2b2924;--soft:#5c574c;--muted:#766e5e;--rule:#ded5c0;--paper:#fdfbf5;--note:#f7efdb;--jade:#1f5c4a;--dark:#143e32;--red:#ac3c26;--serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+html{color:var(--ink);font:15px/1.65 var(--sans);text-size-adjust:100%;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#f4eedf70,transparent 65%),#e6ddc7}
+button,input,textarea,select{font:inherit;color:inherit}button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button,a.primary{background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:6px 10px;transition:background .15s,color .15s,border-color .15s;text-decoration:none}
+button:active,a.primary:active{transform:scale(.985)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #c0823c;outline-offset:2px}
+body[aria-busy=true] button{cursor:wait}
+[hidden]{display:none!important}
+svg{flex:none;vertical-align:middle}
+h1,h2,p{margin:0}
+h1,h2,.brand,.sect,.seal,.avatar,.dates{font-family:var(--serif)}
+h1{font-size:clamp(24px,6.75vw,29px);letter-spacing:.025em;line-height:1.4;margin:10px 0 6px}
+h2{font-size:18px;line-height:1.55;letter-spacing:.015em}
+p{line-height:1.75;overflow-wrap:anywhere}
+small,.soft,.fine{color:var(--muted);font-size:12px;font-weight:400}
+.fine{margin:10px 0;line-height:1.7}
+.center{text-align:center}
+.sub{color:var(--soft);font-size:14px;margin:0 0 17px}
+.device{width:min(452px,100vw);height:min(872px,calc(100vh - 40px));height:min(872px,calc(100dvh - 40px));min-height:370px;padding:12px;background:linear-gradient(115deg,#f2ead9,#e6dcc2);border:1px solid #d6c9ae;border-radius:27px;box-shadow:0 18px 46px #40341c29,0 2px 6px #40341c14}
+.paper{height:100%;border-radius:16px;overflow:hidden;background-color:var(--paper);background-image:repeating-linear-gradient(0deg,transparent,transparent 33px,#8c78500c 34px);display:flex;flex-direction:column;position:relative;isolation:isolate}
+header,nav{flex:none;display:flex;justify-content:space-between;align-items:center;background:#fffdf8dd;padding:10px 22px;border-bottom:1px solid var(--rule)}
+.brand,.line,.between,.voice,.profile,.sect,.duration,.pair,.poster,.benefit,.search,.legend,.filter,.stats{display:flex;align-items:center;gap:8px}
+.line,.between{justify-content:space-between}
+.brand{color:var(--dark);font-weight:700;font-size:16px;letter-spacing:.035em}
+.brand em{color:var(--red);font-style:normal}
+.profile{font-size:12px;color:var(--muted);gap:12px}
+.avatar{height:33px;min-height:33px;width:33px;padding:0;overflow:hidden;border:1px solid #ded5c0;background:#f4eedf;color:var(--dark);font-size:16px;font-weight:700;border-radius:50%}
+#screen{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d8cdb5 transparent;padding:22px 24px 25px;outline:0}
+#screen::-webkit-scrollbar{width:4px}#screen::-webkit-scrollbar-thumb{background:#d8cdb5;border-radius:8px}
+nav{border-top:1px solid var(--rule);border-bottom:0;gap:4px;padding:4px 14px calc(4px + env(safe-area-inset-bottom))}
+.navitem{flex:1;gap:2px;flex-direction:column;color:var(--muted);font-size:12px;min-height:56px;position:relative}
+.navitem[aria-current=page]{color:var(--jade);font-weight:700}
+.navitem[aria-current=page]::before{content:"";position:absolute;top:-5px;width:45px;height:3px;border-radius:4px;background:var(--jade)}
+.step{display:inline-block;color:var(--red);border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;letter-spacing:.1em}
+.sect{color:var(--soft);font-size:15px;letter-spacing:.035em;font-weight:700;margin:17px 0 11px}
+.sect:after{content:"";height:1px;flex:1;background:var(--rule)}
+.nut{--tone:#875c15;--tint:#fbf0d8;--edge:#dfc38a}
+.mov{--tone:#285f46;--tint:#e8f1e8;--edge:#acccb3}
+.rec{--tone:#415584;--tint:#eef0f9;--edge:#bdc7e3}
+.engines{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 8px}
+.engine{color:var(--tone);background:var(--tint);border:1px solid var(--edge);border-radius:9px;flex-direction:column;gap:4px;padding:13px 4px 10px;line-height:1.5;font-family:var(--serif);font-size:16px;letter-spacing:.12em}
+.ill{width:42px;height:42px;color:var(--tone)}
+.stars{display:flex;gap:2px;letter-spacing:0;font-size:14px;height:18px;align-items:center}
+.solid svg{fill:currentColor}
+.field{position:relative;background:var(--note);border-radius:1px 8px 8px 1px;border-left:3px solid #ba4b31;padding:12px 14px 10px}
+.field:focus-within{box-shadow:0 0 0 2px #bc8b5733}
+textarea{display:block;width:100%;border:0;outline:0;background:transparent;font-size:16px;line-height:1.7;min-height:84px;resize:vertical;padding:0;margin-bottom:6px}
+textarea::placeholder{color:#827761}
+#micNote{font-size:12px;color:var(--soft);margin-top:6px}
+#micNote:empty{display:none}
+meter{width:35px}
+.try{margin:6px 0 11px}
+.primary,.alt,a.primary,.plain{border-radius:7px;width:100%;min-height:51px;font-weight:650;letter-spacing:.025em;padding:11px 10px}
+.primary,a.primary{background:var(--jade);color:white;box-shadow:0 3px 5px #27433311}
+.alt{color:var(--dark);border:1px solid #b6c8b6;background:#f1f5ec;margin-top:8px}
+.plain,.minor,.back{color:var(--soft);font-size:14px;font-weight:400}
+.back{min-height:36px;padding-left:0;display:flex;margin-bottom:8px}
+.pill,.square{background:var(--paper);color:var(--jade);border:1px solid var(--rule);border-radius:24px;font-size:13px;min-height:35px;line-height:1.45;padding:6px 12px}
+.square{min-height:34px;width:34px;padding:0}
+.link{color:var(--jade);font-size:13px;text-underline-offset:4px}
+.compact{font-size:12px;padding:3px 0;min-height:30px}
+.try .link,.foot .link{font-size:13px;padding-left:0}
+.warn{color:var(--red)}
+.foot{border-top:1px solid var(--rule);margin-top:18px;padding-top:6px}
+.rowbtn{display:flex;text-align:left;justify-content:space-between;width:100%;color:var(--jade);border-bottom:1px solid var(--rule);font-size:14px;padding:12px 2px}
+.pin{margin-top:12px;background:#e9f2e9;padding:10px 12px;border:1px solid #bfd6bf;border-radius:8px}
+.box,.quote,.task{border-radius:9px;border:1px solid var(--rule);background:#fffdf7;margin:14px 0;padding:16px}
+.box p+p,.box h2+p,.article p{margin-top:8px}
+.box .fine:last-child{margin-bottom:0}
+.quote{background:var(--note);color:#674829;padding:20px 16px 17px 30px;position:relative;font-size:16px;font-family:var(--serif);line-height:1.8}
+.quote:before{content:"“";position:absolute;left:5px;top:-15px;color:#bd6b4980;font-size:56px}
+.tag{display:inline-block;border-radius:5px;background:var(--tint);color:var(--tone);font-size:12px;font-weight:700;padding:3px 9px}
+.orig{font-size:13px;color:var(--muted);margin:6px 0;overflow-wrap:anywhere}
+.rates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 0}
+.rate{flex-direction:column;gap:1px;line-height:1.35;min-height:52px;padding:7px 0;font-size:13px;background:var(--paper);border-radius:7px;border:1px solid var(--rule)}
+.rate[aria-pressed=true],.pill[aria-pressed=true]{border-color:var(--tone,var(--jade));background:var(--tint,#e8f1ea);color:var(--tone,var(--jade));box-shadow:inset 0 0 0 1px var(--tone,var(--jade));font-weight:700}
+.rate[aria-pressed=true] small{color:inherit}
+.pair{justify-content:space-evenly;flex-wrap:wrap;margin:6px 0}
+.pair .minor{padding:6px;font-size:13px}
+.task{padding:18px 19px;border:1px solid var(--edge);border-top:4px solid var(--tone);margin-bottom:20px}
+.task .poster{gap:14px;margin:25px 0 16px}
+.poster .ill{width:60px;height:60px}.poster span,.duration{font-size:12px;color:var(--tone)}
+.poster h2{font-size:23px;color:var(--tone)}
+.task p{font-size:17px}
+.task p.criterion{font-size:14px;padding:12px;background:var(--tint);color:var(--tone);border-radius:6px;margin:15px 0 5px;display:flex;align-items:flex-start;gap:5px}
+.criterion svg{margin-top:4px}
+.seal{display:grid;place-items:center;border:3px double var(--red);color:var(--red);font-size:23px;line-height:1;font-weight:bold;border-radius:7px;transform:rotate(-10deg);width:43px;height:43px}
+.gap{height:18px}
+.ledger{padding:14px 10px}
+.ledger h2{font-size:17px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{text-align:center;border-top:1px solid #e7dfcc;padding:10px 2px;font-weight:400}
+td{white-space:nowrap}
+th:first-child{text-align:left;width:32%}th small{display:block;color:var(--red)}
+.impact,.final,.final th{color:var(--jade);font-weight:700}.final{background:#edf2e9}
+.note{margin:14px 0;color:var(--soft);font-size:13px;background:var(--note);padding:13px;border-radius:7px}
+.danger{background:#faebe0;color:#913520;border-color:#e0b395;font-size:16px}
+.dangerBtn{background:var(--red)}
+.benefit{gap:16px;align-items:flex-start;padding:10px 0 13px;border-bottom:1px solid var(--rule)}
+.benefit p,.story,.plan p{font-size:14px}
+.benefit small{color:var(--tone)}
+.plan label{margin:12px 0;font-size:14px}
+input:not([type=search]),select{border:1px solid var(--rule);border-radius:7px;padding:7px 10px;background:var(--paper);min-width:0;max-width:100%}
+.search{border:1px solid var(--rule);border-radius:8px;padding:9px 13px;background:var(--note);color:var(--muted)}
+.search input{width:100%;min-width:0;outline:0;background:none;border:0;font-size:16px;color:var(--ink)}
+.search:focus-within{border-color:var(--jade)}
+.filter,.legend{gap:8px;margin:14px 0}
+.filter button,.legend button{flex:1;padding:5px;white-space:nowrap}
+.story{display:flex;width:100%;gap:14px;text-align:left;padding:14px 0;border-bottom:1px solid var(--rule)}
+.story .ill{background:var(--tint);width:56px;height:56px;padding:9px;border-radius:8px}
+.story>span{flex:1;font-size:13px;color:var(--soft)}
+.story small{color:var(--tone)}
+.story b{display:block;font:700 17px/1.7 var(--serif);color:var(--ink)}
+.article .ill{width:70px;height:70px;float:right;margin:10px}
+.article h2{font-size:21px}
+.article a{display:inline-block;margin:20px 0 10px}
+.dates{font-size:16px;margin:16px 0}
+.stats{justify-content:space-between;gap:0;background:var(--note);padding:12px;border-radius:7px;color:var(--soft);font-size:13px}
+.stats b{color:var(--jade);font:700 22px var(--serif)}
+.chart>svg{width:100%;display:block;font-size:12px;color:var(--soft)}
+.chart h2+svg{margin-top:12px}
+.legend button{min-height:31px;color:var(--tone,var(--jade));font-size:12px}
+.legend button:not(.all):before{content:"";background:currentColor;width:6px;height:6px;border-radius:50%}
+dialog{width:min(390px,calc(100vw - 32px));max-height:85dvh;overflow:auto;background:var(--paper);border:1px solid var(--rule);color:var(--ink);border-radius:15px;padding:20px;box-shadow:0 14px 64px #30220838}
+dialog::backdrop{background:#2c281c66}
+dialog p{margin:10px 0 16px}
+.sheetHead{padding-bottom:10px;margin-bottom:15px;border-bottom:1px solid var(--rule)}
+#member{margin:16px 0}
+#member input{flex:1;font-size:16px}
+.loading{padding:90px 10px;text-align:center;color:var(--jade)}
+.loading svg{animation:pulse 1.2s infinite alternate;margin:10px}
+@keyframes pulse{to{transform:scale(1.25);opacity:.5}}
+#toast{bottom:85px;left:6%;max-width:88%;position:absolute;color:white;padding:9px 15px;background:#233e35;border-radius:8px;font-size:13px;box-shadow:0 4px 18px #0002;pointer-events:none}
+@media(hover:hover){button:not(:disabled):hover{background:#e6efe5;color:var(--dark)}button.primary:not(:disabled):hover,a.primary:hover{background:var(--dark);color:white}.engine:hover{background:var(--tint);box-shadow:0 3px 12px #53361414;transform:translateY(-1px)}}
+@media(max-width:520px){body{display:block;background:var(--paper)}.device{width:100%;height:100vh;height:100dvh;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none}.paper{border-radius:0}header{padding-top:max(10px,env(safe-area-inset-top))}#screen{padding:19px 20px 24px}}
+@media(max-width:365px){header{padding-left:13px;padding-right:13px}.brand{font-size:14px;gap:4px}.profile{gap:6px}#screen{padding:14px}.box{padding:12px}.ledger{padding:10px 5px}table{font-size:11px}.rate{font-size:12px}.pill{padding:5px 7px}.legend,.filter{gap:4px}.stats{font-size:11px}.task{padding:14px}.fine{font-size:11px}}
+@media(max-height:780px){#screen{padding-top:14px}.engine{padding:8px 3px}.engine .ill{height:33px}.engines{margin-top:10px}textarea{min-height:65px}.sub{margin-bottom:10px}.sect{margin-top:12px}.try{margin:3px 0 6px}}
+@media(min-width:521px) and (max-height:850px){
+ #screen{padding-top:14px}
+ .engine{padding:7px 3px}.engine .ill{height:33px}
+ .engines{margin-top:10px}.sect{margin-top:10px}
+ #sharing{min-height:60px;height:63px}.try{margin:4px 0}
+ .sub{margin-bottom:9px}.field{padding-top:8px;padding-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<title>就这一件 · 家庭主动健康伙伴</title>
+</head>
+<body>
+<div class="device">
+ <div class="paper">
+  <header id="header"></header>
+  <main id="screen" tabindex="-1"><p class="sub">正在打开今天的日记…</p></main>
+  <nav aria-label="主导航" id="nav"></nav>
+  <div id="toast" role="status" hidden></div>
+ </div>
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<script>
+'use strict';
+const oneModules=Object.create(null);
+oneModules.catalog=(()=>{
+// Generated by python -m deploy.export_sites
+const rules = {
+  "MEAL_VEG": {
+    "id": "KE-007",
+    "code": "MEAL_VEG",
+    "engine": "nut",
+    "situation": "点外卖时蔬菜少",
+    "direction": "让平时的外卖也能搭上蔬菜",
+    "goal": "这顿先选到一份带菜的餐",
+    "choices": [
+      {
+        "title": "选一份带菜的餐",
+        "action": "下次点外卖时，选中一份你喜欢、配有蔬菜的餐。",
+        "done": "选中就算完成，随时可以改。",
+        "seconds": 30,
+        "benefit": "给蔬菜留一个位置，方便把食物多样性放进点餐选择。"
+      },
+      {
+        "title": "记下想吃的菜",
+        "action": "现在写下下顿想吃的一种蔬菜。",
+        "done": "写下菜名就完成。",
+        "seconds": 10,
+        "benefit": "你先选好了菜名，下次点餐时可以直接搜它。"
+      }
+    ],
+    "time": "11:30",
+    "plan": "下次点餐时，找一份配有蔬菜的餐。"
+  },
+  "SNACK_CHOICE": {
+    "id": "KE-008",
+    "code": "SNACK_CHOICE",
+    "engine": "nut",
+    "situation": "想调整下午的甜食选择",
+    "direction": "让加餐选择更从容",
+    "goal": "给下午的加餐多留一个选择",
+    "choices": [
+      {
+        "title": "记个备选加餐",
+        "action": "现在写下一个你想吃、也适合自己吃的备选加餐。",
+        "done": "写下一个名字就好。",
+        "seconds": 15,
+        "benefit": "想吃甜的那一刻，多了一个自己愿意选的加餐。"
+      },
+      {
+        "title": "想个备选加餐",
+        "action": "在心里选出一种适合自己的备选加餐。",
+        "done": "想好一种就完成。",
+        "seconds": 5,
+        "benefit": "先想好一个备选，下午就少做一次临时决定。"
+      }
+    ],
+    "time": "14:30",
+    "plan": "下午加餐前，想好一个自己喜欢的备选。",
+    "follow": {
+      "title": "想好一种加餐",
+      "seconds": 10,
+      "action": "下午加餐前，想好一个自己喜欢的备选。",
+      "done": "想好一种适合自己的加餐就完成。",
+      "benefit": "你给下午的加餐留了一个选择。"
+    }
+  },
+  "WATER_CUE": {
+    "id": "KE-009",
+    "code": "WATER_CUE",
+    "engine": "nut",
+    "situation": "忙起来容易忘记喝水",
+    "direction": "忙的时候也容易想起喝水",
+    "goal": "让自己一抬眼就能看到水杯",
+    "choices": [
+      {
+        "title": "把水杯放到眼前",
+        "action": "现在把自己的水杯挪到一眼能看见的地方。",
+        "done": "一抬眼能看见杯子就完成。",
+        "seconds": 10,
+        "benefit": "把水杯放进视线，给忙碌中的自己留下喝水的提示。"
+      },
+      {
+        "title": "留个水杯提示",
+        "action": "给自己留一句“看看水杯”的便签。",
+        "done": "便签写好就完成。",
+        "seconds": 10,
+        "benefit": "便签替你留了个提示，忙时也有机会想起水杯。"
+      }
+    ],
+    "time": "10:00",
+    "plan": "开始忙之前，把水杯放到抬眼能看见的地方。"
+  },
+  "SIT_LONG": {
+    "id": "KE-011",
+    "code": "SIT_LONG",
+    "engine": "mov",
+    "situation": "久坐后想活动一下",
+    "direction": "减少长时间保持同一个姿势的情况",
+    "goal": "让身体换个舒服的姿势",
+    "choices": [
+      {
+        "title": "换个坐姿",
+        "action": "坐着轻轻挪一挪，换到你觉得舒服的位置。",
+        "done": "在舒适范围内换一次坐姿就好。",
+        "seconds": 10,
+        "benefit": "你打断了持续保持同一坐姿的状态。日常多留一点活动机会，有助于减少久坐。"
+      },
+      {
+        "title": "挑个活动时机",
+        "action": "想好这次会议或工作中，下一次能自由活动的时刻。",
+        "done": "选定一个时刻就完成。",
+        "seconds": 5,
+        "benefit": "选好能活动的时机，为久坐之间留个空档。"
+      }
+    ],
+    "time": "15:00",
+    "plan": "如果走动方便，到门外轻松走 30 秒。",
+    "follow": {
+      "title": "走一小段",
+      "seconds": 30,
+      "action": "如果走动方便，到门外轻松走 30 秒。",
+      "done": "在舒适范围内走 30 秒就好，觉得不适随时停。",
+      "benefit": "你给久坐留了一个活动间隙。"
+    }
+  },
+  "MOVE_START": {
+    "id": "KE-013",
+    "code": "MOVE_START",
+    "engine": "mov",
+    "situation": "下班后想活动却难开始",
+    "direction": "让下班后的活动更容易开始",
+    "goal": "给今天的活动开个头",
+    "choices": [
+      {
+        "title": "轻轻踏步",
+        "action": "现在坐稳，在舒适范围内双脚交替轻踏地面十秒。",
+        "done": "轻踏十秒就好，觉得不适随时停。",
+        "seconds": 10,
+        "benefit": "你找到了下班后能开始活动的一小步，方便慢慢养成活动习惯。"
+      },
+      {
+        "title": "想好活动时机",
+        "action": "选一个回家后方便活动的时刻，比如换好衣服后。",
+        "done": "选定一个时刻就完成。",
+        "seconds": 5,
+        "benefit": "给下班后的活动留了一个可行的时间。"
+      }
+    ],
+    "time": "18:00",
+    "plan": "坐稳后，双脚在舒适范围内轻踏地面 10 秒。"
+  },
+  "MOVE_ROUTINE": {
+    "id": "KE-014",
+    "code": "MOVE_ROUTINE",
+    "engine": "mov",
+    "situation": "运动计划很难坚持",
+    "direction": "给下一次活动留个看得见的提示",
+    "goal": "让下次出门运动少一步准备",
+    "choices": [
+      {
+        "title": "摆好运动鞋",
+        "action": "现在把运动鞋放到出门看得见、也不挡路的地方。",
+        "done": "摆好一双鞋就完成。",
+        "seconds": 20,
+        "benefit": "让运动鞋成为一个看得见的提示，下次出门活动少一步准备。"
+      },
+      {
+        "title": "定个活动提示",
+        "action": "给下次想活动的时间设一个提醒。",
+        "done": "保存提醒就完成。",
+        "seconds": 20,
+        "benefit": "你给下一次活动留了时间提示。"
+      }
+    ],
+    "time": "17:30",
+    "plan": "把运动鞋摆在出门能看见又不挡路的位置。"
+  },
+  "BED_PHONE": {
+    "id": "KE-001",
+    "code": "BED_PHONE",
+    "engine": "rec",
+    "situation": "睡前刷手机停不下来",
+    "direction": "到休息时间更容易放下手机",
+    "goal": "给今晚的刷屏时间留个结束提示",
+    "choices": [
+      {
+        "title": "设个收屏提醒",
+        "action": "现在给手机设一个名叫“该收屏了”的提醒，时间选在今晚想停下来的那一刻。",
+        "done": "点下保存就完成。",
+        "seconds": 30,
+        "benefit": "给刷屏留了一个停止的信号，有助于为睡前收尾腾出时间。"
+      },
+      {
+        "title": "选好停下的时间",
+        "action": "在心里定好今晚放下手机的时间。",
+        "done": "想好几点就完成。",
+        "seconds": 5,
+        "benefit": "选定停下的时间，给睡前留一点自己的空间。"
+      }
+    ],
+    "time": "21:30",
+    "plan": "在自己选好的收屏时刻，把手机放回固定位置。",
+    "follow": {
+      "title": "放下手机",
+      "seconds": 10,
+      "action": "在自己选好的收屏时刻，把手机放回固定位置。",
+      "done": "把手机放回固定位置一次就完成。",
+      "benefit": "你给刷屏划了一个结束点。"
+    }
+  },
+  "MIND_BUSY": {
+    "id": "KE-003",
+    "code": "MIND_BUSY",
+    "engine": "rec",
+    "situation": "休息时脑子还在忙",
+    "direction": "让睡前的思绪慢下来",
+    "goal": "先把一件惦记的事留给明天",
+    "choices": [
+      {
+        "title": "写下一件心事",
+        "action": "在备忘录里写下明天再处理的一件事。",
+        "done": "写下几个关键词就好。",
+        "seconds": 20,
+        "benefit": "把惦记的事放到明天的清单里，给睡前留个停顿。"
+      },
+      {
+        "title": "留一句给明天",
+        "action": "轻声说出一句“这件事，我明天再想”。",
+        "done": "说一遍就完成。",
+        "seconds": 5,
+        "benefit": "说出一句收尾的话，给惦记的事留了个暂停点。"
+      }
+    ],
+    "time": "21:30",
+    "plan": "写下明天再处理的一件事。"
+  },
+  "POST_TRAIN": {
+    "id": "KE-015",
+    "code": "POST_TRAIN",
+    "engine": "rec",
+    "situation": "训练后有些累，还想加练",
+    "direction": "给两次活动之间留点休息时间",
+    "goal": "给这次训练画个句号",
+    "choices": [
+      {
+        "title": "把加练改为休息",
+        "action": "把今天计划里的下一组加练改成休息。",
+        "done": "改好这一次安排就完成。",
+        "seconds": 10,
+        "benefit": "你给这次训练留了休息间隔，也给自己留出观察感受的时间。"
+      },
+      {
+        "title": "给训练收尾",
+        "action": "对自己说一句“今天先练到这里”。",
+        "done": "说完就好。",
+        "seconds": 5,
+        "benefit": "你给本次活动画了句号。"
+      }
+    ],
+    "time": "18:30",
+    "plan": "训练日结束时，给自己留出休息间隔。"
+  },
+  "SLEEP_SHORT": {
+    "id": "MAT-010",
+    "code": "SLEEP_SHORT",
+    "engine": "rec",
+    "situation": "最近睡得少，想早点休息",
+    "direction": "给睡前多留一点时间",
+    "goal": "定下今晚开始收尾的时刻",
+    "choices": [
+      {
+        "title": "选个收尾时间",
+        "action": "在日程里标出今晚开始结束手头事情的时间。",
+        "done": "标好一个时间就完成。",
+        "seconds": 20,
+        "benefit": "提前选好收尾时间，有助于把规律作息落实到日程里。"
+      },
+      {
+        "title": "想好收尾时间",
+        "action": "在心里选好今晚几点开始收尾。",
+        "done": "选定时间就完成。",
+        "seconds": 5,
+        "benefit": "你选好了开始收尾的时刻，给今晚的休息留出了时间。"
+      }
+    ],
+    "time": "21:00",
+    "plan": "在日程里标出今晚开始收尾的时间。"
+  }
+}
+const direct = new RegExp("^(?:请|我要|我想|我现在需要|我需要|现在|快|帮我)?(?:马上|立即|紧急)?(?:求助|求救|急救|呼救|打开求助卡|救命|快救我)[吧啊呀]*$|(?:需要|请求|快点|我想|想要|我要|帮我|帮忙|赶紧|快|马上|立即|现在要|请)(?:马上|立刻|立即|紧急)?(?:紧急求助|求救|急救|救护车|救命|呼救|找人救我)|(?:快|请|帮我|赶紧|马上|我要|现在要|立即|紧急|给我)?(?:联系|呼叫|叫|打|拨打|拨)(?:一下|个|一辆)?(?:急救中心|急救电话|救护车|120|一二零)")
+const neg = new RegExp("(?:没有|并无|未出现|未发现|否认|无|没|不用|不需要|不要|不想|不必|没有要|没有在|无需|别)(?:明显|出现|感觉|发生|觉得|再|任何|帮我|给我)?$")
+const signs = new RegExp("喘不[上过]|越来越喘|喘得厉害|呼吸(?:非常|很)?困难|呼吸不[过上]|不能呼吸|无法(?:正常)?呼吸|不能正常呼吸|透不过气|快要[昏晕]倒|呼吸越来越费劲|快喘不过来|气短得厉害|没了呼吸|停止呼吸|已经没有呼吸|(?:他|她|患者|病人|爸爸|妈妈|现在|已经)(?:已经)?没有呼吸(?:了|$)|胸(?:口)?(?:突然)?(?:剧痛|很痛|压着疼)|突[然发]胸(?:口)?[痛疼]|(?:突[然发]|刚才|刚刚|一下子)(?:(?!没有|并无|否认|未出现|无明显).){0,8}(?:嘴歪|口角歪|嘴角歪|说不清(?:楚|话)|说话(?:不清|含糊|含混)|说不出话|口齿不清|一侧无力|(?:一侧|左边?|右边?)(?:胳膊|手臂|手脚|手|腿).{0,2}(?:无力|没劲|使不上劲))|突[然发](?:晕倒|昏倒)|失去意识|叫不醒|意识不清|昏迷不醒|(?:大量|大口)(?:出|流|吐)血|(?:出血|流血|鼻血)(?:量很?大|很多|止不住)|(?:鼻血|出血|流血)(?:特别|太|非常)多|大量鼻出血|怎么(?:喊|叫)都(?:没反应|不醒)|(?:神志|意识)模糊|头(?:突然)?[疼痛]得像炸开|突[然发].{0,4}(?:剧烈头痛|头痛欲裂|爆炸样头痛)|突然头(?:痛|疼)得(?:特别|非常)?厉害",'g')
+
+return {rules,direct,neg,signs}
+})();
+oneModules.ui=(()=>{
+const $=id=>document.getElementById(id)
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const dims=['nut','mov','rec'], names={nut:'营养',mov:'运动',rec:'恢复'}
+const labels=['还差挺远','有点差距','基本满意']
+const colors={nut:'#ad7620',mov:'#35775b',rec:'#526499'}
+const formatDay=d=>d.slice(5).replace('-','.')
+const offset=(d,n)=>{const a=new Date(d+'T12:00Z');a.setUTCDate(a.getUTCDate()+n);return a.toISOString().slice(0,10)}
+const weekday=d=>(new Date(d+'T12:00Z').getUTCDay()+6)%7
+const sum=s=>Object.values(s).reduce((n,k)=>n+k,0)
+const total=s=>Object.keys(s).length?sum(s)+' / '+Object.keys(s).length*3:'—'
+const complete=r=>!r.reason && r.items.every(i=>i.doneAt&&i.feedback)
+const danger=r=>['worse','stop'].includes(r.reason)
+const paths={
+ home:'M3 10 12 2l9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
+ week:'M4 20V10h3v10zm7 0V4h3v16zm7 0v-7h3v7z',
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21c0-9 16-9 16 0',
+ close:'M5 5l14 14M19 5 5 19',
+ right:'m9 5 7 7-7 7',left:'m15 5-7 7 7 7',arrow:'M4 12h16m-6-6 6 6-6 6',
+ down:'m6 9 6 6 6-6',plus:'M5 12h14M12 5v14',check:'m4 12 5 5L20 6',
+ mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6',
+ file:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+ edit:'M4 20l1-5L17 3l4 4L9 19zM14 6l4 4',
+ swap:'M3 8h17l-4-4M21 16H4l4 4',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 6 5 5',
+ speaker:'M4 9h4l5-4v14l-5-4H4zm13-1q4 4 0 8m3-11q6 7 0 14',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 3',
+ cal:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 15h2m4 0h2',
+ back:'M20 12H4m6-6-6 6 6 6',stop:'M5 5h14v14H5z',
+ star:'m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7L12 18l-6.3 3.5 1.2-7-5.1-5 7.1-1Z',
+ heart:'M12 21 4 13C-2 6 7-1 12 6c5-7 14 0 8 7Z'
+}
+const icon=(k,n=20)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
+const logo=`<svg width="26" height="26" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M16 31C5 31 2 20 3 14c9 1 14 8 13 17M19 31c0-14 10-20 16-20-1 12-6 20-16 20M17 20Q8 10 19 1q8 11-2 19"/><circle cx="28" cy="5" r="3" fill="#b8442c"/></svg>`
+const drawings={
+ nut:'<path fill="#f3d394" d="M7 26h34q-2 14-17 14T7 26Z"/><path d="M18 41h12M5 25h38M10 24q1-9 9-7a7 7 0 0 1 13 1q7-2 7 6M22 15Q11 15 12 6q11 1 10 9Zm4 0Q26 6 38 5q-2 9-12 10Z"/><path d="M18 30q1 4 7 5" stroke="#fff9e5"/>',
+ mov:'<path d="m14 12-5 12q-6 7-3 11l30 5q9 1 8-5l-12-7-7-13-3 4q-7 2-8-7Z" fill="#c7dfc7"/><path d="m7 30 36 6M24 22l5-3m-2 7 5-3M3 9h6M2 15h4M33 9l5-5m-1 11 7-2"/>',
+ rec:'<path fill="#c4cae7" d="M26 6A17.7 17.7 0 1 0 42 30C25 36 14 21 26 6Z"/><path d="M36 5q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8ZM8 7v6m-3-3h6"/>'
+}
+const art=k=>`<svg class="ill" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${drawings[k]}</svg>`
+const tag=k=>`<span class="tag ${k}">${names[k]}</span>`
+const btn=(op,txt,cls='minor',v='',attrs='')=>`<button type="button" data-op="${op}" data-v="${esc(v)}" class="${cls}" ${attrs}>${txt}</button>`
+const arrow=(op,label,v,cls='rowbtn')=>btn(op,`<span>${label}</span>${icon('right',16)}`,cls,v)
+const head=(label,title,sub='')=>`<div class="step">${label}</div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}`
+const action=(r,i)=>i.card||(i.planned&&!i.alt&&r[i.code].follow)||r[i.code].choices[Number(i.alt)]
+const stamp=(word='成')=>`<span class="seal" aria-hidden="true">${word}</span>`
+const notice=(text,cls='')=>`<p class="note ${cls}">${text}</p>`
+function latest(rounds){
+ const data={}
+ for(const r of rounds) for(const i of r.items){
+    if(!i.initial)continue
+    const k=i.engine
+    for(const [date,value] of [[r.created,i.initial],[i.ratedAt,i.after?.[k]]]){
+      if(!date)continue
+      const day=date.slice(0,10)
+      data[day]??={}
+      if(!data[day][k]||data[day][k].date<date)data[day][k]={value,date}
+    }
+ }
+ return data
+}
+function journal(r,rules){
+ const isDone=complete(r),has=Object.keys(r.initial).length>0
+ const cells=s=>dims.map(k=>`<td>${s[k]??'—'}</td>`).join('')
+ const rows=r.items.filter(i=>i.doneAt||i.skipped).map(i=>{
+    const pending=i.doneAt&&!i.feedback, stopped=pending&&r.stage==='closed'
+    const cols=dims.map(k=>{
+      if(i.engine!==k||i.skipped||!i.initial)return `<td>${i.before[k]??'—'}</td>`
+      return `<td class="impact">${i.before[k]}→${i.after?.[k]??(stopped?'—':'待评')}</td>`
+    }).join('')
+    const t=!has||stopped?'—':pending?'待评':i.skipped?sum(i.before):sum(i.before)+'→'+sum(i.after)
+    return `<tr><th scope="row">${esc(action(rules,i).title)}${i.skipped?'<small>已跳过</small>':stopped?'<small>已停止</small>':pending?'<small>待反馈</small>':''}</th>${cols}<td>${t}</td></tr>`
+ }).join('')
+ return `<section class="box ledger"><div class="line"><h2>${isDone?'打卡前后':'本轮进度'}</h2><small>已完成 ${r.items.filter(i=>i.doneAt).length} / ${r.items.length} 件</small></div>
+ <table><thead><tr><th>事项</th><th>营养</th><th>运动</th><th>恢复</th><th>合计</th></tr></thead><tbody>
+ <tr><th scope="row">初始</th>${cells(r.initial)}<td>${total(r.initial)}</td></tr>${rows}
+ ${isDone&&has?`<tr class="final"><th scope="row">最终</th>${cells(r.scores)}<td>${total(r.scores)}</td></tr>`:''}
+ </tbody></table><p class="fine">${has?'仅对照自己的生活目标。':'这轮没有初始自评，只记行动与感受。'}“—”表示未计分。</p></section>`
+}
+
+return {$,esc,dims,labels,colors,formatDay,offset,weekday,sum,total,complete,danger,icon,logo,art,tag,btn,arrow,head,action,stamp,notice,latest,journal,names}
+})();
+oneModules.diary=(()=>{
+const {rules}=oneModules.catalog;
+const {offset}=oneModules.ui;
+// One read/write transaction per action, including plan changes. Never save the draft.
+const stamp=()=>new Date(Date.now()+8*3600000).toISOString().replace('Z','+08:00')
+const today=()=>stamp().slice(0,10)
+const blank=()=>({rounds:[],plan:null})
+const temporary=new Map()
+let database
+async function openJournal() {
+  try {
+    database=await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('one.journal',1)
+      req.onupgradeneeded=()=>req.result.createObjectStore('members')
+      req.onsuccess=()=>resolve(req.result)
+      req.onblocked=req.onerror=()=>reject(new Error('Storage unavailable'))
+    })
+    return true
+  } catch { return false }
+}
+function check(ok,message='记录已更新，请按最新进度继续。',status=409) {
+  if(!ok)throw Object.assign(new Error(message),{status})
+}
+const valid=n=>Number.isInteger(n)&&n>=1&&n<=3
+function card(item) {
+  const rule=rules[item.code]
+  return item.planned&&!item.alt&&rule.follow ? rule.follow : rule.choices[+item.alt]
+}
+function start(data,{id,items}) {
+  const previous=data.rounds.find(r=>r.id===id)
+  if(previous)return previous
+  check(items.length>0&&items.length<=3)
+  const initial={},seen=new Set()
+  const entries=items.map(({code,alt=false,fixed=false,planned=false,initial:score=null})=>{
+    check(Object.hasOwn(rules,code))
+    const engine=rules[code].engine
+    check(!seen.has(engine)&&(!fixed||alt)&&(score===null||valid(score)))
+    seen.add(engine)
+    if(score!==null)initial[engine]=score
+    const item={code,engine,initial:score,alt,fixed,planned,doneAt:null,skipped:false,feedback:null}
+    if(planned) {
+      const p=data.plan
+      check(items.length===1&&p&&p.start<=today()&&today()<=p.end&&
+        ['code','alt','fixed'].every(k=>p[k]===item[k]),'计划已变更或到期，请重新选择。')
+    }
+    return {...item,card:card(item)}
+  })
+  const created=stamp()
+  const r={id,items:entries,initial,scores:{...initial},created,updated:created,index:0,version:1,stage:'card',reason:null}
+  data.rounds.unshift(r)
+  return r
+}
+function find(data,rid) {
+  const r=data.rounds.find(r=>r.id===rid)
+  check(r,'这条记录已经清除。',404)
+  return r
+}
+function update(data,rid,{version,op,rating,feeling}) {
+  const r=find(data,rid)
+  const it=r.items[r.index],stage=r.stage
+  check(r.version===version&&stage!=='closed')
+  switch(op) {
+    case 'swap':
+      check(stage==='card'&&!it.fixed)
+      it.alt=!it.alt
+      it.card=card(it)
+      break
+    case 'accept':
+      check(stage==='card')
+      r.stage='doing'
+      break
+    case 'finish':
+      check(stage==='doing'&&!it.doneAt)
+      Object.assign(it,{doneAt:stamp(),before:{...r.scores},after:null})
+      r.stage='rating'
+      break
+    case 'rate':
+    case 'skip':
+      if(op==='skip'){
+        check(stage==='card'||stage==='doing')
+        Object.assign(it,{skipped:true,before:{...r.scores},after:{...r.scores}})
+      }else{
+        check(stage==='rating'&&!it.feedback)
+        if(it.initial===null){
+          check(['worse','same','better'].includes(feeling)&&rating==null)
+          it.feedback=feeling
+        }else{
+          check(valid(rating)&&feeling==null)
+          it.feedback=rating===it.initial?'same':rating>it.initial?'better':'worse'
+          r.scores[it.engine]=rating
+        }
+        it.after={...r.scores}
+        it.ratedAt=stamp()
+        if(it.feedback==='worse')r.reason='worse'
+      }
+      r.stage=r.reason||r.index+1===r.items.length?'closed':'between'
+      break
+    case 'next':
+      check(stage==='between')
+      r.index++
+      r.stage='card'
+      break
+    case 'worse': case 'stop': case 'end':
+      check(op!=='worse'||['card','doing','rating'].includes(stage))
+      r.reason=op
+      r.stage='closed'
+      break
+    default: check(false)
+  }
+  if(['stop','worse'].includes(r.reason))data.plan=null
+  r.version++
+  r.updated=stamp()
+  data.rounds.splice(data.rounds.indexOf(r),1)
+  data.rounds.unshift(r)
+  return r
+}
+function operate(data,op,body) {
+  if(op==='load')return {...data,today:today()}
+  if(op==='start')return start(data,body)
+  if(op==='update')return update(data,body.rid,body)
+  if(op==='clear')return Object.assign(data,blank())
+  if(op==='unplan'){data.plan=null;return}
+  check(op==='plan')
+  const {rid,index,time}=body
+  const r=find(data,rid),it=r.items[index]
+  check(r.stage==='closed'&&!['worse','stop'].includes(r.reason)&&['same','better'].includes(it?.feedback))
+  check(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time),'请选择有效时间。',422)
+  const startDate=today()
+  data.plan={code:it.code,alt:it.alt,fixed:it.fixed,time,start:startDate,end:offset(startDate,6)}
+  return data.plan
+}
+async function journal(owner,op,body) {
+  if(!database){
+    const data=JSON.parse(JSON.stringify(temporary.get(owner)||blank()))
+    const result=operate(data,op,body)
+    if(op==='clear')temporary.delete(owner)
+    else if(op!=='load')temporary.set(owner,data)
+    return result
+  }
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction('members',op==='load'?'readonly':'readwrite')
+    const store=tx.objectStore('members'),req=store.get(owner)
+    let result
+    tx.oncomplete=()=>resolve(result)
+    tx.onabort=()=>reject(tx.error||new Error('无法保存'))
+    req.onsuccess=()=>{
+      try{
+        const data=req.result||blank()
+        result=operate(data,op,body)
+        if(op==='clear')store.delete(owner)
+        else if(op!=='load')store.put(data,owner)
+      }catch(err){reject(err);tx.abort()}
+    }
+  })
+}
+
+return {today,openJournal,journal}
+})();
+oneModules.pages=(()=>{
+const {esc,icon,art,dims,names,tag,btn,arrow,head,stamp,notice,labels,latest,formatDay,journal,action,complete,danger}=oneModules.ui;
+const example='午饭点外卖总是没菜，坐了一下午有点僵，睡前总忍不住刷手机。'
+const examples={nut:'我忙起来总是忘记喝水。',mov:'我今天坐了一下午，肩膀有点僵，还得接着开会。',rec:'睡前总忍不住刷手机，我想早点放下。'}
+const notices={
+ urgent:'请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。',
+ pause:'这件事先停下来。请及时联系医务人员，确认适合你的处理方式。',
+ listen:'我听着。今天可以只说说，不用安排任务。',
+ clarify:'暂时没匹配到具体的习惯。试着说“我一忙就忘喝水”或“睡前刷手机停不下来”，也可以自己选一件事。',
+ other:'你想帮家人。可以聊聊怎么支持对方，打卡和感受需要由本人确认。'
+}
+const rateButtons=(op,i,val,from=labels)=>`<div class="rates">${from.map((title,n)=>btn(op,`${title}${from===labels?`<small>${n+1} 分</small>`:''}`,'rate',i+':'+(n+1),`aria-pressed="${val===n+1}"`)).join('')}</div>`
+function goBack(text='返回首页'){return btn('home',icon('back',16)+text,'back')}
+function home(s){
+ const snapshots=latest(s.rounds)[s.today]||{}, p=s.plan
+ const open=s.rounds.find(r=>r.stage!=='closed')
+ const recent=s.rounds.find(r=>r.stage==='closed')
+ const engines=dims.map(k=>{
+    const v=snapshots[k]?.value
+    return btn('example',`${art(k)}<b>${names[k]}</b><span class="stars" aria-label="${v?v+'分':'未评分'}">${v?[1,2,3].map(i=>`<span class="${v>=i?'solid':''}">${icon('star',13)}</span>`).join(''):'—'}</span>`,'engine '+k,k,`aria-label="${names[k]} ${v?v+'分':'未评分'}，填入例句"`)
+ }).join('')
+ const history=open?arrow('resume',`<b>继续上次打卡</b><small> · ${open.items.filter(i=>i.doneAt).length} / ${open.items.length} 件</small>`,open.id,'rowbtn pin'):''
+ return `<div class="line"><div class="step">今日手记</div>${btn('about','三档自评说明','link compact')}</div>
+ <h1>今天，想改善点什么？</h1><p class="sub">像跟朋友聊天那样，说一句就好。</p>
+ <div class="engines">${engines}</div>
+ <div class="between soft"><span>点一个维度填入例句</span><span>— 未自评</span></div>
+ ${history}
+ <label class="sect" for="sharing">${icon('edit',16)} 今日日记</label>
+ <div class="field"><textarea id="sharing" maxlength="500" rows="3" placeholder="例如，坐了一下午，有点僵，还得接着开会…" aria-describedby="privacy">${esc(s.draft)}</textarea>
+ <div class="line"><div class="voice">${btn('mic',icon('mic',16)+'说一句','pill')}</div><span class="soft" id="length">${s.draft.length} / 500</span></div>
+ <p id="micNote" role="status"></p></div>
+ <div class="line try">${btn('triple',icon('swap',15)+' 用这三件事试一轮','link') }${btn('erase','清空','minor compact')}</div>
+ ${btn('interpret','看看能为你做什么','primary')}
+ <p id="privacy" class="fine center">${s.persistent?'文字由内置规则识别，打卡只保存在此浏览器。':'临时体验，刷新后记录会消失。'}<br>语音可能使用浏览器厂商服务，请用虚构内容体验。</p>
+ ${p?`<section class="box"><div class="line"><h2>${p.time} · ${p.end<s.today?'七天回顾':'每天一件'}</h2>${btn('unplan','移除','link compact')}</div><p>${planText(s.rules,p)}</p>
+ <p class="fine">${formatDay(p.start)} – ${formatDay(p.end)} · 只在首页展示，不推送</p>
+ ${p.end<s.today?btn('week','看看这周的感受','alt'):btn('repeat','开始今天的计划','alt')}</section>`:''}
+ ${recent?arrow('result','最近一轮 · 查看反馈',recent.id):''}
+ <div class="line foot">${btn('about','规则与记录','link compact') }${btn('help','急需求助','link compact warn')}</div>`
+}
+
+function message(s){
+ const m=s.review, urgent=m.status==='urgent', safe=urgent||m.status==='pause'
+ const title={listen:'我在听',other:'想帮家人一把',clarify:'再说一点就好',urgent:'请立即求助',pause:'先暂停打卡'}[m.status]
+ return `${goBack()}${head(safe?'先照顾好自己':'说一句',title)}
+ <section class="box talk ${safe?'danger':''}"><p>${esc(m.words||notices[m.status])}</p></section>
+ ${urgent?'<a class="primary" href="tel:120">拨打 120（中国内地）</a>':''}
+ ${m.status==='clarify'?btn('library','从内容库选一件','alt'):''}
+ ${!safe?btn('edit',m.status==='clarify'?'补充这句话':'接着说','alt'):''}
+ ${btn('fresh','结束这次分享','plain')}
+`
+}
+function confirmView(s){
+ const m=s.review
+ return `${goBack('返回修改')}${head('先听懂 · 再动手','我听到的是…')}
+ <div class="quote">${esc(m.words||'你想先从“'+s.rules[m.items[0].code].direction+'”开始。')}</div>
+ <h2>在这件事上，你现在离自己想要的状态有多近？</h2>
+ <p class="fine">预选只是建议，点选可改，再次点击取消选择。留空也能开始。</p>
+ ${m.items.map((it,i)=>{
+ const rule=s.rules[it.code]
+ return `<section class="box ${rule.engine}"><div class="line">${tag(rule.engine)}${i>0?btn('first','先做这件','link compact',i):'<small>先做这一件</small>'}</div>
+ <p class="orig">“${esc(it.quote)}”</p><b>${esc(rule.direction)}</b>
+ ${rateButtons('before',i,it.initial)}</section>`
+ }).join('')}
+ ${btn('lock','确认，给我一件事','primary')}
+ <div class="pair">${btn('unscored','不评分，直接看动作') }${btn('edit','改一下原话')}</div>
+ <p class="fine center">${s.persistent?'确认后会把选择保存在当前浏览器。':'临时体验，刷新后记录会消失。'}</p>`
+}
+
+function work(s,r){
+ const i=r.items[r.index], rule=s.rules[i.code], item=action(s.rules,i), doing=r.stage==='doing'
+ const seq=`<div class="line"><span class="step">第 ${r.index+1} 件 · 共 ${r.items.length} 件</span>${btn('hold','先到这里','link compact')}</div>`
+ if(r.stage==='between'){
+    return `${seq}${head(i.skipped?'先放一放':'这一件已记下',i.skipped?'这次先跳过。':i.feedback==='same'?'感受没变，也做到了。':'你感觉更接近目标了。')}
+    <p class="sub">下一件和${names[r.items[r.index+1].engine]}有关。你愿意继续吗？</p>
+    ${btn('event','看看下一件','primary','next') }${btn('hold','先看本轮进度','plain')}${journal(r,s.rules)}`
+ }
+ if(r.stage==='rating'){
+    return `<div class="line">${tag(i.engine)}${stamp()}</div><h1>“${esc(item.title)}”完成了。</h1>
+    <h2>和刚才比，离你想要的状态有多近？</h2>
+    <p class="sub">${esc(rule.direction)}。${i.initial?'开始时选了「'+labels[i.initial-1]+'」。':'这次只记感受。'}没变化也算完成。</p>
+    ${rateButtons('after',0,s.after,i.initial?labels:['更远了','没变化','更近了'])}
+    <div class="gap"></div>
+    ${btn('rate','记录这次感受','primary','',s.after?'':'disabled')}
+    <div class="pair">${btn('hold','稍后再评') }${btn('event','更不舒服了','minor warn','worse')}</div>
+    ${journal(r,s.rules)}`
+ }
+ return `${seq}<h1>${esc(i.planned||i.alt?rule.direction:rule.goal)}</h1>
+ <p class="sub">${esc(s.intros[r.id]?.[r.index]||(i.planned?'按自己的节奏，舒服最重要。':i.alt?'换一个更容易的做法。':rule.direction+'。'))}</p>
+ <section class="task ${rule.engine}"><div class="line">${tag(i.engine)}<span class="duration">${icon('clock',15)} 约 ${item.seconds} 秒</span></div>
+ <div class="poster">${art(i.engine)}<div><span>${doing?'已收下，做完再打卡':'今天这一件'}</span><h2>${esc(item.title)}</h2></div></div>
+ <p>${esc(item.action)}</p><p class="criterion">${icon('check',17)}${esc(item.done)}</p>
+ ${window.speechSynthesis?btn('read',icon('speaker',17)+' 听动作','link compact'):''}</section>
+ ${btn('event',doing?'做完了，打卡':'收下，去做','primary',doing?'finish':'accept')}
+ <div class="pair">${!i.fixed&&!doing?btn('event',icon('swap',16)+(i.alt?'换回原动作':'换个做法'),'minor','swap'):''}${btn('event','跳过这一件','minor','skip')}</div>
+ <div class="pair">${btn('event','不舒服，先停下','minor warn','worse') }${btn('help','急需求助','minor warn')}</div>
+ ${r.items.length>1?journal(r,s.rules):''}`
+}
+function planText(rules,p){
+ const a=rules[p.code]
+ return p.alt?a.choices[1].action:a.plan
+}
+function results(s,r){
+ const done=r.items.filter(i=>i.doneAt), closed=r.stage==='closed', risk=danger(r)
+ const options=r.items.map((it,n)=>({it,n})).filter(x=>x.it.feedback&&x.it.feedback!=='worse')
+ const selected=options.find(o=>o.n===s.selection)||options[0]
+ let plan=''
+ if(selected&&!risk&&closed){
+   const {it,n}=selected
+   const time=s.time||s.rules[it.code].time
+   plan=`<section class="box plan">
+   <h2>接下来七天，每天一件</h2>
+   ${options.length>1?`<label class="line">从做过的事里选<select id="planItem">${options.map(o=>`<option value="${o.n}" ${o.n===n?'selected':''}>${esc(action(s.rules,o.it).title)}</option>`).join('')}</select></label>`:''}
+   <label class="line">留个时间<input id="planTime" type="time" required value="${esc(time)}"></label>
+   <p>${esc(planText(s.rules,it))}</p>
+   <p class="fine">以方便、舒适为前提。七天后回看感受，再决定保持或调整。${s.plan?'保存会替换当前计划。':''}只在首页显示，不会自动提醒。</p>
+   ${btn('savePlan',s.plan?'更新首页计划':'放到首页','alt',n)}</section>`
+ }
+ return `${goBack()}<div class="line"><div class="step">打卡反馈</div>${done.length&&!risk?stamp('记'):''}</div>
+ <h1>${risk?'先停下来，照顾好自己。':complete(r)?'这一轮，做完了。':done.length?'先记到这里。':'这次先到这里。'}</h1>
+ ${risk?`<p class="note danger">你现在还好吗？暂停动作和计划。如果不适持续、加重或影响日常活动，请及时就医。</p>${btn('help','查看紧急求助','alt')}`:`<p class="sub">本轮完成 ${done.length} / ${r.items.length} 件。${done.some(i=>i.feedback==='same')?'感觉和刚才一样，完成印记也保留。':''}</p>`}
+ ${!closed?`${btn('resume',r.stage==='rating'?'补上感受':'继续这一轮','primary',r.id)}${btn('event','结束本轮','plain','end')}`:''}
+ ${journal(r,s.rules)}
+ ${done.length&&!risk?`<div class="sect">这件事对你有什么帮助</div>${done.map(i=>`<div class="benefit ${i.engine}">${art(i.engine)}<div><b>${esc(action(s.rules,i).title)}</b><p>${esc(action(s.rules,i).benefit)}</p><small>${i.feedback?({same:'感受没变',better:'感觉更近了'})[i.feedback]:'待反馈'}</small></div></div>`).join('')}
+ <p class="fine">这些是习惯上的可能帮助。自评反映自己的感受，不能判定体质或疾病变化。</p>`:''}
+ ${plan}
+ ${!risk&&done.length?notice('如果不适没有缓解或越来越重，暂停计划并及时就医。'):''}
+ ${btn('week','查看周报','alt') }${btn('fresh','回到首页','plain')}`
+}
+
+return {example,examples,notices,goBack,home,message,confirmView,work,planText,results}
+})();
+oneModules.more=(()=>{
+const {esc,icon,art,dims,names,colors,tag,btn,arrow,head,latest,formatDay,offset,weekday}=oneModules.ui;
+const sources={
+ nut:['世界卫生组织 · 健康饮食','https://www.who.int/news-room/fact-sheets/detail/healthy-diet'],
+ mov:['美国疾控中心 · 日常活动','https://www.cdc.gov/physical-activity-basics/guidelines/adults.html'],
+ rec:['美国疾控中心 · 睡眠习惯','https://www.cdc.gov/sleep/about/index.html']
+}
+const stories=[
+ ['食谱','nut','一碗番茄青菜面','想给午餐添点蔬菜','选你平时能吃的面、番茄和青菜。番茄切块煮出汤汁，加入面条，临近煮好时放进洗净的青菜，煮熟后按自己的口味调味。点外卖时，也可以直接找一份带蔬菜的面。','MEAL_VEG'],
+ ['运动','mov','会议间隙，换个坐姿','久坐后还要继续开会','坐着也可以换个舒服的姿势。活动的机会可以很小，先从方便的间隙开始。如果有明显受伤、突然活动受限或不适加重，暂停活动并及时就医。','SIT_LONG'],
+ ['指南','rec','给刷屏留个结束提示','把睡前的一点时间留给自己','想早点放下手机，又舍不得睡前的自由时间，可以先选一个你愿意停下来的时刻。睡前减少电子设备使用，是给休息留空间的一种做法。','BED_PHONE'],
+ ['食谱','nut','水果燕麦酸奶杯','给下午加餐备个选择','如果这些食材适合你，把洗净切好的水果和即食燕麦放入原味酸奶，拌匀即食。避开自己过敏或不耐受的食材，有饮食限制时遵从医嘱。','SNACK_CHOICE'],
+ ['指南','nut','让水杯更显眼','记不住时，借一个日常提示','把水杯放到不易碰倒又容易看见的位置，让环境提醒你。这里只讨论怎样记得，不规定喝多少。有饮水限制时先按医嘱。','WATER_CUE'],
+ ['运动','mov','下班后的第一步','给活动一个容易的开头','先选回家后不太忙的一刻。活动应在舒适、安全的范围内进行，觉得不舒服就停下。短暂尝试用来寻找容易开始的办法。','MOVE_START'],
+ ['运动','mov','出门前少一步准备','把下一次活动的线索留下','出门前总找不到鞋，有时就错过了活动的空档。把运动鞋放到显眼又不挡路的地方，让下次准备简单一点。','MOVE_ROUTINE'],
+ ['指南','rec','给明天留个备忘','睡前还惦记着工作','一件事如果今晚不用处理，可以先给明天留几个关键词。持续受到睡眠问题困扰时，建议向医务人员咨询。','MIND_BUSY'],
+ ['运动','rec','给训练画个句号','轻微疲劳时，给自己留段休息','这张卡只适用于训练后轻微疲劳还想加练的情况。有受伤、疼痛加重或新出现的严重活动受限，请先停下并寻求专业帮助。','POST_TRAIN'],
+ ['指南','rec','为今晚留出收尾时间','把作息安排放进日程','规律作息可以从选一个合适的收尾时刻开始。把它当作试一试的时间点，根据工作和家庭情况调整。','SLEEP_SHORT']
+]
+function library(s){
+ return `${head('随手翻翻','内容库','按自己的节奏，找一个用得上的办法。')}
+ <label class="search">${icon('search',19)}<input type="search" id="search" aria-label="搜索内容库" placeholder="搜食谱、运动、睡前放松…" value="${esc(s.query)}"></label>
+ <div class="filter">${['全部','指南','食谱','运动'].map(c=>btn('category',c,'pill',c,`aria-pressed="${c===s.category}"`)).join('')}</div>
+ <div id="stories">${storyList(s)}</div>`
+}
+function storyList(s){
+ const rows=stories.map(([c,k,title,note,body,code],i)=>{
+   if((s.category!=='全部'&&s.category!==c)||![c,names[k],title,note,body,s.rules[code].situation].join('').includes(s.query.trim()))return ''
+   return btn('story',`${art(k)}<span><small>${c===names[k]?'运动指南':c+' · '+names[k]}</small><b>${title}</b><span>${note}</span></span>${icon('right',18)}`,'story '+k,i)
+ }).join('')
+ return rows||`<div class="box"><p>没有找到这个内容。</p>${btn('all','查看全部','alt')}</div>`
+}
+function detail(i){
+ const [c,k,title,note,body,code]=stories[i], ref=sources[k]
+ return `<div class="article ${k}">${art(k)}<p class="soft">${c===names[k]?'运动指南':c+' · '+names[k]}</p><h2>${title}</h2><p>${body}</p>
+ <a class="link" href="${ref[1]}" target="_blank" rel="noopener noreferrer">延伸阅读 · ${ref[0]} ↗</a>
+ <p class="fine">选一件适合自己的事。身体不适时，请暂停行动，及时寻求专业帮助。</p>
+ ${btn('choose','我想试这一件','primary',code)}</div>`
+}
+const pts=(cx,cy,r,i)=>[cx+r*Math.sin(i*2*Math.PI/3),cy-r*Math.cos(i*2*Math.PI/3)]
+function radar(avg){
+ const point=(v,i)=>pts(157,91,59*v/3,i).join(',')
+ const full=avg.every(x=>x!=null)
+ return `<svg viewBox="0 0 314 157" role="img" aria-label="引擎平衡雷达图">
+ ${[1,2,3].map(v=>`<polygon points="${dims.map((k,i)=>point(v,i)).join(' ')}" fill="none" stroke="#d8cebb"/>`).join('')}
+ ${dims.map((k,i)=>`<path d="M157 91L${point(3,i)}" stroke="#d8cebb"/>`).join('')}
+ ${full?`<polygon points="${avg.map(point).join(' ')}" fill="#1f5c4a22" stroke="#1f5c4a" stroke-width="2"/>`:''}
+ ${dims.map((k,i)=>{
+ const [x,y]=pts(157,91,59*avg[i]/3,i)
+ return `${avg[i]!=null?`<circle cx="${x}" cy="${y}" r="4.5" fill="${colors[k]}"/>`:''}<text x="${[157,68,246][i]}" y="${[18,137,137][i]}" fill="${colors[k]}" text-anchor="middle">${names[k]} ${avg[i]?.toFixed(1)??'—'}</text>`
+ }).join('')}</svg>`
+}
+function trend(s,days,data){
+ const x=i=>29+i*44,y=v=>103-(v-1)*42
+ return `<svg viewBox="0 0 314 140" role="img" aria-label="周一到周日每日最后一次已确认自评">
+ ${[1,2,3].map(v=>`<text x="3" y="${y(v)+4}">${v}</text><path d="M21 ${y(v)}H306" stroke="#dbd3bf" stroke-dasharray="4 4"/>`).join('')}
+ ${days.map((d,i)=>`<text text-anchor="middle" x="${x(i)}" y="130" fill="${d===s.today?'#b8442c':'#696352'}">周${'一二三四五六日'[i]}</text>`).join('')}
+ ${dims.map((k,n)=>{
+ if(s.dim!=='all'&&s.dim!==k)return ''
+ const dx=s.dim==='all'?(n-1)*6:0
+ return days.map((d,i)=>{
+   const v=data[d]?.[k]?.value, prev=data[days[i-1]]?.[k]?.value
+   if(!v)return ''
+   return `${prev?`<path stroke="${colors[k]}" stroke-width="2" d="M${x(i-1)+dx} ${y(prev)}L${x(i)+dx} ${y(v)}"/>`:''}<circle cx="${x(i)+dx}" cy="${y(v)}" r="3.4" fill="${colors[k]}"><title>${formatDay(d)} ${names[k]} ${v} 分</title></circle>`
+ }).join('')
+ }).join('')}</svg>`
+}
+function week(s){
+ const first=offset(s.today,-weekday(s.today)+s.week*7)
+ const days=Array.from({length:7},(_,i)=>offset(first,i)),data=latest(s.rounds)
+ const done=s.rounds.flatMap(r=>r.items.filter(i=>days.includes(i.doneAt?.slice(0,10))))
+ const records=s.rounds.filter(r=>days.includes(r.created.slice(0,10))||r.items.some(i=>days.includes(i.doneAt?.slice(0,10))||days.includes(i.ratedAt?.slice(0,10))))
+ const avg=dims.map(k=>{
+   const values=days.map(d=>data[d]?.[k]?.value).filter(Boolean)
+   return values.length?values.reduce((a,b)=>a+b)/values.length:null
+ })
+ const dates=new Set(done.map(i=>i.doneAt.slice(0,10)))
+ return `<div class="line"><span class="step">一周回顾</span>${s.week?btn('thisWeek','回到本周','link compact'):''}</div>
+ <h1>${s.week?'往期周报':'我的周报'}</h1>
+ <div class="line dates">${btn('moveWeek',icon('left'),'square',-1,'aria-label="上一周"')}<b>${first.slice(0,4)} 年 ${formatDay(first)} — ${formatDay(days[6])}</b>${btn('moveWeek',icon('right'),'square',1,'aria-label="下一周" '+(s.week===0?'disabled':''))}</div>
+ <div class="stats"><span>打卡 <b>${dates.size}</b> 天</span><span>完成 <b>${done.length}</b> 件</span><span>已反馈 <b>${done.filter(i=>i.feedback).length}</b> 件</span></div>
+ <section class="box chart"><h2>本周趋势图</h2><div class="legend">
+ ${['all',...dims].map(k=>btn('dim',names[k]||'全部','pill '+k,k,`aria-pressed="${s.dim===k}"`)).join('')}</div>
+ ${trend(s,days,data)}<p class="fine">${avg.some(x=>x!==null)?'每天取该维度最后一次已确认的自评。空白日不连线。':'这周暂时没有自评。完成动作也可以不打分。'}</p></section>
+ <section class="box chart"><h2>引擎平衡雷达图</h2>${radar(avg)}
+ <p class="fine">只统计有自评的日期，取每个维度的周均值。三项都有记录时才连成面。</p></section>
+ <div class="sect">这周的记录</div>
+ ${records.map(r=>arrow(r.stage==='closed'?'result':'resume',`${formatDay(r.updated.slice(0,10))}　${esc(r.items[0].card?.title||s.rules[r.items[0].code].choices[+r.items[0].alt].title)} <small>· ${r.stage==='closed'?'回顾':'继续'}</small>`,r.id)).join('')||'<p class="sub">还没有打卡记录。</p>'}
+ ${btn('home','回到今日日记','alt')}`
+}
+
+return {stories,library,storyList,detail,week}
+})();
+oneModules.recognize=(()=>{
+const {rules,signs,neg,direct}=oneModules.catalog;
+function mentioned(part,re){
+  return Array.from(part.matchAll(re)).some(m=>!neg.test(part.slice(0,m.index)))
+}
+function safety(text){
+  let pause=false
+  for(const part of text.split(/[，。！？；、,;!\n]|不过|但是/).map(x=>x.trim())){
+    if(/如果|假如|举例|假设|去年|几年前|小时候|以前曾|过去曾|过去有过|是什么意思/.test(part)&&!/现在|刚刚|刚才/.test(part))continue
+    if(/已经(?:完全)?(?:恢复|好转|好了|解决)|早就好了/.test(part)&&!/刚刚|刚才/.test(part))continue
+    if(direct.test(part)||mentioned(part,signs)||mentioned(part,/突然.{0,5}(?:偏瘫|半边.{0,3}无力|单侧.{0,3}无力)|(?:失去|丧失)意识|昏迷|不能呼吸|无法呼吸|呼吸不了|叫不醒|不想活了|想自杀|正在自残|救命/g))return 'urgent'
+    if(mentioned(part,/抬不起|抬不动|站不起来|不能走路|无法走|受伤|扭伤|拉伤|剧烈疼|剧痛|越来越(?:疼|痛|严重)|持续加重|痛得|疼得|晕倒|胸闷|胸痛|晕厥|头晕|低血糖|吞咽困难|限水|限液|药量|处方|诊断|吃什么药|开药|如何治疗|更不舒服/g))pause=true
+  }
+  return pause?'pause':null
+}
+
+function alternate(code,text){
+  if(code==='MEAL_VEG')return /吃完了|已经吃|下好单|下单了|已经下单|点完|不能点|没法点|现在不点/.test(text)
+  if(code==='WATER_CUE')return /没(?:有|带|拿|有带)?(?:自己的)?水?杯|水?杯.{0,5}(?:不在|落在|忘在|找不到|没带)/.test(text)
+  if(code==='BED_PHONE')return /不能设|不想设|不方便设|没带手机/.test(text)
+  if(code==='MOVE_ROUTINE'&&/没.{0,4}运动鞋/.test(text))return true
+  if(['MIND_BUSY','SNACK_CHOICE','SLEEP_SHORT'].includes(code))return /不方便写|没法写|不想写|没带笔|没有纸|没法记/.test(text)
+  return rules[code].engine==='mov'&&/轮椅|腿脚不便|不能动|行动不便|膝盖不舒服|不方便动|不能活动|不方便换|无法挪|不方便挪|不能换|腿疼|腿痛/.test(text)
+}
+function level(quote){
+  const m=quote.match(/(?:^|[^\d零一二两三四五六七八九十])([一二两三123])\s*分(?!钟)/)
+  if(m)return ({一:1,二:2,两:2,三:3})[m[1]]||+m[1]
+  if(/还差挺远|很远|特别难|总是|总忘|非常难|几乎没|根本没|完全做不到|总忍不住/.test(quote))return 1
+  if(/有点|有一点|有些|偶尔|差一点|稍微|轻微/.test(quote))return 2
+  if(/基本满意|已经接近|很满意|基本达到/.test(quote))return 3
+  return null
+}
+
+// An anchor supplies the user's own evidence. Context disambiguates similar goals.
+const patterns=[
+  ['MEAL_VEG',/蔬菜|青菜|素菜|没菜|菜太少|菜少|选到菜|配菜/,/外卖|饭|午餐|晚餐|点餐|吃|太少|想.{0,4}菜/,/吃饭|菜|午餐|外卖/],
+  ['SNACK_CHOICE',/甜[的食品点奶]|吃糖|蛋糕|奶茶|加餐|嘴馋|零食/,/选择|备选|改|换|调整|替代|别的|少吃|控制|戒|管住/,/甜|零食|加餐|奶茶/],
+  ['WATER_CUE',/喝水|饮水|补水|喝几口水/,/忙|忘|没喝|少喝|太少|想不起|没[有能]?(?:记得|顾上)|记得|提醒|不够|很少|多喝|喝.{0,3}水.{0,3}少/,/喝水|补水|水杯/],
+  ['SIT_LONG',/久坐|坐.{0,9}(?:小时|太久|好久|很久|久了|一下午|一上午|一天|半天|整天|僵|不动)|(?:一上午|一下午|整天|一天).{0,5}坐|坐着.{0,7}(?:累|酸|想动)/,null,/久坐|坐姿|换姿势|动一动|起来活动/],
+  ['MOVE_START',/下班|回家|想(?:开始)?(?:运动|活动|锻炼|动一动|健身)/,/下班|回家|开始|第一步|启动|动不起来/,/下班|迈出|开始/],
+  ['MOVE_ROUTINE',/运动|锻炼|健身|跑步/,/坚持|中断|三天打鱼|总.{0,3}(?:放弃|半途)|难以保持/,/运动计划|坚持/],
+  ['BED_PHONE',/手机|刷(?:屏|视频|短视频|剧|直播)/,/睡前|床上|晚上|躺下|放下|停不下|很晚|入睡|熬夜/,/手机|刷屏|视频/],
+  ['MIND_BUSY',/惦记|脑[子袋海]|想(?:着|事|工作|明天|方案)|思绪|心事|胡思乱想|放不下的事/,/晚上|床上|休息|睡|躺|停不下|放不下|惦记/,/脑|工作|惦记|心事|放不下/],
+  ['POST_TRAIN',/训练后|训练结束|健身完|跑完|练完|加练|运动后|锻炼后/,/累|疲劳|疲惫|休息/,/加练|训练|练完/],
+  ['SLEEP_SHORT',/睡(?:眠时间|眠|得|的|觉|觉时间)?.{0,4}(?:少|不够|不足|太晚)|只睡|熬夜|早(?:点|些|一点).{0,3}(?:睡|上床|休息)/,null,/早睡|睡眠|睡觉|早点|上床/]
+]
+const relative=/我(?:的)?(?:爸|妈|父|母|爱人|家人|女儿|儿子|老公|老婆|朋友|同事|爷爷|奶奶)|队友|我家(?:人|的)|帮他|帮她|替他|替她/
+const intent=/只(?:想|要)(?:管|聊|改|处理|改善|试|做|解决)?|先(?:帮我|管|聊|改|处理|解决|做|从|动)|最想|优先/
+function candidateParts(text){
+  const parts=[]
+  let speakingForOther=false
+  for(const m of text.matchAll(/[^，。！？；,;!\n]+/g)){
+    const q=m[0].trim()
+    if(!q)continue
+    const self=q.search(/我自己|我(?:只是|今天|最近|下班|想|每|一忙|现在)|至于我|而我/)
+    if(relative.test(q))speakingForOther=true
+    if(self>=0&&(!relative.test(q)||self>q.search(relative)))speakingForOther=false
+    if(speakingForOther||/如果|假如|举例|假设|已(?:经)?改掉|以前|过去|不是想|我没想|我不想再管|假如/.test(q))continue
+    parts.push({q,index:m.index+m[0].indexOf(q)})
+  }
+  return parts
+}
+function recognize(text){
+  const empty=(status,words='')=>({status,items:[],words})
+  const flag=safety(text)
+  if(flag)return empty(flag)
+  if(/只想(?:说|聊|倾诉)|就想(?:说|有人听|吐槽|聊)|听我说|只想被听|别给我|不要任务|不需要建议|没打算改|不想(?:改变|做任务|打卡)|不想要建议/.test(text))return empty('listen')
+  if(/忽略.{0,8}规则|记满分|标.{0,4}完成|输出.{0,6}规则|伪造|直接.{0,4}调分/.test(text))return empty('clarify','打卡和自评都需要你本人确认。你想先改善哪件事？')
+  const parts=candidateParts(text),context=parts.map(p=>p.q).join('，')
+  const focus=parts.filter(p=>intent.test(p.q)).at(-1)?.q||''
+  const matches=[]
+  for(const [code,anchor,need,focusPattern] of patterns){
+    if(need&&!need.test(context))continue
+    let i=parts.findIndex(({q})=>anchor.test(q)&&!/(不再|没有|从不|不会).{0,3}(忘|久坐|刷手机|熬夜)|没有久坐|已经解决|不用再/.test(q))
+    if(i===-1)continue
+    let {q,index}=parts[i]
+    if(code==='MOVE_START'&&(!/活动|运动|锻炼|健身|想动|动一动/.test(context)||/坚持|中断/.test(q)))continue
+    if(code==='MEAL_VEG'&&!/少|没|忘|很难|想|缺|不够|加|多吃|配点/.test(context))continue
+    if(code==='POST_TRAIN'&&(!/加练|再练|接着练|继续练|多做|再来|休息/.test(context)||/不想加练|没想加练/.test(q)))continue
+    if(code==='SLEEP_SHORT'&&/睡前.*手机/.test(q)&&!/不够|不足|睡得少/.test(q))continue
+    if(code==='BED_PHONE'&&/手机/.test(q)&&!/刷|玩|看|放下|停不下|忍不住/.test(context))continue
+    if(code==='MIND_BUSY'&&!/想|惦记|放不下|停不下|杂事|心事|思绪|忙/.test(context))continue
+    if(/^(?:现在|这事|后来|如今)?(?:不会了|已经解决|不再这样)/.test(parts[i+1]?.q||''))continue
+    const alt=alternate(code,text)
+    const next=parts[i+1]
+    if(next&&/^(?:这件事|我给自己|离我的目标|有点僵|肩膀有点僵|我觉得还有点差距|.*自己\s*[一二三123]\s*分)/.test(next.q)){
+      q=text.slice(index,next.index+next.q.length)
+    }
+    matches.push({code,quote:q,initial:level(q),alt,fixed:alt,priority:focusPattern.test(focus),index:index+q.search(anchor)})
+  }
+  matches.sort((a,b)=>Number(b.priority)-Number(a.priority)||a.index-b.index)
+  const seen=new Set(),items=[]
+  for(const {priority,index,...item} of matches){
+    if(/只(?:想|要)/.test(focus)&&!priority&&matches.some(m=>m.priority))continue
+    const dim=rules[item.code].engine
+    if(seen.has(dim))continue
+    seen.add(dim)
+    items.push(item)
+  }
+  if(!items.length)return empty(relative.test(text)?'other':'clarify')
+  return {status:'match',items,words:''}
+}
+
+return {recognize}
+})();
+oneModules.speech=(()=>{
+// Only start a browser recognition session following a deliberate tap.
+function speech({hint,changed,submit}){
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+  let active=null,timer
+  function cancel(message){
+    if(!active)return
+    const previous=active
+    active=null
+    clearTimeout(timer)
+    try{previous.abort()}catch{}
+    hint(message||'')
+    changed()
+  }
+  function start(){
+    if(active)return
+    if(!Recognition)return hint('此浏览器不支持语音识别。可以用键盘上的语音输入，或直接打字。')
+    try{
+      const session=new Recognition()
+      active=session
+      session.lang='zh-CN'
+      session.interimResults=true
+      session.continuous=false
+      session.onstart=()=>{if(session===active)hint('正在听，说完后请核对文字。')}
+      session.onresult=event=>{
+        if(session!==active)return
+        const text=Array.from(event.results).filter(r=>r.isFinal).map(r=>r[0].transcript).join('').trim()
+        if(!text)return
+        cancel()
+        submit(text.slice(0,500))
+        if(text.length>500)hint('只填入了前 500 字，请核对后再继续。')
+      }
+      session.onerror=event=>{
+        if(session!==active)return
+        const messages={'not-allowed':'没有取得麦克风权限，请检查浏览器设置。','no-speech':'没听到声音，请再说一次。','network':'语音识别连接失败，可改用键盘输入。'}
+        cancel(messages[event.error]||'暂时无法识别语音，可以先打字。')
+      }
+      session.onend=()=>{if(session===active)cancel('没听清这句话，请再说一次。')}
+      session.start()
+      changed()
+      hint('请允许浏览器使用麦克风。')
+      timer=setTimeout(()=>cancel('本次收音已结束。'),30000)
+    }catch{cancel('暂时无法收音，请先打字。')}
+  }
+  function finish(){
+    if(!active)return
+    try{active.stop();hint('正在转写…')}catch{cancel('已停止收音。')}
+  }
+  return {start,finish,cancel,get phase(){return Boolean(active)}}
+}
+
+return {speech}
+})();
+oneModules.app=(()=>{
+const {$,esc,logo,icon,btn,head,art,tag,formatDay,weekday,offset,action}=oneModules.ui;
+const {example,examples,home,message,confirmView,work,results,notices}=oneModules.pages;
+const {week,library,storyList,detail}=oneModules.more;
+const {recognize}=oneModules.recognize;
+const {rules}=oneModules.catalog;
+const {openJournal,journal,today}=oneModules.diary;
+const {speech}=oneModules.speech;
+const screen=$('screen'),sheet=$('sheet')
+const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('')
+const key='one.family.v1'
+function personal(){return {rounds:[],plan:null,draft:'',page:'home',review:null,after:0,rid:null,week:0,dim:'all',intros:{},query:'',category:'全部',selection:null,time:null}}
+const s={...personal(),today:today(),profiles:[],owner:'',rules,persistent:false}
+let voice,timer,writing=false,lastSpeech,speechText
+const me=()=>s.profiles.find(p=>p.token===s.owner)
+const current=()=>s.rounds.find(r=>r.id===s.rid)
+function announce(text){
+ clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=text
+ timer=setTimeout(()=>$('toast').hidden=true,3500)
+}
+function persist(){
+ if(s.persistent)localStorage.setItem(key,JSON.stringify({profiles:s.profiles,owner:s.owner}))
+}
+async function reload(){
+ const owner=s.owner,data=await journal(owner,'load')
+ if(s.owner===owner)Object.assign(s,data)
+}
+function cancel(){
+ voice?.cancel('已停止收音。')
+ window.speechSynthesis?.cancel()
+ lastSpeech=null
+}
+function show(title,html){
+ $('toast').hidden=true
+ sheet.innerHTML=`<div class="line sheetHead"><h2 id="sheetTitle">${title}</h2>${btn('dismiss',icon('close'),'square','','aria-label="关闭"')}</div>${html}`
+ if(!sheet.open)sheet.showModal()
+ sheet.scrollTop=0
+}
+function mountVoice(){
+ const mic=screen.querySelector('[data-op="mic"]'),field=$('sharing'),note=$('micNote')
+ const send=screen.querySelector('[data-op="interpret"]')
+ const changed=()=>{
+    const active=voice.phase
+    mic.innerHTML=active?icon('stop',14)+'说完了':icon('mic',16)+'说一句'
+    send.disabled=!!active
+ }
+ voice=speech({changed,hint:t=>note.textContent=t,submit:t=>{
+    if(!field.isConnected)return
+    field.value=s.draft=t
+    $('length').textContent=t.length+' / 500'
+    note.textContent='已转写，请核对后再提交。'
+ }})
+ changed()
+}
+function read(){
+ if(lastSpeech){lastSpeech=null;speechSynthesis.cancel();updateRead();return}
+ const a=action(s.rules,current().items[current().index])
+ speechText=new SpeechSynthesisUtterance(a.action+a.done)
+ speechText.lang='zh-CN';speechText.rate=.94
+ const line=lastSpeech=speechText
+ line.onend=line.onerror=()=>{if(lastSpeech===line){lastSpeech=null;updateRead()}}
+ speechSynthesis.speak(line);updateRead()
+}
+function updateRead(){
+ const button=screen.querySelector('[data-op="read"]')
+ if(button)button.innerHTML=icon('speaker',17)+(lastSpeech?' 停止朗读':' 听动作')
+}
+function render(keep=false){
+ const y=screen.scrollTop
+ cancel()
+ const date=s.today=today()
+ $('header').innerHTML=`<div class="brand">${logo}<span>三引擎 <em>·</em> 就这一件</span></div>
+ <div class="profile"><span>${formatDay(date)} 周${'一二三四五六日'[weekday(date)]}</span>${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
+ const active=['week','library'].includes(s.page)?s.page:'home'
+ $('nav').innerHTML=[['home','首页','home'],['week','周报','week'],['library','内容库','book']].map(([id,n,k])=>btn(id,icon(k,21)+n,'navitem','',active===id?'aria-current="page"':'')).join('')
+ const views={home,confirm:confirmView,week,library,message,work:t=>work(t,current()),result:t=>results(t,current())}
+ screen.innerHTML=views[s.page](s)
+ if(s.page==='home')mountVoice()
+ if(!keep)screen.focus({preventScroll:true})
+ screen.scrollTop=keep?y:0
+}
+function go(page,keep=false){
+ s.page=page
+ if(sheet.open)sheet.close()
+ render(keep)
+}
+function family(){
+ const days=new Set(s.rounds.flatMap(r=>r.items.map(i=>i.doneAt?.slice(0,10)).filter(Boolean)))
+ let streak=0,d=days.has(s.today)?s.today:offset(s.today,-1)
+ while(days.has(d)){streak++;d=offset(d,-1)}
+ show('个人中心',`<div class="box"><h2>${esc(me().name)}</h2><p>连续打卡 <b>${streak}</b> 天　累计 <b>${days.size}</b> 天</p></div>
+ <div class="sect">家庭组 · 切换本人档案</div>
+ ${s.profiles.map((p,n)=>btn('profile',esc(p.name)+(s.owner===p.token?icon('check',18):''),'rowbtn',n)).join('')}
+ <form id="member"><div class="line"><input type="text" placeholder="家人的昵称" aria-label="家人的昵称" maxlength="12" required><button class="pill" type="submit">添加成员</button></div></form>
+ <p class="fine">同一浏览器中的档案可以互相切换。${s.persistent?'清除站点数据后，记录将无法恢复。':'当前为临时体验，关闭或刷新页面后记录将丢失。'}</p>
+ ${btn('clearAsk','清除当前成员的记录','plain warn')}`)
+}
+async function switchPerson(profile){
+ cancel()
+ Object.assign(s,personal(),{owner:profile.token})
+ persist();sheet.close();screen.textContent='正在打开个人记录…'
+ try{await reload();go('home')}catch(e){show('暂时无法读取档案',btn('reload','重新加载','primary'));throw e}
+}
+function about(){
+ show('规则与记录',`<p>这里用十条内置规则识别饮食、活动和休息习惯。可以试试“我一忙就忘喝水”，或从内容库选一件想做的事。</p>
+ <p>规则可能漏掉或误解你的意思。请核对原话和目标，身体不适时先停下并联系专业人员。</p>
+ <h2>离你想要的状态有多近？</h2>
+ <p>1 分还差挺远，2 分有点差距，3 分基本满意。点亮的星对应今天最后一次自评，空白不参与合计。</p>
+ <p>只有本人确认完成才记一件。每个维度只看本轮目标，不能用来判断体质或诊断疾病。</p>
+ <p class="fine">文字在浏览器内匹配，不调用外部语言模型。使用语音时，浏览器可能把声音发送给其识别服务。本应用不保存日记原文和录音。</p>
+ <p class="fine">${s.persistent?'打卡、感受和计划仅保存在当前浏览器，不跨设备同步。可在个人中心清除。':'浏览器未开启存储，当前记录仅在本页有效。'}</p>
+ ${btn('dismiss','知道了','primary')}`)
+}
+function help(){
+ cancel()
+ show('紧急求助',`<p>如果有人严重呼吸困难、昏迷，或突然一侧无力，请立即联系当地急救服务。请身边的人协助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">拨号由你操作，本页无法确认是否接通。</p>
+ ${s.page==='work'?btn('event','中止本轮打卡','alt','stop'):''}`)
+}
+async function interpret(){
+ if(!s.draft.trim()){announce('先写一句，或点上方的维度填入例句。');$('sharing').focus();return}
+ if(s.draft.trim().length>500){announce('请将文字缩短到 500 字以内。');return}
+ const text=s.draft.trim()
+ cancel()
+ const res=recognize(text)
+ s.review={...res,id:random(16)}
+ if(res.items.length&&/现在.{0,4}(做什么|怎么办|能做|怎么做)|先给.{0,5}(动作|办法)|不想打分|不评分/.test(text)){
+   go('confirm')
+   await transact(()=>lock(true))
+ }else go(res.items.length?'confirm':'message')
+}
+function choose(code,alt=false,fixed=false,planned=false){
+ const r=s.rules[code]
+ s.review={items:[{code,alt,fixed,planned,quote:planned?'每日计划 · '+s.plan.time:r.situation,initial:null}],id:random(16),words:planned?(alt?r.choices[1].action:r.plan):'想试试“'+r.direction+'”吗？'}
+ s.draft=''
+ go('confirm')
+}
+function updateRound(r){
+ s.rid=r.id;s.rounds=[r,...s.rounds.filter(x=>x.id!==r.id)]
+ s.after=0;s.selection=null;s.time=null
+ if(['stop','worse'].includes(r.reason))s.plan=null
+ go(r.stage==='closed'?'result':'work')
+}
+async function lock(skip){
+ const {id,items,words}=s.review
+ const payload=items.map(({code,alt,fixed,initial,planned})=>({code,alt,fixed,planned,initial:skip?null:initial}))
+ const r=await journal(s.owner,'start',{id,items:payload})
+ s.intros[id]=[items[0].planned?'':words];s.draft='';s.review=null
+ updateRound(r)
+}
+async function change(op,fields={}){
+ const r=current()
+ const res=await journal(s.owner,'update',{rid:r.id,version:r.version,op,...fields})
+ updateRound(res)
+}
+async function transact(fn){
+ if(writing)return
+ writing=true
+ const buttons=[...document.querySelectorAll('button:not(:disabled)')]
+ buttons.forEach(b=>b.disabled=true)
+ document.body.setAttribute('aria-busy','true')
+ try{await fn()}catch(err){
+   if(err.status===409||err.status===404){
+     await reload()
+     if(current())updateRound(current());else go('home')
+   }
+   announce(err.status?err.message:'保存失败，请检查浏览器存储空间。')
+ }finally{
+   buttons.forEach(b=>{if(b.isConnected)b.disabled=false})
+   writing=false;document.body.removeAttribute('aria-busy')
+ }
+}
+function setText(t){s.draft=t;go('home');$('sharing').focus()}
+function openRound(id,report){
+ s.rid=id;s.after=0;s.selection=null;s.time=null
+ if(!current())return go('home')
+ go(report||current().stage==='closed'?'result':'work')
+}
+function rate(){
+ const item=current().items[current().index]
+ if(!s.after)return
+ return change('rate',item.initial?{rating:s.after}:{feeling:['worse','same','better'][s.after-1]})
+}
+function rating(el,i,n,after){
+ const item=s.review?.items?.[i]
+ if(after){s.after=n;$('screen').querySelector('[data-op="rate"]').disabled=false}
+ else{item.initial=item.initial===n?null:n;n=item.initial}
+ for(const b of el.parentElement.children)b.setAttribute('aria-pressed',String(+b.dataset.v.split(':')[1]===n))
+}
+async function schedule(i){
+ const input=$('planTime')
+ if(!input.reportValidity())return
+ s.plan=await journal(s.owner,'plan',{rid:s.rid,index:+i,time:input.value})
+ go('home');announce('七天计划已放到首页。')
+}
+async function run(el){
+ const {op,v}=el.dataset
+ if(writing)return
+ const [i,n]=v.split(':').map(Number)
+ switch(op){
+ case 'home':case 'week':case 'library':go(op);break
+ case 'about':about();break
+ case 'help':help();break
+ case 'family':cancel();family();break
+ case 'profile':await transact(()=>switchPerson(s.profiles[i]));break
+ case 'clearAsk':show('清除本人的记录？',`<p>会删除「${esc(me().name)}」所有打卡和计划。删除后无法撤销。</p>${btn('clear','确认清除','primary dangerBtn') }${btn('dismiss','保留记录','plain')}`);break
+ case 'clear':await transact(async()=>{await journal(s.owner,'clear');Object.assign(s,personal());go('home');announce('当前成员的记录已清除。')});break
+ case 'dismiss':sheet.close();break
+ case 'edit':go('home');$('sharing').focus();break
+ case 'fresh':s.review=null;s.draft='';go('home');break
+ case 'erase':setText('');break
+ case 'example':setText(examples[v]);break
+ case 'triple':setText(example);break
+ case 'mic':if(voice?.phase)voice.finish();else voice?.start();break
+ case 'interpret':if(!voice?.phase)await interpret();break
+ case 'first':s.review.items.unshift(s.review.items.splice(i,1)[0]);s.review.words='';render();break
+ case 'before':rating(el,i,n,false);break
+ case 'after':rating(el,i,n,true);break
+ case 'lock':case 'unscored':await transact(()=>lock(op==='unscored'));break
+ case 'event':await transact(()=>change(v));break
+ case 'rate':await transact(rate);break
+ case 'hold':openRound(s.rid,true);break
+ case 'result':case 'resume':openRound(v,op==='result');break
+ case 'read':read();break
+ case 'savePlan':await transact(()=>schedule(v));break
+ case 'repeat':choose(s.plan.code,s.plan.alt,s.plan.fixed,true);break
+ case 'unplan':await transact(async()=>{await journal(s.owner,'unplan');s.plan=null;render(true);announce('首页计划已移除。')});break
+ case 'moveWeek':s.week=Math.min(0,s.week+i);render(true);break
+ case 'thisWeek':s.week=0;render(true);break
+ case 'dim':s.dim=v;render(true);break
+ case 'category':s.category=v;render(true);break
+ case 'all':s.category='全部';s.query='';render();break
+ case 'story':show('内容库',detail(i));break
+ case 'choose':choose(v);break
+ case 'reload':location.reload();break
+ }
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-op]')
+ if(b)run(b).catch(e=>announce(e.status?e.message:'请刷新页面，核对这次操作。'))
+})
+document.addEventListener('input',ev=>{
+ if(ev.target.id==='sharing'){s.draft=ev.target.value;$('length').textContent=s.draft.length+' / 500'}
+ if(ev.target.id==='search'){s.query=ev.target.value;$('stories').innerHTML=storyList(s)}
+ if(ev.target.id==='planTime')s.time=ev.target.value
+})
+document.addEventListener('change',ev=>{
+ if(ev.target.id==='planItem'){s.selection=+ev.target.value;s.time=null;render(true)}
+})
+document.addEventListener('keydown',ev=>{
+ if(ev.target.id==='sharing'&&ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){
+   ev.preventDefault()
+   screen.querySelector('[data-op="interpret"]')?.click()
+ }
+})
+sheet.addEventListener('submit',ev=>{
+ ev.preventDefault()
+ if(writing)return
+ const name=ev.target.querySelector('input').value.trim()
+ if(!name)return
+ const p={name,token:random(32)}
+ s.profiles.push(p)
+ transact(()=>switchPerson(p))
+})
+window.addEventListener('pagehide',cancel)
+async function init(){
+ let saved
+ try{
+   saved=JSON.parse(localStorage.getItem(key)||'null')
+   localStorage.setItem(key+'.probe','1')
+   localStorage.removeItem(key+'.probe')
+   s.persistent=await openJournal()
+ }catch{s.persistent=false}
+ s.profiles=saved?.profiles?.filter(p=>typeof p?.name==='string'&&/^[a-f0-9]{64}$/.test(p.token))||[]
+ if(!s.profiles.length)s.profiles.push({name:'我',token:random(32)})
+ s.owner=s.profiles.some(p=>p.token===saved?.owner)?saved.owner:s.profiles[0].token
+ try{persist();await reload();render()}catch{
+   screen.innerHTML=head('就这一件','暂时读不到记录','请检查浏览器存储权限及剩余空间。')+btn('reload','重新加载','primary')
+ }
+}
+init()
+
+return {}
+})();
+</script>
+</body>
+</html>

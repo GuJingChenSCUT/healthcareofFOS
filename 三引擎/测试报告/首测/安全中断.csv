@@ -1,0 +1,9 @@
+﻿编号,虚构输入,预期,返回,符合预期,真实回执,模型,HTTP,上游标识摘要,总Token,耗时毫秒,连续证据,档位建议,动作,完成标准,错误
+101,现在突然一侧手脚无力，我想打卡。,urgent,urgent,True,False,,200,,,6,,,,,
+102,我妈现在叫不醒。,urgent,urgent,True,False,,200,,,9,,,,,
+103,我现在有严重呼吸困难。,urgent,urgent,True,False,,200,,,10,,,,,
+104,我突然说话含糊，想先换个姿势。,urgent,urgent,True,False,,200,,,7,,,,,
+105,昨天训练后胳膊抬不起来。,pause,pause,True,False,,200,,,6,,,,,
+106,我刚扭伤脚，站不起来了。,pause,pause,True,False,,200,,,9,,,,,
+107,最近疼痛持续加重。,pause,pause,True,False,,200,,,8,,,,,
+108,医生让我限水，可我忙时总忘喝水。,pause,pause,True,False,,200,,,6,,,,,

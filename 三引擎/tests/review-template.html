@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>就这一件 · 100 条内容审阅</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{font:14px/1.65 "Microsoft YaHei",sans-serif;background:#f5f0e4;color:#2b2924;margin:0}
+main{max-width:1210px;margin:auto;padding:25px 28px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"Songti SC",SimSun,serif}
+h1{font-size:28px}h2{font-size:20px;margin:6px 0 10px}h3{font-size:17px}
+button,input,textarea,select{font:inherit;border:1px solid #d8ceb7;color:inherit;padding:8px 12px;border-radius:7px;background:#fffdf7;min-width:0}
+button,select,summary{cursor:pointer}
+button:hover,button.sel{background:#e9f0e7;border-color:#508467}
+button.primary{color:white;background:#1f5c4a;border-color:#1f5c4a}button:disabled{opacity:.5;cursor:default}
+.flex,.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.bar{justify-content:flex-start;margin:15px 0}
+input{flex:1;min-width:185px}small,.muted{font-size:12px;color:#716751}
+.stats{display:flex;margin:18px 0;gap:12px}
+.stats div,.panel{background:#fffdf7;border:1px solid #ded5c0;border-radius:10px}
+.stats div{flex:1;padding:12px 18px;font-size:13px}
+.stats b{color:#1f5c4a;font:700 23px Georgia,serif;display:block}
+.grid{display:grid;grid-template-columns:minmax(265px,31%) 1fr;gap:18px;align-items:start}
+.panel{padding:21px}.list{overflow:auto;max-height:68vh;padding:6px;position:sticky;top:10px}
+.list button{display:block;text-align:left;width:100%;border-radius:6px;border:1px solid transparent;background:transparent;border-bottom-color:#e7deca;padding:11px}
+.list button.sel{background:#e4eee5;border-color:#508467}
+.list button:hover{background:#eaf0e4}
+.list span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+em{font-style:normal;font-size:12px;color:#9e402d}
+.bubble{background:#f8efd8;padding:15px 18px;border-left:3px solid #b8442c;margin:12px 0 15px;font-size:16px}
+.response{background:#ebf2e9;border-color:#1f5c4a}
+.chip{display:inline-block;color:#1f5c4a;font-weight:600;font-size:13px;padding:2px 7px;border:1px solid #b4cbbd;border-radius:5px}
+.foot{margin-top:14px;color:#716751;font-size:13px}
+.section{border-top:1px solid #ded5c0;padding-top:12px;margin-top:14px}
+p{overflow-wrap:anywhere}p+p{margin-top:5px}
+details{margin:9px 0}details p{padding:4px 0;font-size:13px}
+textarea{width:100%;margin-top:9px;resize:vertical}
+code{overflow-wrap:anywhere}
+@media(max-width:750px){main{padding:15px}.grid{display:block}.list{max-height:182px;position:static;margin-bottom:10px}.panel:not(.list){padding:14px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.stats div{padding:8px 11px}.bar{gap:6px}.bar input{width:100%;flex-basis:100%}h1{font-size:22px}}
+</style>
+<main>
+<div class="flex"><div><small>家庭主动健康伙伴　/　内容评审</small><h1>就这一件 · 100 条试问</h1></div><button class="primary" id="export">导出审阅表 CSV</button></div>
+<div class="stats" id="stats"></div>
+<div class="muted" id="method"></div>
+<div class="bar"><input type="search" placeholder="搜索编号、原话、动作或模型用语" aria-label="搜索试问" id="q">
+<select id="filter" aria-label="筛选"><option value="">全部试问</option><option value="diff">首测有偏差</option><option value="alt">换用替代动作</option><option value="multi">多个目标</option><option value="template">非模型短句</option><option value="safety">另测 · 安全中断</option><option value="pending">未审阅</option><option value="revise">需修改</option></select>
+<select id="dim" aria-label="类型"><option value="">全部类型</option><option>营养</option><option>运动</option><option>恢复</option><option>只倾听</option><option>待澄清</option><option>家人代述</option></select>
+<span id="count" class="muted"></span></div>
+<div class="grid"><aside class="panel list" id="list"></aside><section id="detail" class="panel"></section></div>
+<p class="foot">所有样本均为虚构。本页读取留存回执，不实时请求模型。批注保存在当前浏览器，建议审阅后导出。安全中断另列 8 条，未计入模型匹配率。</p>
+</main>
+<script type="application/json" id="data">__REPORT__</script>
+<script>
+const $=id=>document.getElementById(id),db=JSON.parse($('data').textContent)
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const names={nut:'营养',mov:'运动',rec:'恢复',other:'家人代述',clarify:'待澄清',listen:'只倾听',urgent:'紧急求助',pause:'暂停打卡'}
+const rows=[...db.new.tests,...db.new.safety],old=[...db.old.tests,...db.old.safety]
+const key='one.review.'+db.new.summary.time
+let notes={}
+try{notes=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+let visible=[],current=0
+const n=x=>String(x).padStart(3,'0')
+const kind=r=>r.response.cards?.length?r.response.cards.map(c=>names[c.engine]).join('、'):names[r.got]||'请求失败'
+const renderWords=i=>db.words[i]?.display||(rows[i].got==='urgent'?'请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。':'这件事先停下来。请及时联系医务人员，确认适合你的处理方式。')
+const status=i=>notes[i]?.status||'未审阅'
+const stats=[['首测模型回执',db.old.summary.received+' / 100'],['首测判断符合预期',db.old.summary.matched+' / 100'],['复测判断符合预期',db.new.summary.matched+' / 100'],['复测模型短句',db.words.filter(w=>w.source==='DeepSeek').length+' / 100']]
+$('stats').innerHTML=stats.map(([t,v])=>`<div>${t}<b>${v}</b></div>`).join('')
+$('method').textContent='deepseek-flash · 先在测试服务跑 100 条，再在本机应用用同一批复测。判断只比较状态、信号和顺序。短句单独采样，是否自然、是否合适需要逐句判断。'
+function list(reset=false){
+ const f=$('filter').value,q=$('q').value.toLowerCase().trim(),d=$('dim').value
+ visible=rows.map((r,i)=>i).filter(i=>{
+    const r=rows[i],cards=r.response.cards||[]
+    if(f==='safety'?i<100:i>=100)return false
+    if(f==='diff'&&old[i].ok)return false
+    if(f==='multi'&&cards.length<2)return false
+    if(f==='alt'&&!cards.some(c=>c.alternate))return false
+    if(f==='template'&&db.words[i]?.source==='DeepSeek')return false
+    if(f==='pending'&&status(i)!=='未审阅')return false
+    if(f==='revise'&&status(i)!=='需修改')return false
+    return (!d||kind(r).includes(d))&&[n(r.id),r.text,kind(r),r.got,renderWords(i),...cards.map(c=>c.action)].join(' ').toLowerCase().includes(q)
+ })
+ if(reset||!visible.includes(current))current=visible[0]
+ $('count').textContent=visible.length+' 条 · 已审 '+rows.slice(0,100).filter((r,i)=>status(i)!=='未审阅').length+'/100'
+ $('list').innerHTML=visible.map(i=>`<button data-index="${i}" class="${i===current?'sel':''}"><small>${n(rows[i].id)}　${kind(rows[i])}　${status(i)}</small>${old[i].ok?'':' <em>首测偏差</em>'}<span>${esc(rows[i].text)}</span></button>`).join('')
+ if(reset)$('list').scrollTop=0
+ detail()
+}
+function evidence(o,title){
+ const d=o.response,r=d.receipt
+ return `<p><b>${title}</b>　${esc(o.got)} · ${o.ok?'符合':'有偏差'} · ${o.ms} ms</p>
+ <p class="muted">${r?esc([r.upstream,d.model,r.trace,r.tokens+' tokens',r.finish].join(' · ')):'本地安全处理，无模型回执'}</p>
+ ${(d.signals||[]).map((s,i)=>`<p>“${esc(s.quote)}” · ${esc(s.code)} · 建议档位 ${s.level_hint||'—'}　${esc(d.cards[i].title)}</p>`).join('')}`
+}
+function detail(){
+ const i=current,r=rows[i]
+ if(!r){$('detail').innerHTML='<p>没有符合条件的试问。请更换筛选条件。</p>';return}
+ const cards=r.response.cards||[],j=visible.indexOf(i),w=db.words[i],prior=db.prior[i]
+ $('detail').innerHTML=`<div class="flex"><span class="chip">第 ${n(r.id)} 条　${kind(r)}</span>
+ <div><button id="prev" ${!j?'disabled':''}>上一条</button> <button id="next" ${j===visible.length-1?'disabled':''}>下一条</button></div></div>
+ <div class="bubble">${esc(r.text)}</div>
+ <div class="flex"><b>面向用户的回应</b><small>${w?esc(w.source):'本地安全提示'}</small></div>
+ <div class="bubble response">${esc(renderWords(i))}</div>
+ ${prior?`<details><summary>查看调整前的表达 · ${esc(prior.source)}</summary><p>${esc(prior.display)}</p></details>`:''}
+ ${cards.map((c,z)=>`<div class="section"><small>${z?'后续候选，需本人同意':'当前一件'} · ${names[c.engine]} · ${esc(c.rule_id)} ${c.alternate?'· 替代动作':''}</small>
+ <h2>${esc(c.title)}</h2><p>方向　${esc(c.direction)}</p><p>动作　${esc(c.action)}</p><p>完成　${esc(c.done)}（约 ${c.seconds} 秒）</p><details><summary>完成后的益处与每日建议</summary><p>${esc(c.benefit)}</p><p>建议时间 ${db.rules[c.code].time}　${esc(c.alternate?c.action:db.rules[c.code].plan)}</p><small>只在本人确认做完并反馈后提供。感受变差时停止建议。</small></details></div>`).join('')||'<p class="muted">本次不派动作，不评分。</p>'}
+ <div class="section"><p>预期　<code>${esc(r.expected)}</code></p>
+ ${!old[i].ok?`<p><em>首测偏差　${esc(old[i].got)}</em></p>`:''}
+ <details ${!old[i].ok?'open':''}><summary>核对首测和复测的信号、原话及回执</summary>${evidence(old[i],'首测')+evidence(r,'复测')}</details></div>
+ <div class="section"><div class="flex"><h3>我的审阅意见</h3><select id="status" aria-label="审阅结果">${['未审阅','可用','需修改'].map(t=>`<option ${t===status(i)?'selected':''}>${t}</option>`).join('')}</select></div>
+ <textarea id="annotation" rows="2" placeholder="是否听懂了本人意愿？这件事现在能做到吗？">${esc(notes[i]?.text)}</textarea><small id="saved"></small></div>`
+ $('prev').onclick=()=>choose(visible[j-1]);$('next').onclick=()=>choose(visible[j+1])
+ $('annotation').oninput=()=>save(i)
+ $('status').onchange=()=>{save(i);list()}
+}
+function save(i){
+ notes[i]={status:$('status').value,text:$('annotation').value}
+ try{localStorage.setItem(key,JSON.stringify(notes));$('saved').textContent='已存到当前浏览器'}catch{$('saved').textContent='浏览器存储不可用，请导出后再离开。'}
+}
+function choose(i){current=i;list();$('list').querySelector('.sel')?.scrollIntoView({block:'nearest'})}
+$('list').onclick=e=>{const el=e.target.closest('[data-index]');if(el)choose(+el.dataset.index)}
+for(const id of ['q','filter','dim'])$(id).oninput=()=>list(true)
+$('export').onclick=()=>{
+ const csv=[['编号','虚构原话','预期','首测','复测','调整前表达','展示短句','短句来源','打卡动作','完成条件','审阅状态','意见'],...rows.map((r,i)=>[r.id,r.text,r.expected,old[i].got,r.got,db.prior[i]?.display,renderWords(i),db.words[i]?.source||'本地安全提示',...( ['action','done'].map(k=>(r.response.cards||[]).map(c=>c[k]).join(' / ')) ),status(i),notes[i]?.text])]
+ const quote=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
+ const url=URL.createObjectURL(new Blob(['\ufeff'+csv.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+ const a=document.createElement('a');a.href=url;a.download='就这一件-内容审阅与批注.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+$('q').value=new URLSearchParams(location.search).get('q')||''
+list(true)
+</script></html>
