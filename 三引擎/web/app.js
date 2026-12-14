@@ -125,7 +125,7 @@ async function switchPerson(profile){
  try{await reload();go('home')}catch(e){show('暂时打不开',btn('reload','重新连接','primary'));throw e}
 }
 function about(){
- show('模型与记录',`<p>家庭主动健康伙伴 · 就这一件</p><p>${s.configured?'已连接对话服务。':'模型未配置，可从内容库手动选择。'}</p>
+ show('模型与记录',`<p>家庭主动健康伙伴 · 就这一件</p><p>${s.configured?'已配置模型。':'模型未配置，可从内容库手动选择。'}</p>
  <p>${s.lastModel?'最近一次理解由 '+esc(s.lastModel)+' 完成。':''}有合适的做法就给你看一件。点“收下，去做”才建记录，点“做完了”才算完成。</p>
  <h2>离你想要的状态有多近？</h2>
  <p>1 分还差挺远，2 分有点差距，3 分基本满意。自评由你选择，未选不计分。</p>
@@ -140,13 +140,17 @@ function help(){
  ${s.page==='work'?btn('event','中止本轮打卡','alt','stop'):''}`)
 }
 function recent(){
- return s.chat.slice(-3).map(({user,reply,offer})=>({user,reply:[reply,offer].filter(Boolean).join(' ').slice(0,240)}))
+ return s.chat.slice(-3).map(turn=>{
+   const item=turn===s.chat.at(-1)&&s.review?.items[0]
+   const offer=item?'展示过的做法是「'+action(s.rules,item).title+'」。':turn.offer
+   return {user:turn.user,reply:[turn.reply,offer].filter(Boolean).join(' ').slice(0,240)}
+ })
 }
 function resetOffer(){
  s.review=null
 }
 function fallback(text,event,items){
- if(event==='present')return '这次先试着'+s.rules[items[0].code].direction+'。'
+ if(event==='present')return '咱们先从这里开始，'+s.rules[items[0].code].goal+'。'
  if(event==='listen')return /累|疲惫/.test(text)?'你说有点累了。嗯，我陪你待一会儿。':notices.listen
  if(event==='clarify'&&/累|疲惫/.test(text))return '今天挺累的。哪一段最费劲呀？'
  return notices[event]||notices.clarify
@@ -188,6 +192,7 @@ async function interpret(){
    s.sending=false
    pending=null
    go('home')
+   if(!$('micNote'))return
    $('micNote').textContent=err.status===503?err.message:'这次没收到回复。原话还在，可以直接重试。'
    $('sharing').focus({preventScroll:true})
  }finally{clearTimeout(limit)}
@@ -200,6 +205,12 @@ function choose(code,alt=false,fixed=false,planned=false){
 }
 function updateRound(r){
  s.rid=r.id;s.rounds=[r,...s.rounds.filter(x=>x.id!==r.id)]
+ const turn=s.chat.find(t=>t.round===r.id)
+ if(turn){
+    const done=r.items.filter(i=>i.doneAt).map(i=>action(s.rules,i).title)
+    if(done.length)turn.offer='已做完「'+done.join('」「')+'」'
+    else if(r.stage==='closed')turn.offer='这次先到这里。'
+ }
  s.selection=null;s.time=null
  if(['stop','worse'].includes(r.reason))s.plan=null
  go(r.stage==='closed'?'result':'work')
@@ -208,7 +219,10 @@ async function lock(){
  const {id,items}=s.review
  const payload=items.map(({code,alt,fixed,initial,planned})=>({code,alt,fixed,planned,initial}))
  const r=await api('/rounds','POST',{id,items:payload,accept:true})
- if(s.page==='home')s.chat.at(-1).offer='收下了「'+action(s.rules,r.items[0]).title+'」'
+ if(s.page==='home'){
+   s.chat.at(-1).round=r.id
+   s.chat.at(-1).offer='收下了「'+action(s.rules,r.items[0]).title+'」'
+ }
  resetOffer()
  updateRound(r)
 }
@@ -279,6 +293,7 @@ async function run(el){
  case 'interpret':if(!pending&&!voice?.phase)await interpret();break
  case 'first':{
    s.review.items.unshift(s.review.items.splice(i,1)[0])
+   if(s.page==='home')s.chat.at(-1).reply='好，先聊你说的“'+s.review.items[0].quote+'”。'
    render()
    break
  }

@@ -20,7 +20,9 @@ def test_gateway(temp):
     with patch.dict(os.environ, PARTNER_DB=str(db), PARTNER_ORIGIN=ORIGIN, PARTNER_CODE_SHA256=digest):
         app = create_app()
         from 三引擎 import records
-        from 三引擎.intelligence import model_router
+        from 三引擎.intelligence import model_router, safety
+        for question in ("不用叫救护车", "拨打120时要说什么？", "怎么拨打120？"):
+            assert safety(question) != "urgent", question
         assert records.DB == db
         with patch.object(model_router, "complete", side_effect=AssertionError("No paid requests")), \
                 TestClient(app, base_url=ORIGIN, headers={"Origin": ORIGIN}) as c:
