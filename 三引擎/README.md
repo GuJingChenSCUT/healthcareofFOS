@@ -85,7 +85,7 @@ flowchart TD
 - 前端采用原生 HTML、CSS、JavaScript ES 模块，不依赖打包服务。入口在 [index.html](web/index.html)，[交互控制](web/app.js)管理状态、网络、取消和成员切换。[首页与打卡](web/pages.js)、[周报与内容库](web/more.js)、[组件与评分表](web/ui.js) 和 [样式](web/paper.css) 分开。图表用 SVG，语音接入既有本机识别模块。
 - 后端使用 Python、FastAPI、Pydantic、httpx 和 Uvicorn。[应用入口](app.py)只公开指定静态目录。[模型与安全处理](intelligence.py)复用现有模型路由，服务端读取配置。信号与短句的提示词分别维护在 [extract](prompts/extract.txt) 与 [dialogue](prompts/dialogue.txt)。原独立演示与评审稿保留供对照。
 - [动作规则表](三引擎动作规则表.csv) 定义主动作和替代动作。[规则实现](rules.py)补充条件判断、反馈益处、每日建议与计划卡。改规则后需要重启服务并复测。
-- [记录模块](records.py) 使用 SQLite。默认路径为 `%LOCALAPPDATA%\HealthPartner\journal.sqlite3`。使用 WAL、参数化查询和写事务。rounds 以 owner、rid 为复合主键，存 version、updated 与 JSON 快照。plans 每位成员保留一条计划，记录开始、结束、时间和动作。数据库没有 API 密钥、日记原文和原始音频。应用仍会向模型提供当次文字。
+- [记录模块](records.py) 使用 SQLite。默认路径为 `%LOCALAPPDATA%\HealthPartner\journal.sqlite3`。使用 WAL、参数化查询和写事务。rounds 以 owner、rid 为复合主键，存 version、updated 与 JSON 快照。plans 每位成员保留一条计划，记录开始、结束、时间和动作。数据库没有 API 密钥、日记原文和原始音频。应用会向模型提供当次文字。信号与短句接口支持传入最多三轮上下文，只有用户说过的话可用于核对目标。
 - 页面只把成员昵称、随机凭据和当前成员放入浏览器本地存储。服务端用凭据的摘要隔离数据。同一浏览器能切换成员，尚无真实身份核验。清除浏览器数据会失去原档案入口。真实部署前需补账户授权、加密传输、数据保留与删除策略，并完成内容和安全审查。
 - 现阶段使用本机 SQLite，监听地址仅为 127.0.0.1。将来如需家人跨设备同步，可将记录模块迁移至带身份验证的 HTTPS 服务和 PostgreSQL。当前未外接数据库，未部署公网，也未启用后台提醒。主备模型若使用同一上游，不具备独立容灾能力。
 
