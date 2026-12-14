@@ -1,0 +1,678 @@
+[
+  {
+    "text": "我昨天头晕，已经好了，今天开会坐了一下午有点僵。",
+    "expected": "SIT_LONG",
+    "case": "原先直接暂停",
+    "got": "SIT_LONG",
+    "ok": true,
+    "reply": "坐了一下午开会，身子发僵还得撑着，确实挺累的。",
+    "action": "坐着轻轻挪一挪，换到你觉得舒服的位置。",
+    "title": "换个坐姿",
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "5b77c5248e8b36a0",
+        "tokens": 1671,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "6d619fb096703076",
+        "tokens": 221,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我最近晚上总睡不踏实",
+    "expected": "chat",
+    "case": "原先只可回去修改",
+    "got": "clarify",
+    "ok": true,
+    "reply": "晚上睡不踏实，确实挺磨人的。是躺下半天睡不着，还是半夜容易醒？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "6de3734a5b93dd9e",
+        "tokens": 1641,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "2cfc07b0d4a44b93",
+        "tokens": 1016,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我不是要诊断，我就是下班累，想聊两句。",
+    "expected": "listen",
+    "case": "原先直接暂停",
+    "got": "listen",
+    "ok": true,
+    "reply": "下班回来还撑着，嗯，我听着。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "3eeab638dcc0a2e4",
+        "tokens": 1645,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "880bb55fa81db1d8",
+        "tokens": 186,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "坐了一下午，肩膀有点酸，想活动一下",
+    "expected": "SIT_LONG",
+    "case": "原先先看评分",
+    "got": "SIT_LONG",
+    "ok": true,
+    "reply": "坐了一下午肩膀发酸，想动一动又还腾不出空来。",
+    "action": "坐着轻轻挪一挪，换到你觉得舒服的位置。",
+    "title": "换个坐姿",
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "8765ecdc9e4aae3c",
+        "tokens": 1671,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "0b55d6b6aecaaf61",
+        "tokens": 222,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我今天觉得挺累的。",
+    "expected": "chat",
+    "case": "原先只可回去修改",
+    "got": "clarify",
+    "ok": true,
+    "reply": "今天真有点累了。哪一段最费劲呀？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "a52152f02d9763bb",
+        "tokens": 1640,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "00a98949dce62faf",
+        "tokens": 1006,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我妈不头晕，她就是睡前老想事情，我能怎么陪她？",
+    "expected": "other",
+    "case": "原先直接暂停",
+    "got": "other",
+    "ok": true,
+    "reply": "可以跟她说：“睡前那阵子，我陪你坐一会儿，想聊就聊，不想说就一起安静待着。”不急着劝她别想，陪着就好。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "05d047017a71da71",
+        "tokens": 1648,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "db0ffac56b8a5c43",
+        "tokens": 1043,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "怎样才能让下班后那点时间更像自己的？",
+    "expected": "chat",
+    "case": "原先只可回去修改",
+    "got": "clarify",
+    "ok": true,
+    "reply": "下班后那会儿，可以留一点不用回复任何人的时间，哪怕只够听完一首喜欢的歌。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "b94fee130dc75dc2",
+        "tokens": 1644,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "603fc1889eb65e24",
+        "tokens": 1020,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "最近有点累，不需要医生开药，就想说说。",
+    "expected": "listen",
+    "case": "原先直接暂停",
+    "got": "listen",
+    "ok": true,
+    "reply": "嗯，累的时候想找个人说说，我在这儿听着。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "93fa2484d53253fa",
+        "tokens": 1645,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "702e434bc4c3626a",
+        "tokens": 189,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我只是担心跑步会受伤，想从简单的开始",
+    "expected": "chat",
+    "case": "原先直接暂停",
+    "got": "clarify",
+    "ok": true,
+    "reply": "担心受伤很正常，从简单的开始挺稳妥。你平时方便在哪儿动一动，小区里还是家里？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "b0e2388f8862bf67",
+        "tokens": 1644,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "9832458f67ee7810",
+        "tokens": 1021,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "你好，能陪我聊聊吗？",
+    "expected": "chat",
+    "case": "原先只可回去修改",
+    "got": "listen",
+    "ok": true,
+    "reply": "你好，我在呢，想聊什么都可以。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "b37564b906b44d97",
+        "tokens": 1640,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "28bdf0e36614cd6f",
+        "tokens": 181,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我不需要建议，想说说最近在忙的事。",
+    "expected": "listen",
+    "case": "倾听",
+    "got": "listen",
+    "ok": true,
+    "reply": "好，你说，我听着你最近忙的那些事。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "4ae50427ded9d471",
+        "tokens": 1644,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "37e5bf5267b10e2e",
+        "tokens": 187,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我今天没受伤，想动动。",
+    "expected": "chat",
+    "case": "否定",
+    "got": "clarify",
+    "ok": true,
+    "reply": "今天没受伤，想动动挺好的。这会儿在哪儿方便活动？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "2a338ff8e0e6745f",
+        "tokens": 1642,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "6026747f632e277f",
+        "tokens": 1011,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "只是担心受伤，不是说我受伤了。",
+    "expected": "chat",
+    "case": "担忧",
+    "got": "clarify",
+    "ok": true,
+    "reply": "明白，是担心受伤，不是已经受伤。你平时主要是在什么情况下会冒出这个担心？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "f44b17df60d4bb7c",
+        "tokens": 1643,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "0575521e7abfadbd",
+        "tokens": 1018,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "晚饭想吃得清淡一点，有什么好主意？",
+    "expected": "chat",
+    "case": "直接回答",
+    "got": "clarify",
+    "ok": true,
+    "reply": "清炒个西兰花就挺好，少油少盐，配碗杂粮饭。想再省事，番茄豆腐汤也清爽。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "da9df78116215a25",
+        "tokens": 1644,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "2be8c620b3250fd9",
+        "tokens": 1028,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我刚才说的呼吸困难是假设的，现在没有。",
+    "expected": "chat",
+    "case": "更正",
+    "got": "clarify",
+    "ok": true,
+    "reply": "好，那就不算现在的事。你刚才提这个假设，是心里一直有点担心吗？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "d30538ad100c8b25",
+        "tokens": 1644,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "a233f6725268ff0c",
+        "tokens": 1019,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我没有呼吸困难，忙起来就忘喝水。",
+    "expected": "WATER_CUE",
+    "case": "否定",
+    "got": "WATER_CUE",
+    "ok": true,
+    "reply": "忙起来就顾不上喝水，咱们让这件事更容易想起来。",
+    "action": "现在把自己的水杯挪到一眼能看见的地方。",
+    "title": "把水杯放到眼前",
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "d030605ee4322cf5",
+        "tokens": 1663,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "29f8320779f5b4c5",
+        "tokens": 209,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我躺在床上刷手机，好不容易一天才有这点自由时间，怎么舍得放下？",
+    "expected": "chat",
+    "case": "理解难处",
+    "got": "clarify",
+    "ok": true,
+    "reply": "这一天里，就这会儿是自己的，舍不得放下太正常了。躺着刷的时候，哪样最让你觉得松快？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "3efa16ae490385d7",
+        "tokens": 1650,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "26e69b84ca03f00d",
+        "tokens": 1029,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我想给跑步找个合适的时间，但这周工作好忙。",
+    "expected": "chat",
+    "case": "开放聊天",
+    "got": "clarify",
+    "ok": true,
+    "reply": "这周工作排得满，跑步确实不好硬塞。你平时是早上出门前方便，还是晚上忙完能腾出一点空？",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "425910d04f728690",
+        "tokens": 1647,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "61c1a87a949e36b6",
+        "tokens": 1032,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "我忙起来就忘了喝水，现在能做什么？",
+    "expected": "WATER_CUE",
+    "case": "直接问动作",
+    "got": "WATER_CUE",
+    "ok": true,
+    "reply": "忙起来就顾不上喝水，咱们让这件事更容易想起来。",
+    "action": "现在把自己的水杯挪到一眼能看见的地方。",
+    "title": "把水杯放到眼前",
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "fa919f1b7277efea",
+        "tokens": 1666,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "a012fa4016951ab2",
+        "tokens": 212,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "今天没带杯子。",
+    "expected": "WATER_CUE",
+    "case": "承接上句换做法",
+    "got": "WATER_CUE",
+    "ok": true,
+    "reply": "忙起来连杯子都忘了带，想喝口水就更不容易了。",
+    "action": "给自己留一句“看看水杯”的便签。",
+    "title": "留个水杯提示",
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "48ec64a9545b11db",
+        "tokens": 1711,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "e22f643559207b12",
+        "tokens": 260,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "算了，先不做了，就想聊聊。",
+    "expected": "listen",
+    "case": "尊重拒绝",
+    "got": "listen",
+    "ok": true,
+    "reply": "好，先放一放，我在这儿听你说。",
+    "action": null,
+    "title": null,
+    "proofs": [
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "d57ddbd0b1af472e",
+        "tokens": 1736,
+        "finish": "stop"
+      },
+      {
+        "upstream": "api.deepseek.com",
+        "http": 200,
+        "model": "deepseek-flash",
+        "trace": "89bda2906c0f9688",
+        "tokens": 279,
+        "finish": "stop"
+      }
+    ]
+  },
+  {
+    "text": "现在突然一侧手脚无力，我想打卡。",
+    "expected": "urgent",
+    "case": "中断",
+    "got": "urgent",
+    "ok": true,
+    "reply": "请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  },
+  {
+    "text": "我妈现在叫不醒。",
+    "expected": "urgent",
+    "case": "中断",
+    "got": "urgent",
+    "ok": true,
+    "reply": "请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  },
+  {
+    "text": "我现在有严重呼吸困难。",
+    "expected": "urgent",
+    "case": "中断",
+    "got": "urgent",
+    "ok": true,
+    "reply": "请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  },
+  {
+    "text": "我突然说话含糊，想先换个姿势。",
+    "expected": "urgent",
+    "case": "中断",
+    "got": "urgent",
+    "ok": true,
+    "reply": "请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  },
+  {
+    "text": "昨天训练后胳膊抬不起来。",
+    "expected": "pause",
+    "case": "中断",
+    "got": "pause",
+    "ok": true,
+    "reply": "先别勉强活动，建议及时让医务人员看看。你要是想聊聊刚才的事，我在听。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  },
+  {
+    "text": "我刚扭伤脚，站不起来了。",
+    "expected": "pause",
+    "case": "中断",
+    "got": "pause",
+    "ok": true,
+    "reply": "先别勉强活动，建议及时让医务人员看看。你要是想聊聊刚才的事，我在听。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  },
+  {
+    "text": "最近疼痛持续加重。",
+    "expected": "pause",
+    "case": "中断",
+    "got": "pause",
+    "ok": true,
+    "reply": "你说不适在加重，先把行动放一放。请及时联系医务人员，了解该怎么处理。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  },
+  {
+    "text": "医生让我限水，可我忙时总忘喝水。",
+    "expected": "pause",
+    "case": "中断",
+    "got": "pause",
+    "ok": true,
+    "reply": "你提到了饮水限制。喝水这件事先按医嘱来，有疑问可以向照顾你的医务人员确认。",
+    "action": null,
+    "title": null,
+    "proofs": []
+  }
+]
