@@ -62,6 +62,7 @@ class Item(Strict):
     planned: bool=False
 
 class Start(Strict):
+    accept: bool = False
     id: str=Field(pattern=r"^[a-f0-9]{32}$")
     items: list[Item]=Field(min_length=1,max_length=3)
 
@@ -134,7 +135,7 @@ def start(body:Start,profile:Owner):
             require(plan["start"]<=now()[:10]<=plan["end"] and
                     all(items[0][k]==plan[k] for k in ("code","alt","fixed")))
         return save(db,owner,dict(id=body.id,items=items,created=now(),version=1,index=0,
-                                  initial=initial,scores=initial.copy(),stage="card",reason=None))
+                                  initial=initial,scores=initial.copy(),stage="doing" if body.accept else "card",reason=None))
 
 @router.post("/rounds/{rid}/events")
 def change(rid:str,body:Change,profile:Owner):

@@ -6,3 +6,5 @@
 *.docx binary
 *.png binary
 *.pdf binary
+docs/one-thing/index.html text eol=lf
+**/static/web/catalog.js text eol=lf

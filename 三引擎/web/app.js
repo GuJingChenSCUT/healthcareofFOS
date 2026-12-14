@@ -1,11 +1,11 @@
 import {$,esc,logo,icon,btn,head,art,tag,formatDay,weekday,offset,action} from './ui.js'
-import {example,examples,home,message,confirmView,work,results,notices} from './pages.js'
+import {example,examples,home,confirmView,work,results,notices} from './pages.js'
 import {week,library,storyList,detail} from './more.js'
 
 const screen=$('screen'),sheet=$('sheet')
 const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('')
 const key='one.family.v1'
-function personal(){return {rounds:[],plan:null,draft:'',page:'home',review:null,after:0,rid:null,week:0,dim:'all',intros:{},query:'',category:'全部',selection:null,time:null}}
+function personal(){return {rounds:[],plan:null,draft:'',page:'home',review:null,chat:[],sending:false,lastModel:null,rid:null,week:0,dim:'all',query:'',category:'全部',selection:null,time:null}}
 const s={...personal(),today:'',profiles:[],owner:'',rules:{}}
 let voice, pending, timer, writing=false, lastSpeech, speechText
 const me=()=>s.profiles.find(p=>p.token===s.owner)
@@ -36,7 +36,7 @@ async function reload(){
  if(s.owner===owner)Object.assign(s,data)
 }
 function cancel(){
- pending?.abort();pending=null
+ if(pending){pending.abort();pending=null;s.sending=false}
  voice?.cancel('已停止收音。')
  window.speechSynthesis?.cancel()
  lastSpeech=null
@@ -46,6 +46,11 @@ function show(title,html){
  sheet.innerHTML=`<div class="line sheetHead"><h2 id="sheetTitle">${title}</h2>${btn('dismiss',icon('close'),'square','','aria-label="关闭"')}</div>${html}`
  if(!sheet.open)sheet.showModal()
  sheet.scrollTop=0
+}
+function sizeDraft(field){
+ $('length').textContent=field.value.length+' / 500'
+ $('length').hidden=field.value.length<400
+ if($('thread')){field.style.height='auto';field.style.height=Math.min(field.scrollHeight,105)+'px'}
 }
 function mountVoice(){
  if(!window.createBedsideVoice)return
@@ -60,7 +65,7 @@ function mountVoice(){
  voice=window.createBedsideVoice({level:$('level'),changed,hint:t=>note.textContent=t,submit:t=>{
     if(!field.isConnected)return
     field.value=s.draft=t
-    $('length').textContent=t.length+' / 500'
+    sizeDraft(field)
     note.textContent='已转写，请核对后再提交。'
  }})
  changed()
@@ -82,17 +87,21 @@ function render(keep=false){
  const y=screen.scrollTop
  cancel()
  const date=s.today
- $('header').innerHTML=`<div class="brand">${logo}<span>三引擎 <em>·</em> 就这一件</span></div>
+ $('header').innerHTML=`<div class="brand">${logo}<span>就这一件</span></div>
  <div class="profile"><span>${formatDay(date)} 周${'一二三四五六日'[weekday(date)]}</span>${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
  const active=['week','library'].includes(s.page)?s.page:'home'
  $('nav').innerHTML=[['home','首页','home'],['week','周报','week'],['library','内容库','book']].map(([id,n,k])=>btn(id,icon(k,21)+n,'navitem','',active===id?'aria-current="page"':'')).join('')
- const views={home,confirm:confirmView,week,library,message,work:t=>work(t,current()),result:t=>results(t,current())}
+ const views={home,confirm:confirmView,week,library,work:t=>work(t,current()),result:t=>results(t,current())}
+ screen.classList.toggle('chatting',s.page==='home'&&(s.chat.length>0||s.sending))
  screen.innerHTML=views[s.page](s)
- if(s.page==='home')mountVoice()
+ if($('sharing')){mountVoice();sizeDraft($('sharing'))}
+ const thread=$('thread')
+ if(thread)thread.scrollTop=thread.scrollHeight
  if(!keep)screen.focus({preventScroll:true})
  screen.scrollTop=keep?y:0
 }
 function go(page,keep=false){
+ if(s.page==='confirm'&&page!=='confirm')resetOffer()
  s.page=page
  if(sheet.open)sheet.close()
  render(keep)
@@ -116,55 +125,71 @@ async function switchPerson(profile){
  try{await reload();go('home')}catch(e){show('暂时打不开',btn('reload','重新连接','primary'));throw e}
 }
 function about(){
- show('模型与记录',`<p>家庭主动健康伙伴 · 就这一件</p><p>${s.configured?'已配置模型。提交后以本轮回执为准。':'模型未配置，可从内容库手动选择。'}</p>
- <p>模型从你的话中找出当前目标，动作从规则库选取。每次只展开一张卡，换一个做法也可以。</p>
+ show('模型与记录',`<p>家庭主动健康伙伴 · 就这一件</p><p>${s.configured?'已连接对话服务。':'模型未配置，可从内容库手动选择。'}</p>
+ <p>${s.lastModel?'最近一次理解由 '+esc(s.lastModel)+' 完成。':''}有合适的做法就给你看一件。点“收下，去做”才建记录，点“做完了”才算完成。</p>
  <h2>离你想要的状态有多近？</h2>
- <p>1 分还差挺远，2 分有点差距，3 分基本满意。点亮的星对应今天最后一次自评，空白不参与合计。</p>
+ <p>1 分还差挺远，2 分有点差距，3 分基本满意。自评由你选择，未选不计分。</p>
  <p>只有本人确认完成才记一件。每个维度只看本轮目标，不能用来判断体质或诊断疾病。</p>
- <p class="fine">${s.hosted?'服务器':'本机'}保存动作、感受、时间与计划，可在个人中心清除。应用不保存日记原文与录音。${window.BedsideVoiceApi?(s.hosted?'录音会上传到服务器转写。':'语音由本机转写。'):'语音可能使用浏览器厂商服务。'}提交的文字会发给外部模型，请只用虚构内容。</p>
+ <p class="fine">${s.hosted?'服务器':'本机'}保存动作、感受、时间与计划，可在个人中心清除。对话只在当前页面内存中。点“新话题”、切换成员或刷新会清空对话。应用不保存原文和录音。${window.BedsideVoiceApi?(s.hosted?'录音会上传到服务器转写。':'语音由本机转写。'):'语音可能使用浏览器厂商服务。'}发送时会把这句话和最近三轮对话发给外部模型，请只用虚构内容。</p>
  ${btn('dismiss','知道了','primary')}`)
 }
 function help(){
+ if(pending){cancel();go('home')}
  cancel()
  show('紧急求助',`<p>如果有人严重呼吸困难、昏迷，或突然一侧无力，请立即联系当地急救服务。请身边的人协助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">拨号由你操作，本页无法确认是否接通。</p>
  ${s.page==='work'?btn('event','中止本轮打卡','alt','stop'):''}`)
 }
+function recent(){
+ return s.chat.slice(-3).map(({user,reply,offer})=>({user,reply:[reply,offer].filter(Boolean).join(' ').slice(0,240)}))
+}
+function resetOffer(){
+ s.review=null
+}
+function fallback(text,event,items){
+ if(event==='present')return '这次先试着'+s.rules[items[0].code].direction+'。'
+ if(event==='listen')return /累|疲惫/.test(text)?'你说有点累了。嗯，我陪你待一会儿。':notices.listen
+ if(event==='clarify'&&/累|疲惫/.test(text))return '今天挺累的。哪一段最费劲呀？'
+ return notices[event]||notices.clarify
+}
 async function interpret(){
- if(!s.draft.trim()){announce('先写一句，或点上方的维度填入例句。');$('sharing').focus();return}
- if(s.draft.trim().length>500){announce('请将文字缩短到 500 字以内。');return}
- const text=s.draft.trim()
- cancel()
+ if(!s.draft.trim()){ $('sharing').focus();return }
+ if(s.draft.trim().length>500){announce('一次可以发 500 字。');return}
+ const text=s.draft.trim(),history=recent()
+ s.sending=true
+ go('home')
  const job=pending=new AbortController()
- screen.innerHTML=`<div class="loading">${logo}<h2>正在听你说…</h2><p class="sub">先分清此刻想做的事</p>${btn('edit','取消，回去修改','alt')}</div>`
- const limit=setTimeout(()=>{if(pending===job){go('home');announce('模型响应较慢，保留了原话，请重试。')}},45000)
+ const limit=setTimeout(()=>job.abort(),45000)
  try{
-   const res=await api('/signals','POST',{text},job.signal)
+   const res=await api('/signals','POST',{text,history},job.signal)
    if(pending!==job)return
-   const items=res.signals.map((a,i)=>({code:a.code,quote:a.quote,initial:a.level_hint,alt:res.cards[i].alternate,fixed:res.cards[i].alternate}))
+   const items=res.signals.map((a,i)=>({code:a.code,quote:a.quote,hint:a.level_hint,initial:null,alt:res.cards[i].alternate,fixed:res.cards[i].alternate}))
    const event=items.length?'present':res.status
-   s.review={...res,items,words:'',id:random(16)}
+   let words=res.words
    if(!['urgent','pause'].includes(event)){
-     const words=new AbortController()
-     const stop=setTimeout(()=>words.abort(),5000)
-     job.signal.addEventListener('abort',()=>words.abort(),{once:true})
+     const first=items[0]
      try{
-       const first=items[0]
-       const r=await api('/words','POST',{event,text:items.length>1?first.quote:text,code:first?.code,focus:first?.quote},words.signal)
-       if(pending===job)s.review.words=r.text
-     }catch{/* The approved direction and local notices remain available. */}
-     finally{clearTimeout(stop)}
+       const w=await api('/words','POST',{event,text,history,code:first?.code,focus:first?.quote},job.signal)
+       words=w.text
+     }catch(err){
+       if(!items.length||job.signal.aborted)throw err
+     }
    }
    if(pending!==job)return
+   const reply=words||fallback(text,event,items)
+   s.chat.push({user:text,reply,status:res.status})
+   s.review=items.length?{items,words:reply,id:random(16)}:null
+   s.lastModel=res.model||null
+   s.draft=''
+   s.sending=false
    pending=null
-   if(items.length&&/现在.{0,4}(做什么|怎么办|能做|怎么做)|先给.{0,5}(动作|办法)|不想打分|不评分/.test(text)){
-     go('confirm')
-     await transact(()=>lock(true))
-   }else go(items.length?'confirm':'message')
+   go('home')
  }catch(err){
-   if(pending===job){
-     go('home')
-     show('这次没能听清',`<p>${esc(err.status?err.message:'无法连接服务，请检查网络。')}原话还在，未创建动作。</p>${btn('dismiss','返回日记','primary')}${btn('library','先看内容库','plain')}`)
-   }
+   if(pending!==job)return
+   s.sending=false
+   pending=null
+   go('home')
+   $('micNote').textContent=err.status===503?err.message:'这次没收到回复。原话还在，可以直接重试。'
+   $('sharing').focus({preventScroll:true})
  }finally{clearTimeout(limit)}
 }
 function choose(code,alt=false,fixed=false,planned=false){
@@ -175,15 +200,16 @@ function choose(code,alt=false,fixed=false,planned=false){
 }
 function updateRound(r){
  s.rid=r.id;s.rounds=[r,...s.rounds.filter(x=>x.id!==r.id)]
- s.after=0;s.selection=null;s.time=null
+ s.selection=null;s.time=null
  if(['stop','worse'].includes(r.reason))s.plan=null
  go(r.stage==='closed'?'result':'work')
 }
-async function lock(skip){
- const {id,items,words}=s.review
- const payload=items.map(({code,alt,fixed,initial,planned})=>({code,alt,fixed,planned,initial:skip?null:initial}))
- const r=await api('/rounds','POST',{id,items:payload})
- s.intros[id]=[items[0].planned?'':words];s.draft='';s.review=null
+async function lock(){
+ const {id,items}=s.review
+ const payload=items.map(({code,alt,fixed,initial,planned})=>({code,alt,fixed,planned,initial}))
+ const r=await api('/rounds','POST',{id,items:payload,accept:true})
+ if(s.page==='home')s.chat.at(-1).offer='收下了「'+action(s.rules,r.items[0]).title+'」'
+ resetOffer()
  updateRound(r)
 }
 async function change(op,fields={}){
@@ -210,26 +236,24 @@ async function transact(fn){
 }
 function setText(t){s.draft=t;go('home');$('sharing').focus()}
 function openRound(id,report){
- s.rid=id;s.after=0;s.selection=null;s.time=null
+ s.rid=id;s.selection=null;s.time=null
  if(!current())return go('home')
  go(report||current().stage==='closed'?'result':'work')
 }
-function rate(){
+function rate(value){
  const item=current().items[current().index]
- if(!s.after)return
- return change('rate',item.initial?{rating:s.after}:{feeling:['worse','same','better'][s.after-1]})
+ return change('rate',item.initial?{rating:value}:{feeling:['worse','same','better'][value-1]})
 }
-function rating(el,i,n,after){
- const item=s.review?.items?.[i]
- if(after){s.after=n;$('screen').querySelector('[data-op="rate"]').disabled=false}
- else{item.initial=item.initial===n?null:n;n=item.initial}
- for(const b of el.parentElement.children)b.setAttribute('aria-pressed',String(+b.dataset.v.split(':')[1]===n))
+function rating(el,i,n){
+ const item=s.review.items[i]
+ item.initial=item.initial===n?null:n
+ for(const b of el.parentElement.children)b.setAttribute('aria-pressed',String(+b.dataset.v.split(':')[1]===item.initial))
 }
 async function schedule(i){
  const input=$('planTime')
  if(!input.reportValidity())return
  s.plan=await api('/plan','PUT',{rid:s.rid,index:+i,time:input.value})
- go('home');announce('七天计划已放到首页。')
+ go('home');announce(s.chat.length?'计划已保存。点“新话题”可以在首页查看。':'七天计划已放到首页。')
 }
 async function run(el){
  const {op,v}=el.dataset
@@ -239,26 +263,43 @@ async function run(el){
  case 'home':case 'week':case 'library':go(op);break
  case 'about':about();break
  case 'help':help();break
- case 'family':if(pending)go('home');cancel();family();break
+ case 'family':if(pending){cancel();go('home')}cancel();family();break
  case 'logout':cancel();await api('/logout','POST');location.replace('/');break
  case 'profile':await transact(()=>switchPerson(s.profiles[i]));break
  case 'clearAsk':show('清除本人的记录？',`<p>会删除「${esc(me().name)}」所有打卡和计划。删除后无法撤销。</p>${btn('clear','确认清除','primary dangerBtn') }${btn('dismiss','保留记录','plain')}`);break
  case 'clear':await transact(async()=>{await api('/state','DELETE');Object.assign(s,personal());go('home');announce('当前成员的记录已清除。')});break
  case 'dismiss':sheet.close();break
- case 'edit':go('home');$('sharing').focus();break
- case 'fresh':s.review=null;s.draft='';go('home');break
+ case 'edit':cancel();go('home');$('sharing')?.focus();break
+ case 'fresh':s.chat=[];s.lastModel=null;resetOffer();s.draft='';cancel();go('home');break
  case 'erase':setText('');break
  case 'example':setText(examples[v]);break
  case 'triple':setText(example);break
  case 'mic':if(voice?.phase)voice.finish();else voice?.start();break
  case 'file':voice?.start('file');break
  case 'interpret':if(!pending&&!voice?.phase)await interpret();break
- case 'first':s.review.items.unshift(s.review.items.splice(i,1)[0]);s.review.words='';render();break
- case 'before':rating(el,i,n,false);break
- case 'after':rating(el,i,n,true);break
- case 'lock':case 'unscored':await transact(()=>lock(op==='unscored'));break
+ case 'first':{
+   s.review.items.unshift(s.review.items.splice(i,1)[0])
+   render()
+   break
+ }
+ case 'swap':{
+   const item=s.review.items[0]
+   if(!item.fixed){item.alt=!item.alt;render()}
+   break
+ }
+ case 'decline':
+   if(s.page==='home'){
+     s.chat.at(-1).offer='先不做这件事。'
+     resetOffer()
+     go('home')
+     $('sharing').focus({preventScroll:true})
+   }else{resetOffer();go('home')}
+   break
+ case 'correct':s.chat.at(-1).status='correcting';go('home');$('sharing').focus();break
+ case 'before':rating(el,i,n);break
+ case 'after':await transact(()=>rate(n));break
+ case 'lock':await transact(lock);break
  case 'event':await transact(()=>change(v));break
- case 'rate':await transact(rate);break
  case 'hold':openRound(s.rid,true);break
  case 'result':case 'resume':openRound(v,op==='result');break
  case 'read':read();break
@@ -280,12 +321,12 @@ document.addEventListener('click',ev=>{
  if(b)run(b).catch(e=>announce(e.status?e.message:'请刷新页面，核对这次操作。'))
 })
 document.addEventListener('input',ev=>{
- if(ev.target.id==='sharing'){s.draft=ev.target.value;$('length').textContent=s.draft.length+' / 500'}
+ if(ev.target.id==='sharing'){s.draft=ev.target.value;sizeDraft(ev.target)}
  if(ev.target.id==='search'){s.query=ev.target.value;$('stories').innerHTML=storyList(s)}
  if(ev.target.id==='planTime')s.time=ev.target.value
 })
 document.addEventListener('change',ev=>{
- if(ev.target.id==='planItem'){s.selection=+ev.target.value;s.time=null;render(true)}
+ if(ev.target.id==='planItem'){s.selection=+ev.target.value;s.time=null;render(true);const fold=$('planTime')?.closest('details');if(fold)fold.open=true}
 })
 document.addEventListener('keydown',ev=>{
  if(ev.target.id==='sharing'&&ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){

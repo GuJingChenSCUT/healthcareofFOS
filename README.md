@@ -25,7 +25,7 @@ python -m venv .venv
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 ~~~
 
-按需在本机 `.env` 填写[模型配置](backend/README.md#本机启动)。启用模型后，咨询或日记文本可能发送给配置的服务商并产生用量。密钥只放在服务端。两项服务可独立启动，同时运行时分开使用两个终端。
+按需在本机 `.env` 填写[模型配置](backend/README.md#本机启动)。启用模型后，本次文字和最近的对话可能发送给配置的服务商并产生用量。床边顾问最多附带六轮，「就这一件」最多三轮。密钥只放在服务端。两项服务可独立启动，同时运行时分开使用两个终端。
 
 | 应用 | 在仓库根目录运行 | 未配置模型时 |
 | --- | --- | --- |

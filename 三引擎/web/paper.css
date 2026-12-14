@@ -152,4 +152,79 @@ dialog p{margin:10px 0 16px}
  #sharing{min-height:60px;height:63px}.try{margin:4px 0}
  .sub{margin-bottom:9px}.field{padding-top:8px;padding-bottom:8px}
 }
+
+/* The first page is an invitation. The conversation stays on the same sheet. */
+.brand{font-size:19px;letter-spacing:.08em}
+.welcome{text-align:center;margin:clamp(6px,4.6vh,58px) 0 25px}
+.morning{display:block;width:166px;margin:0 auto 18px}
+.welcome h1{font-size:clamp(24px,6.8vw,29px);color:var(--dark);letter-spacing:.06em;margin-bottom:9px}
+.welcome .sub{font-size:14px}
+.composer .field{padding:16px 16px 11px;border:1px solid #d5c8ae;background:#fffdf8;border-radius:15px;box-shadow:0 4px 13px #62482609}
+.composer .field:focus-within{border-color:#69907b;box-shadow:0 0 0 3px #77a2831f}
+.composer .field textarea{min-height:74px;resize:none;font-size:16px;line-height:1.6}
+.send.primary,.start.primary{width:auto;min-height:39px;padding:7px 18px;font-size:14px;border-radius:23px;box-shadow:none}
+#privacy{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;margin:4px 0 0;color:#716855}
+#privacy button{font-size:11px;white-space:nowrap}
+.examples{display:flex;justify-content:space-between;align-items:stretch;gap:6px;margin:19px 0 8px}
+.example{color:var(--tone);border:1px solid var(--edge);background:var(--tint);border-radius:25px;font-size:13px;gap:5px;padding:8px 9px;line-height:1.45;flex:1 0 auto}
+.example .ill{width:21px;height:21px;flex:none}
+.foot{margin:22px 0 0;padding-top:6px;border-top:1px dashed var(--rule)}
+.foot .link{font-size:12px;color:var(--muted)}
+#screen.chatting{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding-top:7px;padding-bottom:6px}
+.threadTop{flex:none;font-size:13px;letter-spacing:.04em;color:var(--soft);padding-bottom:6px;border-bottom:1px dashed var(--rule)}
+.threadTop button{font-size:13px;min-height:36px}
+#thread{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 4px 12px;margin:0 -4px}
+.turn{margin:12px 0 21px}
+.bubble{display:flex;justify-content:end;margin:9px 0 19px}
+.bubble p{max-width:89%;padding:9px 15px;background:#e3eee3;border-radius:15px 15px 3px 15px;color:#1b493c;white-space:pre-wrap}
+.answer{font-size:16px;padding-left:14px;border-left:3px solid #7aa590;overflow-wrap:anywhere}
+.answer small{display:block;font-size:13px;margin-top:7px}
+.answer.danger{padding:12px;border-color:var(--red)}
+.waiting{font-size:14px;color:var(--jade);padding-left:8px}
+.chatting .composer{flex:none;padding-top:6px;border-top:1px solid #e4ddcd}
+.chatting .composer .field{padding:10px 13px}
+.chatting .composer textarea{min-height:32px;height:32px;margin-bottom:2px}
+.chatting .composer #privacy{height:22px;text-align:center}
+.offer{padding:16px 16px 8px;border:1px solid var(--edge);background:#fffef9;border-radius:13px;margin-bottom:7px}
+.offer .ill{height:34px;width:34px;vertical-align:middle;margin-right:8px}
+.offer h2{color:var(--tone);font-size:20px}
+.offer>p{font-size:16px;margin:11px 0 5px}
+.offer p.criterion{color:var(--tone);font-size:13px;margin-top:5px}
+.offer p.criterion svg{margin:0 5px 1px 0}
+.choices{margin:16px 0 13px;gap:4px;justify-content:start}
+.choices .minor,.choices .link{font-size:13px;white-space:nowrap;padding:6px 8px}
+.choices .minor{margin-left:auto}
+details summary{cursor:pointer;color:var(--soft);font-size:14px;padding:10px 0}
+.preferences summary{color:var(--muted);font-size:12px;border-top:1px dashed var(--rule);padding-bottom:5px}
+.preferences h3{font:600 16px/1.6 var(--serif);margin:12px 0}
+.option{margin-bottom:15px}
+.option p{margin-top:4px;font-size:14px}
+.fold{border-bottom:1px solid var(--rule)}
+.fold summary{color:var(--jade);padding:16px 0}
+@media(max-width:390px){
+ .example{font-size:12px;padding:7px 5px;gap:3px}
+ .example .ill{width:18px;height:18px}
+ .offer{padding:13px 11px 6px}
+ .choices .link,.choices .minor{padding:6px 4px;font-size:12px;gap:3px}
+ .start.primary{padding:7px 12px}
+}
+@media(max-width:339px){
+ .example .ill{display:none}
+ .start.primary{font-size:13px;padding:7px 9px}
+ .offer h2{font-size:17px}
+ .offer .ill{width:27px}
+ .composer .field{padding:12px 10px}
+}
+@media(max-height:760px){
+ .welcome{margin:5px 0 18px}.morning{width:123px;margin-bottom:10px}
+ .examples,.foot{margin-top:12px}
+}
+@media(max-height:545px){
+ .morning,.threadTop>span{display:none}
+ .welcome{margin:0}.welcome h1{font-size:22px}
+ .welcome .sub,.chatting #privacy{display:none}
+ .threadTop{justify-content:flex-end}
+ .chatting .composer .field{padding:5px 10px}
+ .chatting .composer .voice button{min-height:32px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
