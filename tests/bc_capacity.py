@@ -23,10 +23,11 @@ def main(out):
         with serve(build(store,examples=True)) as url:
             for n in threshold["concurrency"]:
                 barrier=Barrier(n)
+                logs=[[] for _ in range(n)]
                 def lane(index):
                     label=f"d-{n}-{index}"
                     token=store.bind(Verified("test",label,label,store.now()+600))
-                    results=[]
+                    results=logs[index]
                     with httpx.Client(base_url=url,timeout=10,trust_env=False,
                                       headers={"Authorization":"Bearer "+token,"X-Device":label}) as client:
                         def timed(path, body=None):
@@ -48,9 +49,12 @@ def main(out):
                             assert receipt["count"]==i+1 and timed("/progress")["count"]==i+1
                         client.post("/logout").raise_for_status()
                     return results
-                with ThreadPoolExecutor(n) as pool:
-                    log=[row for seq in pool.map(lane,range(n)) for row in seq]
-                (out/f"requests-{n}.json").write_text(json.dumps(log,indent=1),"utf8")
+                try:
+                    with ThreadPoolExecutor(n) as pool:
+                        list(pool.map(lane,range(n)))
+                finally:
+                    log=[row for seq in logs for row in seq]
+                    (out/f"requests-{n}.json").write_text(json.dumps(log,indent=1),"utf8")
                 for path in ["/turn","/decision","/finish","/progress"]:
                     ms=sorted(r["ms"] for r in log if r["path"]==path)
                     summary.append(dict(concurrency=n,operation=path,n=len(ms),p95=ms[math.ceil(.95*len(ms))-1],

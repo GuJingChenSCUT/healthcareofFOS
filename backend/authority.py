@@ -1,5 +1,7 @@
 """Authority for the isolated integration run. No browser-supplied subject IDs."""
+from collections import deque
 from contextlib import closing, contextmanager
+from threading import Event, Lock
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -80,12 +82,15 @@ def fail(status=409):
 class Store:
     def __init__(self, filename: Path, clock=time.time, timeout=3.0):
         self.path, self.clock, self.timeout = Path(filename), clock, timeout
+        self._waiting = deque()
+        self._mutex = Lock()
         with closing(self.connect()) as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
 
-    def connect(self):
-        db = sqlite3.connect(self.path, timeout=self.timeout, isolation_level=None)
+    def connect(self, remaining=None):
+        wait = self.timeout if remaining is None else remaining
+        db = sqlite3.connect(self.path, timeout=wait, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         return db
@@ -94,8 +99,29 @@ class Store:
         return int(self.clock())
 
     @contextmanager
+    def _writer(self):
+        # BEGIN IMMEDIATE admits only one writer. Queue per Store in arrival order
+        # instead of having the same process compete for the SQLite busy handler.
+        # Cross-process exclusion remains in SQLite. Never retry a mutation.
+        waiter = Event()
+        deadline = time.monotonic() + self.timeout
+        with self._mutex:
+            self._waiting.append(waiter)
+            if len(self._waiting) == 1:
+                waiter.set()
+        try:
+            if not waiter.wait(max(0, deadline - time.monotonic())):
+                raise sqlite3.OperationalError("writer queue timed out")
+            yield max(0, deadline - time.monotonic())
+        finally:
+            with self._mutex:
+                self._waiting.remove(waiter)
+                if self._waiting:
+                    self._waiting[0].set()
+
+    @contextmanager
     def transaction(self):
-        with closing(self.connect()) as db:
+        with self._writer() as wait, closing(self.connect(wait)) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
                 yield db

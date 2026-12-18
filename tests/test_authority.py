@@ -289,3 +289,21 @@ class RecoveryTests(GrantFixture):
         a.write_bytes(b"interrupted")
         with self.assertRaises(ValueError):
             verify(a,pin)
+
+
+    def test_bounded_writer_wait_cannot_steal_next_slot(self):
+        store = Store(self.path, clock=lambda: self.time, timeout=0.04)
+        with store.transaction():
+            with ThreadPoolExecutor(1) as pool:
+                request = pool.submit(store.start, self.t, "bed1", "text")
+                with self.assertRaisesRegex(sqlite3.OperationalError, "writer queue"):
+                    request.result(timeout=2)
+        self.assertEqual(store.start(self.t, "bed1", "text").turn, 1)
+        self.assertFalse(store._waiting)
+
+    def test_transaction_rolls_back_and_releases_slot(self):
+        with self.assertRaises(RuntimeError), self.store.transaction() as db:
+            db.execute("UPDATE people SET turn=999")
+            raise RuntimeError("cancel")
+        self.assertEqual(self.store.start(self.t, "bed1", "voice").turn, 1)
+        self.assertFalse(self.store._waiting)
