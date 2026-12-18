@@ -37,6 +37,13 @@ CREATE TABLE IF NOT EXISTS grants(
     UNIQUE(owner,turn)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_grant ON grants(owner) WHERE state='issued';
+CREATE TABLE IF NOT EXISTS ke_index(
+    version TEXT NOT NULL, rid TEXT NOT NULL, engine TEXT NOT NULL,
+    action_hash TEXT NOT NULL, PRIMARY KEY(version, rid)
+);
+CREATE TABLE IF NOT EXISTS grant_info(
+    id TEXT PRIMARY KEY REFERENCES grants(id), engine TEXT NOT NULL CHECK(engine IN ('nut','mov','rec'))
+);
 CREATE TABLE IF NOT EXISTS clearances(
     evidence TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES people(owner), turn INTEGER NOT NULL
 );
@@ -222,6 +229,41 @@ class Store:
             db.execute("INSERT INTO clearances VALUES(?,?,?)", (digest(proof), owner, turn))
             self.record(db, owner, "cleared")
 
+    def index_rules(self, version, rules):
+        # Only after controlled-profile verification on the trusted host.
+        rows = sorted((version,rid,engine,digest(code)) for _,rid,engine,code in rules)
+        if len(rows) != 25:
+            fail(503)
+        with self.transaction() as db:
+            db.executemany("INSERT OR IGNORE INTO ke_index VALUES(?,?,?,?)", rows)
+            actual = db.execute("SELECT * FROM ke_index WHERE version=? ORDER BY rid",(version,))
+            if [tuple(row) for row in actual] != rows:
+                fail(503)
+
+    def ledger(self, token, device):
+        # Fixed UTC+8 day boundary in this simulation. No invented past entries.
+        with self.transaction() as db:
+            s = self.auth(db, token, device)
+            now = self.now()
+            start = (now+28800)//86400*86400-28800
+            today = dict(nut=0, mov=0, rec=0)
+            rows = db.execute("""SELECT i.engine, count(*) AS n FROM events e
+                     LEFT JOIN grant_info i ON e.decision=i.id
+                     WHERE e.owner=? AND e.kind='complete' AND e.at>=? AND e.at<?
+                     AND NOT EXISTS(SELECT 1 FROM events r WHERE r.owner=e.owner AND r.target=e.event)
+                     GROUP BY i.engine""",(s["owner"], start, start+86400))
+            for row in rows:
+                if row["engine"] not in today:
+                    fail(503)
+                today[row["engine"]] = row["n"]
+            recent = db.execute("""SELECT balance FROM events WHERE owner=?
+                       AND kind IN ('complete','reverse') ORDER BY rowid DESC LIMIT 14""",(s["owner"],))
+            curve = [r[0] for r in recent][::-1]
+            n = self.balance(db, s["owner"])
+            if (curve and curve[-1]!=n) or sum(today.values())>n:
+                fail(503)
+            return dict(count=n, cells=n//3, today=today, curve=curve, zone="UTC+08:00")
+
     def decide(self, token, device, request, wording, *, evaluate=None):
         from . import actions, policy, wire
         # First authenticate without holding a write lock during rule evaluation.
@@ -247,13 +289,40 @@ class Store:
             if actions.fingerprint() != actions.VERSION:
                 fail(503)
             visible = actions.present(candidate, actions.DISPLAY)
-            card = wire.Action(**visible, decision=secrets.token_hex(16), turn=turn,
+            ref = candidate.get("rule_id")
+            origin = candidate.get("namespace")
+            if origin == "private":
+                if not db.execute("""SELECT 1 FROM ke_index WHERE
+                       version=? AND rid=? AND engine=? AND action_hash=?""",
+                       (actions.VERSION,ref,visible["engine"],digest(candidate["code"]))).fetchone():
+                    fail(503)
+                reference = "受控 · " + ref
+            elif origin == "public" and ref:
+                reference = "示例 · " + ref
+            elif origin == "general" and candidate.get("code") == "CHECK_IN":
+                reference = "通用"
+            else:
+                fail(503)
+            card = wire.Action(**visible, reference=reference, decision=secrets.token_hex(16), turn=turn,
                                intro=wording[0], source=wording[1])
             db.execute("INSERT INTO grants VALUES(?,?,?,?,?,?,?,'issued')",
                        (card.decision, owner, s["sid"], turn, actions.VERSION,
                         actions.identity(candidate), self.now()+90))
+            db.execute("INSERT INTO grant_info VALUES(?,?)", (card.decision,card.engine))
             self.record(db, owner, "issued")
             return card
+
+    def can_render(self, token, device, card):
+        from . import actions
+        with self.transaction() as db:
+            s = self.auth(db, token, device)
+            active = db.execute("""SELECT id FROM grants WHERE id=? AND owner=? AND sid=?
+                  AND turn=? AND state='issued' AND deadline>? AND version=?""",
+                  (card.decision, s["owner"], s["sid"], s["turn"], self.now(), actions.VERSION)).fetchone()
+            if s["blocked"] or s["phase"] != "answered" or not active:
+                fail()
+            if actions.fingerprint() != actions.VERSION:
+                fail(503)
 
     @staticmethod
     def balance(db, owner):

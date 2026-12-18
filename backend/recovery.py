@@ -13,7 +13,7 @@ from .authority import Store
 def cut(db):
     audit = list(db.execute("SELECT seq,kind,turn,owner,at FROM audit ORDER BY seq"))
     rows = {name:[list(row) for row in db.execute("SELECT * FROM "+name+" ORDER BY rowid")]
-            for name in ["people","sessions","grants","clearances","events"]}
+            for name in ["people","sessions","grants","grant_info","ke_index","clearances","events"]}
     rows["audit"]=[list(row) for row in audit]
     return len(audit),sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
 

@@ -21,6 +21,12 @@ def classify(text: str):
     # Nap intent has two competing historical labels. Preserve the raw result for QA.
     if re.search(r"午(?:睡|休)", value):
         return {"status": "clarify"}
+    # A confirmed general request has a safe, fixed one-card branch. Unknown
+    # symptoms, unclear requests and unrelated text must never be forced into it.
+    if status == "fallback" and re.fullmatch(
+        r"(?:我)?(?:今天|现在)?(?:我)?(?:想|愿意|想要|希望)?(?:做|试|来)(?:一件|点)(?:简单的|轻松的|日常的|健康的)?小事[呀吧。!！]?", value
+    ):
+        return {**decision, "status": "card", "namespace": "general"}
     if not value or status not in {"sleep", "card"}:
         return {"status": "clarify"}
     return decision

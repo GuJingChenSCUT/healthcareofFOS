@@ -190,7 +190,7 @@ def fingerprint():
     from .consultation import RULE_FILE
     paths = [Path(__file__), RULE_FILE, RULE_FILE.with_name("activity-list.js"),
              ROOT/"三引擎/三引擎动作规则表.csv", ROOT/"三引擎/rules.py",
-             ROOT/"backend/safety.py", ROOT/"backend/consultation.py"]
+             ROOT/"backend/safety.py", ROOT/"backend/consultation.py", ROOT/"backend/policy.py"]
     if PRIVATE:
         paths += [rule_path(),rule_path().with_name("ke-prompts.json"),rule_path().with_name("ke-display.json")]
     h=hashlib.sha256()

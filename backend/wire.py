@@ -49,6 +49,7 @@ class Action(Wire):
     seconds: int = Field(ge=1, le=60)
     intro: Label
     source: Literal["static", "substitute", "fallback"]
+    reference: str = Field(default="示例", pattern=r"^(?:示例|通用|(?:示例|受控) · (?:KE|MAT)-[0-9]{3})$")
 
     @field_validator("intro")
     @classmethod

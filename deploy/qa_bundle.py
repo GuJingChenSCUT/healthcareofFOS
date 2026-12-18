@@ -5,14 +5,14 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    "LICENSE", "NOTICE.md", "BC-BOUNDARY.md", "requirements.txt",
+    "LICENSE", "NOTICE.md", "client/THIRD_PARTY.txt", "BC-BOUNDARY.md", "requirements.txt",
     "三引擎/rules.py", "三引擎/三引擎动作规则表.csv",
     "docs/index.html", "docs/one-thing/index.html",
     *(f"docs/prototype/{n}.js" for n in ["safety-rules", "activity-list", "guard"]),
     *(f"backend/{n}.py" for n in ["app","public_api","actions","authority","contracts","containment",
       "consultation","evidence","expression","integration","model_router","orders","policy",
-      "registry","safety","wire"]),
-    *(f"backend/ui/{n}" for n in ["controller.js","gate.js","review.html","review.js"]),
+      "registry","safety","wire","local_help"]),
+    *(f"backend/ui/{n}" for n in ["controller.js","gate.js","review.html","generated/flow.js","generated/flow.css"]),
 )
 
 

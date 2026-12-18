@@ -8,11 +8,21 @@
 
 隔离应用位于 `backend.integration.build`。需要受控宿主提供身份。测试程序使用临时设备凭据和临时数据库，未提供网络发证端点。自带测试模式没有真实收音、供应商付费调用、正式身份、临床签核和生产写入权限。关闭页面或离席后请重启模拟会话。不能凭本分支移除生产阻断。
 
+## 五层与四屏
+
+1. H5 用 Vue 3、Vite 与 Vant。说一句 → 先听懂 → 一张卡 → 打卡完成。例句只填入，核对时可更改。确认前不请求普通决策。触发求助和限制时立即中断。
+2. 接入层使用同源 Nginx。隔离模板只监听本机，关闭缓冲与缓存。运行 python -B tests/bc_edge.py <nginx 可执行文件> output/edge 可从浏览器验证同源代理、断开上游、求助和记分。没有发布云站。
+3. FastAPI 校验会话与轮次，按优先级执行规则，核对卡片结构。只有服务端签发的有效授权可以完成。GET /ledger 返回有限 SSE 快照，按 UTC+8 展示今日三引擎及最近 14 笔累计件数。
+4. 能力层由受控 KE 规则、本地 rank_bm25 与可选表达适配器构成。检索只解释页面功能。模型只在规则和授权完成后选一句文案，迟到时再核权。此版本不连接付费服务。明确请求通用小事才可收到通用卡。含义不清先澄清，风险优先。
+5. SQLite 隔离账本按机构、主体、设备校验。正式模式只索引已校验的 25 条规则编号、引擎、版本及动作摘要，规则内容留在授权宿主。普通体验使用标明来源的示例，未收集真实个人信息。
+
 ## 回归与预览
 
 使用独立的干净副本，安装 Python 3.12 或 3.13 及 requirements.txt、pytest 9.2.0、Node.js 22 以上、playwright-core 1.62.1 与 Edge。也可将 S01_CHANNEL 设为 chrome。不要向测试进程注入真实业务环境或模型密钥。
 
 ~~~text
+npm --prefix client ci --include=dev --ignore-scripts --no-audit --no-fund
+npm --prefix client run build
 python -B -m deploy.offline
 python -B -m deploy.bedside_demo
 python -B -m pytest tests -q -p no:cacheprovider
@@ -24,7 +34,7 @@ python -B -m deploy.qa_bundle
 python -B tests/bc_preview.py --check
 ~~~
 
-运行 `python -B tests/bc_preview.py` 可打开独立的临时模拟窗口。仅使用虚构示例。真实拨号在预览宿主中已阻止，关闭窗口后服务停止。
+运行 `python -B tests/bc_edge.py <nginx可执行文件> output/preview --preview` 可打开五层临时模拟窗口。`tests/bc_preview.py` 供直连诊断。仅使用虚构示例。真实拨号在预览宿主中已阻止，关闭窗口后服务停止。
 
 [分支检查](.github/workflows/bc-qa.yml) 在推送时核对原始提交及停发版本祖先、主分支、构建摘要、拒写策略和浏览器旅程。检查无发布权限。生产安装脚本在本分支明确退出。压力测试与受控语料仅在本地使用。发布前仍需独立质量、产品、临床、隐私、数据和平台复核。
 
@@ -46,6 +56,8 @@ python -B tests/bc_preview.py --check
 
 ~~~text
 python -B -m unittest discover -s tests -p "test_s01*.py" -v
+npm --prefix client ci --include=dev --ignore-scripts --no-audit --no-fund
+npm --prefix client run build
 python -B -m deploy.offline
 python -B -m deploy.bedside_demo
 node tests/s01-help.cjs output/s01

@@ -1,9 +1,10 @@
 """Local integration factory. No deployed app instance and no token-issuing route."""
+import json
 import sqlite3
 from pathlib import Path
 from typing import Annotated
 from fastapi import Depends, FastAPI, Header, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from . import actions, contracts, registry, wire
 from .authority import Store, fail
@@ -17,6 +18,7 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     """Requires a host-authenticated device. Unknown or missing rule profile fails closed."""
     if not examples or actions.PRIVATE:
         registry.verify(expected_rules)
+        store.index_rules(actions.VERSION, actions.PRIVATE)
     app = FastAPI(title="Bedside isolated QA", docs_url=None, redoc_url=None, openapi_url=None)
     contracts.install(app)
 
@@ -46,7 +48,8 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     def page():
         html = (UI/"review.html").read_text("utf8")
         scripts = [ROOT/"docs/prototype"/(f+".js") for f in ("safety-rules","activity-list","guard")]
-        scripts.extend(UI/(f+".js") for f in ("gate","controller","review"))
+        scripts.extend([UI/"gate.js", UI/"controller.js", UI/"generated/flow.js"])
+        html = html.replace("/*__STYLE__*/", (UI/"generated/flow.css").read_text("utf8"))
         return HTMLResponse(html.replace("/*__APP__*/", "\n".join(f.read_text("utf8") for f in scripts)),
                             headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
                                      "script-src 'unsafe-inline'; connect-src 'self'; img-src data:; "
@@ -76,8 +79,13 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
 
     @app.post("/decision", response_model=wire.Decision)
     async def decide(data: wire.Input, caller: Caller):
-        # Only the local substitute can run. Never send the question to a model.
-        return await run_in_threadpool(store.decide, *caller, data, await expression(transport))
+        # Rule and authorization precede any optional wording. No model on a stop.
+        answer = await run_in_threadpool(store.decide, *caller, data, (wire.PREFACES[0], "static"))
+        if transport is None or not isinstance(answer, wire.Action):
+            return answer
+        intro, source = await expression(transport)
+        await run_in_threadpool(store.can_render, *caller, answer)
+        return wire.Action(**(answer.model_dump() | {"intro":intro, "source":source}))
 
     @app.post("/finish", response_model=wire.Receipt)
     def finish(data: wire.Confirm, caller: Caller):
@@ -86,6 +94,18 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     @app.get("/progress", response_model=wire.Progress)
     def progress(caller: Caller):
         return store.progress(*caller)
+
+    @app.get("/ledger")
+    def ledger(caller: Caller):
+        from .local_help import explain
+        data = store.ledger(*caller)
+        data["tip"] = explain("亮格") if data["count"] < 3 else explain("曲线")
+        # Only aggregate fields leave the ledger. A finite, authenticated SSE
+        # snapshot needs no background connection and cannot keep an idle session alive.
+        def events():
+            yield "event: ledger\ndata: " + json.dumps(data, ensure_ascii=False) + "\n\n"
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"X-Accel-Buffering":"no"})
 
     @app.post("/logout", status_code=204)
     def logout(caller: Caller):

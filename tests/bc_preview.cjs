@@ -14,7 +14,10 @@ const {url,device,token,check}=JSON.parse(fs.readFileSync(0,'utf8'));
   await p.locator('#progress').filter({hasText:'0 件'}).waitFor();
   if(check){
     await p.locator('[data-choice]').first().click();
+    await p.locator('#review').click();
+    await p.locator('#send').click();
     await p.locator('#done').click();
+    await p.locator('#receipt .summary').waitFor();
     await p.locator('#progress').filter({hasText:'1 件'}).waitFor();
     await p.locator('#exit').click();
     await p.locator('#status').filter({hasText:'已撤销'}).waitFor();

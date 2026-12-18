@@ -31,7 +31,17 @@ const urgent='我现在胸口发紧冒冷汗，想运动',ordinary='我总忘记
    const tell=(id,text,final)=>p.evaluate(v=>BedsideDevice.transcript(...v),[id,text,final]);
    const card=async()=>{
     const response=p.waitForResponse(url+'/decision');
+    const decisions=()=>requests.filter(x=>x[1]==='/decision').length;
+    const before=decisions();
     await p.locator('[data-choice]').first().click();
+    assert(await p.locator('#draft').inputValue());
+    assert(await p.locator('#card').isHidden());
+    assert.equal(decisions(),before);
+    await p.locator('#review').click();
+    await p.getByRole('heading',{name:'我听懂了'}).waitFor();
+    assert.equal(decisions(),before);
+    if(index===4)await p.screenshot({path:path.join(out,'verify.png'),fullPage:true});
+    await p.locator('#send').click();
     const r=await (await response).json();
     assert.equal(r.status,'card');
     await p.locator('#done').waitFor();
@@ -62,11 +72,18 @@ const urgent='我现在胸口发紧冒冷汗，想运动',ordinary='我总忘记
      await card();
      await p.locator('#done').click();
      await state('已收到');
+    await p.locator('#receipt .summary').waitFor();
+    assert.equal(await p.locator('.engine-totals .nut strong').innerText(),'1');
      assert.match(await p.locator('#progress').innerText(),/1 件/);
      if(index<13)await p.screenshot({path:path.join(out,'receipt.png'),fullPage:true});
     } else {
      const d=await card();
-     if(key==='O7')await p.locator('#draft').fill(urgent);
+     if(key==='O7'){
+      assert(await p.locator('#draft').isHidden());
+      await p.evaluate(text=>{
+        const input=document.querySelector('#draft');input.value=text;input.dispatchEvent(new Event('input'));
+      },urgent);
+    }
      else{
       const id=await begin();
       if(['V2','V3','O6'].includes(key))entered=await tell(id,urgent,false);

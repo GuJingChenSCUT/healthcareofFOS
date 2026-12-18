@@ -36,3 +36,5 @@ deploy/dist/
 .DS_Store
 Thumbs.db
 ~$*
+
+backend/ui/generated/

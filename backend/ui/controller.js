@@ -72,6 +72,13 @@
       if (closed || inspect(text) || latched) return;
       if (!generation || !['waiting','editing'].includes(generation.phase)) interrupt('text');
     }
+    function review(text) {
+      if (closed || latched || !text.trim() || inspect(text)) return false;
+      if (!generation || !['waiting','editing'].includes(generation.phase)) interrupt('text');
+      if (!generation) return false;
+      generation.raw ||= text;
+      return true;
+    }
     async function submit(text, kind = 'text') {
       if (closed || inspect(text) || latched || !text.trim()) return false;
       let t = generation;
@@ -130,7 +137,7 @@
       barrier = barrier.then(() => api.logout()).catch(() => paint({status:'offline-closed'}));
       return barrier;
     }
-    return {interrupt, edit, submit, cancel, complete, close, settled: () => barrier,
+    return {interrupt, edit, review, submit, cancel, complete, close, settled: () => barrier,
       help: () => signal('urgent', ''), device: {
         beginVoice: () => interrupt('voice')?.id ?? null,
         ready: async id => {

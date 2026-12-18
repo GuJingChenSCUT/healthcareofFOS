@@ -40,6 +40,11 @@ jobs:
           python3 -B -m deploy.bedside_demo
           git diff --exit-code
           sha256sum docs/index.html docs/one-thing/index.html output/*.html
+      - name: Build the four-screen Vue application from the locked dependencies
+        run: |
+          npm --prefix client ci --include=dev --ignore-scripts --no-audit --no-fund
+          npm --prefix client run build
+          git diff --exit-code
       - name: Run the original Node tests
         run: node --test tests/bedside-*.test.cjs tests/bc-*.test.cjs
       - name: Run the browser checks with Chrome
@@ -63,7 +68,7 @@ jobs:
       - name: Validate closed defaults, frozen bundle and session journeys
         run: |
           py="$RUNNER_TEMP/s01-python/bin/python"
-          echo "69ee4da974ba323299f903411f1e9de75375b9ae73ce04bbf23092e526052431  output/isolated-review.zip" > "$RUNNER_TEMP/expected.sha256"
+          echo "174cec705215e31ceda24f2ac146f7e4f2c34658079b91fcd0b2d73f6cfe790a  output/isolated-review.zip" > "$RUNNER_TEMP/expected.sha256"
           "$py" -B -m deploy.qa_bundle
           sha256sum --check "$RUNNER_TEMP/expected.sha256"
           NODE_PATH="$RUNNER_TEMP/s01/node_modules" "$py" -B tests/bc_journey.py "$RUNNER_TEMP/cases"

@@ -2,66 +2,29 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
-<title>床边顾问 · 隔离验证</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#edf5f2;color:#143d39;font:1.08rem/1.6 system-ui,"Microsoft YaHei",sans-serif}
-main{max-width:650px;margin:auto;padding:clamp(12px,4vw,26px)}
-header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-header{position:sticky;top:0;background:#edf5f2;padding:10px 0;z-index:1}
-header b{font-size:1.32rem;letter-spacing:.04em}
-button,textarea,a{font:inherit;color:inherit;border-radius:13px}
-button,a{min-height:48px;padding:10px 16px;font-weight:600;background:white;border:1px solid #b8d2cb;cursor:pointer}
-button:hover{border-color:#006859}
-button:disabled{background:#e4edeb;color:#516967;cursor:default}
-:focus-visible{outline:3px solid #1c65b1;outline-offset:3px}
-.primary{background:#086757;color:white;border:1px solid #086757}
-.alert{color:white;background:#a42336;border:1px solid #a42336}
-.panel{padding:clamp(15px,4vw,28px);background:white;border-radius:22px;border:1px solid #d4e3df;margin:16px 0}
-h1,h2,p{margin:0}h1,h2{font-size:1.45rem;line-height:1.4;margin-bottom:10px}
-p+p{margin-top:8px}small,.meta{font-size:.96rem;color:#43645e}
-textarea{width:100%;display:block;resize:vertical;min-height:105px;margin:14px 0 10px;background:#f9fbfa;padding:12px;border:1px solid #99b9b1}
-.row>button{flex:1}.choice{margin:12px 0;align-items:stretch;gap:6px}.choice button{padding:8px 4px;font-size:1rem;background:#eff7f4;color:#185448}
-#help{background:#fff8f6;border-color:#e1a9a8;scroll-margin-top:85px}
-a.alert{display:block;text-align:center;margin:12px 0;text-decoration:none;font-size:1.4rem}
-#card{border:2px solid #288374}#card .row{margin-top:18px}#task{font-size:1.25rem}
-#status{margin:12px 0 0;font-weight:600}#meter{background:#dceee8;border-radius:14px;padding:12px 15px}
-summary{margin-top:16px;padding:10px 0;cursor:pointer;font-weight:600}
-details p{font-size:1.6rem;font-weight:700}
-[hidden]{display:none!important}
-footer{padding-top:14px}.notice{font-size:.95rem;padding:5px 0;color:#58645b}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>床边顾问 · 就做这一件</title>
+<style>/*__STYLE__*/</style>
 </head>
-<body><main>
-<header><b>床边顾问</b><button class="alert" id="sos" type="button">紧急求助</button></header>
-<p class="notice">隔离验证 · 只用虚构内容，请勿试拨电话</p>
+<body>
+<main>
+<header>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#154f41"/><g fill="none" stroke="#ffe2a3" stroke-linecap="round" stroke-width="2.1"><path d="M8 26h24M12 31h16M11 22a9 9 0 0 1 18 0M20 6v3M8 11l2 2m22-2-2 2"/></g></svg>床边顾问</div>
+  <button class="alert" id="sos" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M6 12h12"/></svg>紧急求助</button>
+</header>
 <section id="help" class="panel" hidden>
 <h2 tabindex="-1" id="urgent">紧急求助</h2>
 <p>在中国内地如需医疗急救，请拨打 120。在其他地区，请拨当地急救电话。</p>
 <a class="alert" href="tel:120">拨打 120</a>
 <p>在医院可按床边呼叫铃。也可以请身边的人联系医护人员。</p>
-<p class="meta">不会自动拨号或通知他人。设备无法拨号时，请用电话手动拨打。</p>
+<p class="note">不会自动拨号或通知他人。设备无法拨号时，请用电话手动拨打。</p>
 <details><summary>给身边的人看大字</summary><p>我需要帮助，请帮我联系医护人员。</p></details>
 </section>
 <p id="status" role="status" aria-live="polite">等待授权。未连接时仅提供求助。</p>
-<div id="space" hidden>
-<section id="card" class="panel" hidden>
-<p id="engine" class="meta"></p><h2 id="title"></h2><p id="task"></p>
-<p class="meta" id="intro"></p>
-<div class="row"><button id="skip">先不做</button><button id="done" class="primary">我做完了</button></div>
-</section>
-<section id="entry" class="panel">
-<h1>今天，想从哪件事开始？</h1>
-<label for="draft">写下想法，或直接选一项。</label>
-<textarea id="draft" placeholder="只使用虚构内容" autocomplete="off" maxlength="1600"></textarea>
-<div class="row"><button id="cancel">停止本轮</button><button class="primary" id="send">确认并发送</button></div>
-<div class="row choice"><button data-choice="我总忘记喝水">忘记喝水</button><button data-choice="我久坐">坐得太久</button><button data-choice="睡前总刷手机">睡前刷屏</button></div>
-<p class="meta">仅用模拟转写，未调用麦克风。</p>
-</section>
-<div id="meter" class="row"><span id="progress">等待服务端回执</span><button id="reload">核对进度</button></div>
-<footer class="row"><small>随时可跳过，无需说明原因。</small><button id="exit">离席并退出</button></footer>
-</div>
-<noscript><p>当前无法启动交互。请用电话联系当地急救服务，或请身边的人帮忙。在中国内地，医疗急救电话为 120。</p></noscript>
-</main><script>/*__APP__*/</script></body></html>
+<div id="app"></div>
+<noscript><p>无法启动交互。请用电话联系当地急救服务，或请身边的人帮忙。在中国内地，医疗急救电话为 120。</p></noscript>
+</main>
+<script>/*__APP__*/</script>
+</body>
+</html>
