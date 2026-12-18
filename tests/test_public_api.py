@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
-from backend import actions, phrasing, public_api
+from backend import actions, phrasing, _public_reference as public_api
 
 HEADERS = {"Origin":public_api.SITE, "X-Bedside-Consent":"trial-v1"}
 BASE = "/bedside-api"

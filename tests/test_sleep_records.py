@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import httpx
 
-from backend.app import app
+from backend._dev_reference import app
 
 
 class SleepRecordsTests(unittest.IsolatedAsyncioTestCase):

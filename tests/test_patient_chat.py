@@ -8,7 +8,7 @@ import httpx
 from fastapi import Response
 from pydantic import ValidationError
 
-from backend.app import app
+from backend._dev_reference import app
 from backend.consultation import ChatRequest, chat, emergency_now
 from backend.evidence import FACTS
 from backend.model_router import ModelError, Reply

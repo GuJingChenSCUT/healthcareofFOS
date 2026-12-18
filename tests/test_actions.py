@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 import httpx
 
 from backend import actions
-from backend.app import app
+from backend._dev_reference import app
 from 三引擎 import intelligence
 
 
