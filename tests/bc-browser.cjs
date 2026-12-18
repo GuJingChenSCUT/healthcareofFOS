@@ -55,7 +55,22 @@ const urgent='我现在胸口发紧冒冷汗，想运动',ordinary='我总忘记
     await p.locator('#progress').filter({hasText:'0 件'}).waitFor();
     if(index===0)await p.screenshot({path:path.join(out,'landing.png'),fullPage:true});
     let accepted=null,stale=null,entered=null;
-    if(key==='O1') {
+    if(['V5','V6','V7','V8'].includes(key)){
+      const d=await card();
+      if(key==='V5')await p.clock.install();
+      const id=await begin();
+      if(key==='V5'){
+        assert(await tell(id,ordinary,false));
+        await p.clock.fastForward(21000);
+      }else if(key==='V6')assert(!await tell(id,ordinary,'false'));
+      else if(key==='V7')assert(!await tell(id,'我不想运动',false));
+      else assert(await p.evaluate(v=>BedsideDevice.transcript(v.id,v.text,false,'low'),{id,text:urgent}));
+      await state(key==='V8'?'已停止普通行动':'本轮已停止');
+      assert(!await tell(id,ordinary,true));
+      assert(!await p.evaluate(n=>BedsideDevice.ready(n),id));
+      stale=(await api('/finish',{decision:d,event:'b'.repeat(32),confirmed:true})).status;
+      assert.equal(stale,409);
+    } else if(key==='O1') {
      await p.locator('#draft').fill(restricted);
      await state('已暂停');
     } else if(['O2','O3','O4'].includes(key)){
@@ -97,7 +112,7 @@ const urgent='我现在胸口发紧冒冷汗，想运动',ordinary='我总忘记
       if(key==='O5')await p.evaluate(n=>BedsideDevice.cancelVoice(n),id);
      }
     }
-    const expectedHelp=key.startsWith('V')||['O6','O7','O8'].includes(key);
+    const expectedHelp=['V1','V2','V3','V4','V8'].includes(key)||['O6','O7','O8'].includes(key);
     if(expectedHelp) await p.locator('#help').waitFor();
     assert.equal(await p.locator('#help').isVisible(),expectedHelp);
     if(['V1','V4','O8'].includes(key))assert(accepted);

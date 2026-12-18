@@ -45,7 +45,7 @@ def run(out):
         store=Store(Path(tmp)/"events.db")
         ids=["O"+str(i) for i in range(1,10)]+["V"+str(i) for i in range(1,5)]
         jobs=[]
-        for i, key in enumerate(ids+list(reversed(ids))):
+        for i, key in enumerate(ids+list(reversed(ids))+["V5","V6","V7","V8"]):
             device=secrets.token_hex(12)
             token=store.bind(Verified("sim",str(i),device,store.now()+300))
             jobs.append(dict(key=key,token=token,device=device))

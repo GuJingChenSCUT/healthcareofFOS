@@ -1,10 +1,17 @@
 // UI generation, server turn and device token are deliberately separate.
 (function () {
-  function createController(api, paint, silence = () => {}) {
+  function createController(api, paint, silence = () => {}, clock = window) {
+    const voiceLimit = 20000;
+    let watchdog;
+    function stopTimer() {
+      if (watchdog !== undefined) clock.clearTimeout(watchdog);
+      watchdog = undefined;
+    }
     let epoch = 0, generation = null, grant = null, closed = false;
     let barrier = Promise.resolve(), latched = null;
     const fresh = t => !closed && generation === t && epoch === t.id;
     function freeze(state) {
+      stopTimer();
       grant = null;
       silence();
       paint({status: latched || state});
@@ -28,6 +35,13 @@
             return false;
           }
           t.phase = kind === 'voice' ? 'capturing' : 'editing';
+          if (kind === 'voice') {
+            t.started = clock.Date.now();
+            // An interim fragment cannot extend the capture lease.
+            watchdog = clock.setTimeout(() => {
+              if (fresh(t) && t.phase === 'capturing') cancel(t.id);
+            }, voiceLimit);
+          }
           paint({status:t.phase});
           return true;
         } catch {
@@ -53,15 +67,20 @@
       const s = window.bedsideGate(value);
       return (s === 'urgent' || s === 'pause') && signal(s, value);
     }
-    function transcript(id, text, final = true, quality = 'ok') {
+    function transcript(id, text, final, quality = 'ok') {
       const t = generation;
-      if (!t || !fresh(t) || t.phase !== 'capturing' || id !== t.id || typeof text !== 'string') return false;
-      if (inspect(text)) return true;
-      if (quality !== 'ok' || (final && !text.trim()) || text.length > 1600) {
+      if (!t || !fresh(t) || t.phase !== 'capturing' || id !== t.id) return false;
+      // Never discard an emergency fragment from this capture on a quality error.
+      if (typeof text === 'string' && inspect(text)) return true;
+      const elapsed = clock.Date.now() - t.started;
+      if (elapsed < 0 || elapsed >= voiceLimit || typeof text !== 'string' ||
+          typeof final !== 'boolean' || quality !== 'ok' || (final && !text.trim()) ||
+          text.length > 1600 || window.bedsideGate(text) === 'refused') {
         cancel(id);
         return false;
       }
       if (final === true) {
+        stopTimer();
         t.raw = text;
         t.phase = 'editing';
         paint({status:'verify', text});
@@ -144,7 +163,11 @@
           const t = generation;
           return !!t && t.id === id && await t.ready && fresh(t) && t.phase === 'capturing';
         },
-        transcript, cancelVoice:cancel,
+        transcript, cancelVoice: id => {
+          const t = generation;
+          return !!t && t.id === id && t.kind === 'voice' &&
+            ['waiting','capturing'].includes(t.phase) && cancel(id);
+        },
         pressButton: key => key === 'help' ? signal('urgent','') : false
       }};
   }
