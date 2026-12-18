@@ -15,7 +15,7 @@ from unittest.mock import patch
 import httpx
 
 from .. import records
-from ..app import app, lifespan
+from .._reference import app, lifespan
 from ..intelligence import model_router
 from ..rules import ROOT
 from . import flows

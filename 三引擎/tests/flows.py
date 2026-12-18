@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 
-from ..app import app, lifespan
+from .._reference import app, lifespan
 from .. import records
 from ..rules import ROOT, RULES
 

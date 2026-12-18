@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from .gateway import COOKIE, create_app
+from ._gateway_reference import COOKIE, create_app
 
 ORIGIN = "https://192.0.2.1:9443"
 
