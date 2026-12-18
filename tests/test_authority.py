@@ -235,3 +235,57 @@ class HttpTests(GrantFixture):
             self.assertEqual(c.post('/logout').status_code,204)
             self.assertEqual(c.post('/finish',json=body).status_code,401)
             self.assertEqual(c.get('/progress',headers={"Origin":"https://example.invalid"}).status_code,403)
+
+import sqlite3
+from contextlib import closing
+from fastapi.testclient import TestClient
+from backend.recovery import recover, cut
+from deploy.qa_bundle import build as bundle, verify
+
+
+class RecoveryTests(GrantFixture):
+    def test_old_snapshot_is_not_a_safe_rollback(self):
+        before = self.path.with_name("before.db")
+        target = self.path.with_name("restored.db")
+        self.issue()
+        with closing(self.store.connect()) as src, closing(sqlite3.connect(before)) as dest:
+            src.backup(dest)
+        c = self.issue()
+        self.store.finish(self.t, "bed1", wire.Confirm(event=uuid4().hex,decision=c.decision,confirmed=True))
+        self.store.restrict(self.t,"bed1",wire.Signal(status="urgent",text=""))
+        with closing(self.store.connect()) as db:
+            mark=cut(db)
+        with self.assertRaises(ValueError):
+            recover(before,before,target,mark)
+        self.assertFalse(target.exists())
+        self.assertGreater(recover(before,self.path,target,mark),0)
+        restored=Store(target,clock=lambda:self.time)
+        with self.assertRaises(HTTPException):
+            restored.progress(self.t,"bed1")
+        token=restored.bind(Verified("unit","a","bed1",self.time+300))
+        self.assertEqual(restored.start(token,"bed1","voice").blocked,"urgent")
+        self.assertEqual(restored.progress(token,"bed1").count,1)
+        with self.assertRaises(ValueError):
+            recover(before,self.path,target,mark)
+
+    def test_busy_writer_fails_ready_but_preserves_help(self):
+        store=Store(self.path,timeout=0.03)
+        with TestClient(build(store,examples=True)) as client:
+            with self.store.transaction():
+                self.assertTrue(client.get("/live").json()["alive"])
+                r=client.get("/ready")
+                self.assertEqual(r.status_code,503)
+                self.assertEqual(r.headers["cache-control"],"no-store")
+                self.assertNotIn("sqlite",r.text)
+                self.assertIn("紧急求助",client.get("/").text)
+            self.assertEqual(client.get("/ready").status_code,200)
+
+    def test_package_and_rejection_of_bad_rollback(self):
+        a,b=self.path.with_name("a.zip"),self.path.with_name("b.zip")
+        pin=bundle(a)
+        self.assertEqual(pin,bundle(b))
+        with self.assertRaises(ValueError):
+            verify(a,"stale")
+        a.write_bytes(b"interrupted")
+        with self.assertRaises(ValueError):
+            verify(a,pin)

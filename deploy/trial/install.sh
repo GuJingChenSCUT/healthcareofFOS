@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+echo "NO-GO: isolated QA branch. Deployment disabled." >&2
+exit 78
 # Administrator runs this from an extracted and verified public server package.
 set -Eeuo pipefail
 umask 027
