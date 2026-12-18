@@ -1,5 +1,8 @@
 """Deterministic routing. Never serve the private matcher table or send it to a provider."""
 import asyncio
+import hashlib
+import unicodedata
+from . import contracts
 import json
 import os
 import re
@@ -45,11 +48,19 @@ def load_private():
     rows = json.loads(path.read_text("utf8"))
     if len(rows) != 25 or {row["id"] for row in rows} != {f"KE-{n:03d}" for n in range(1,26)}:
         raise ValueError("私有规则编号缺少或重复")
+    # Frozen mapping for this reviewed release. No raw private entry in the checkout.
+    if path.name == "ke-rules.json" or path.with_name("ke-prompts.json").is_file():
+        identity = sorted((row["id"],row["code"],row["engine"]) for row in rows)
+        digest = hashlib.sha256(json.dumps(identity,separators=(",",":")).encode()).hexdigest()
+        if digest != "74bb5d83a8e79347356fcbd2a817ebe6efcce19d746b3e66bbb4ac567a41d13d":
+            raise ValueError("规则映射未通过本版校验")
     checked = []
     for row in rows:
         code = row["code"]
         if code not in {*RULES, *NOTES, "SLEEP_LOG"} or row["engine"] not in {"nut","rec","mov"}:
             raise ValueError("规则的动作或引擎无效")
+        if code=="SLEEP_LOG" and row["engine"]!="rec":
+            raise ValueError("睡眠流程引擎不匹配")
         pattern = re.compile(row["pattern"])
         if pattern.search("") or (code in RULES and RULES[code]["engine"] != row["engine"]):
             raise ValueError("规则与动作不匹配")
@@ -59,7 +70,27 @@ def load_private():
 PRIVATE = load_private()
 OPENINGS = ("先从这一件小事开始。", "选一件现在方便做的事吧。", "按自己的节奏来就好。")
 DENY = re.compile(PUBLIC["deny"])
+def personal(text):
+    if any(re.search(PUBLIC[key],text) for key in ("deny","conditional","unclear")):
+        return ""
+    text=re.sub(r"[^\S\n]+", "", text)
+    kept=[]
+    excluded=False
+    for part in re.split(PUBLIC["parts"],text):
+        if not part:
+            continue
+        if re.search(PUBLIC["actor"],part):
+            excluded=True
+            continue
+        if re.match("^(?:现在|今天|最近|其实)?我",part):
+            excluded=False
+        if not excluded and not any(re.search(PUBLIC[key],part) for key in ("negated","indirect")):
+            kept.append(part)
+    return "，".join(kept)
+
+
 def decide(text):
+    text=re.sub(r"[\u200b-\u200f\ufeff]", "", unicodedata.normalize("NFKC",text))
     if emergency_now(text):
         return dict(status="urgent", text="请立即求助，中国内地请拨打 120。")
     if advice := caution(text):
@@ -72,21 +103,28 @@ def decide(text):
         return dict(status="pause", text=" ".join(filter(None,parts)), source=source)
     if re.search(PUBLIC["stop"], text):
         return dict(status="pause", text=PUBLIC["stopText"])
-    if DENY.search(text):
-        return dict(status="listen", text="我在听，今天先不安排任务。")
-    if re.search(PUBLIC["indirect"], text):
-        return dict(status="listen", text="我不会把这句话记作您的个人任务。")
-    for pattern, rid, engine, code in PRIVATE:
+    text=personal(text)
+    if not text:
+        return dict(status="listen", text="我在听。先不安排这件事。")
+    # Explicit precedence independent of private file order. Specific nap before generic waking.
+    nap = bool(re.search(r"午(?:睡|休)", text))
+    if nap:
+        text=re.sub(r"(午(?:睡|休))醒来",r"\1后",text)
+    def rank(row):
+        return (0 if nap and row[1]=="KE-004" else 1,row[1])
+    source="private"
+    for pattern, rid, engine, code in sorted(PRIVATE,key=rank):
         if pattern.search(text):
             break
     else:
+        source="public"
         code = next((k for k,v in PUBLIC["matches"].items() if re.search(v,text)), None)
         if not code:
             return dict(status="fallback", **PUBLIC["fallback"])
         if code == "SLEEP_LOG":
             return dict(status="sleep",engine="rec",code=code,rule_id=None)
         rid,engine = RULES[code]["id"],RULES[code]["engine"]
-    info = dict(engine=engine, code=code, rule_id=rid)
+    info = dict(engine=engine, code=code, rule_id=rid, namespace=source)
     if code == "SLEEP_LOG":
         return dict(status="sleep", **info)
     if code in RULES:
@@ -117,7 +155,7 @@ def load_display():
     return data
 
 
-def present(result, display):
+def _project(result, display):
     state=result["status"]
     if state == "urgent":
         return {"status":"urgent"}
@@ -140,7 +178,39 @@ def present(result, display):
             "action":detail, "seconds":result["seconds"]}
 
 
+def present(result, display):
+    packet = _project(result, display)
+    return contracts.decision.validate_python(packet).model_dump(exclude_none=True)
+
+
 DISPLAY = load_display()
+
+
+def fingerprint():
+    from .consultation import RULE_FILE
+    paths = [Path(__file__), RULE_FILE, RULE_FILE.with_name("activity-list.js"),
+             ROOT/"三引擎/三引擎动作规则表.csv", ROOT/"三引擎/rules.py",
+             ROOT/"backend/safety.py", ROOT/"backend/consultation.py"]
+    if PRIVATE:
+        paths += [rule_path(),rule_path().with_name("ke-prompts.json"),rule_path().with_name("ke-display.json")]
+    h=hashlib.sha256()
+    for path in paths:
+        h.update(hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).digest())
+    return h.hexdigest()
+
+
+VERSION = fingerprint()
+
+
+def identity(result):
+    return "/".join((result.get("namespace","system"),VERSION,
+                     result.get("rule_id") or result.get("code") or result["status"]))
+
+
+def evaluate(request, text, display):
+    raw=decide(text)
+    request.state.outcome=raw["status"]+" "+identity(raw)
+    return present(raw,display)
 
 
 class Input(BaseModel):
@@ -159,10 +229,10 @@ async def opening(client):
     except (model_router.ModelError, TimeoutError):
         return ""
 
-@router.post("/api/action")
+@router.post("/api/action",response_model=contracts.Decision,response_model_exclude_none=True)
 async def action(body: Input,request: Request,response: Response):
     response.headers["Cache-Control"]="no-store"
-    result=present(decide(body.text), DISPLAY)
+    result=evaluate(request,body.text,DISPLAY)
     if result["status"]=="card":
         result["intro"]=await opening(request.app.state.model_client)
     return result

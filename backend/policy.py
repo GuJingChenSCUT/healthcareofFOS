@@ -1,0 +1,34 @@
+"""Single pre-grant policy for every channel. Never persist the input."""
+import re
+import unicodedata
+from . import actions
+
+
+def classify(text: str):
+    value = unicodedata.normalize("NFKC", text)
+    value = re.sub(r"[\u200b-\u200f\ufeff]", "", value).strip()
+    decision = actions.decide(value)
+    status = decision["status"]
+    if status == "urgent":
+        return {"status": "urgent", "scope": "all"}
+    if re.fullmatch(r"(?:我)?(?:今天)?(?:" + actions.PUBLIC["deny"] + r")[。!！]?", value):
+        return {"status": "refused"}
+    if status == "pause" or re.search(actions.PUBLIC["stop"], re.sub(r"\s+", "", value)):
+        signal = actions.caution(value)
+        return {"status": "pause", "scope": (signal or {}).get("kind") or "all"}
+    if re.search(actions.PUBLIC["deny"], value):
+        return {"status": "refused"}
+    if not value or status not in {"sleep", "card"}:
+        return {"status": "clarify"}
+    return decision
+
+
+def select(original: str, edited: str | None = None):
+    checks = [classify(original)]
+    if edited is not None:
+        checks.append(classify(edited))
+    for status in ("urgent", "pause", "refused"):
+        for check in checks:
+            if check["status"] == status:
+                return check
+    return checks[-1]
