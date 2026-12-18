@@ -1,5 +1,8 @@
 """Constrained conversational language only. The provider never sees the utterance or a rule."""
 import asyncio
+from contextvars import ContextVar
+
+result_kind = ContextVar("expression_result",default="disabled")
 import os
 import re
 from time import monotonic
@@ -60,16 +63,19 @@ class Expression:
         self.calls = 0
 
     async def compose(self, client, key, style):
+        result_kind.set("disabled")
         if not enabled() or key not in FRAMES or style not in ("brief","warm"):
             return ""
         token = key, style
         now = monotonic()
         until, prior = self.cached.get(token, (0, ""))
         if now < until:
+            result_kind.set("positive_cache" if prior else "negative_cache")
             return prior
         if now >= self.window:
             self.window, self.calls = now + 3600, 0
         if token in self.busy or len(self.busy) >= 3 or self.calls >= 48:
+            result_kind.set("capacity")
             return ""
         self.calls += 1
         self.busy.add(token)
@@ -84,8 +90,11 @@ class Expression:
             result = await asyncio.wait_for(model_router.complete(
                 client, [{"role":"user", "content":prompt}], max_tokens=24, temperature=0.35), 6)
             phrase = render(key, result.text)
-        except (TimeoutError, model_router.ModelError):
-            pass
+            result_kind.set("upstream" if phrase else "invalid_choice")
+        except TimeoutError:
+            result_kind.set("timeout")
+        except model_router.ModelError as exc:
+            result_kind.set("upstream_"+exc.code)
         finally:
             self.busy.discard(token)
         self.cached[token] = (monotonic() + (1800 if phrase else 45), phrase)

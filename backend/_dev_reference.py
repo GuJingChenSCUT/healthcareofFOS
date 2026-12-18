@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
+from . import contracts
 from .consultation import router as consultation
 from .actions import router as actions, PRIVATE
 from .model_router import ModelError, Reply, complete
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="床边健康顾问", lifespan=lifespan)
+contracts.install(app)
 app.include_router(consultation)
 app.include_router(actions)
 app.include_router(sleep_records)

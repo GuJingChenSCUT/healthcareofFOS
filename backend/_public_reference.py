@@ -12,11 +12,11 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import actions, phrasing, voice
+from . import contracts, actions, phrasing, voice
 
 BASE = "/bedside-api"
 SITE = "https://gujingchenscut.github.io"
-RELEASE = "1.1.0"
+RELEASE = "1.1.1-rc.1"
 MAX_JSON = 8192
 ORIGINS = {SITE}
 for origin in os.getenv("BEDSIDE_ORIGINS", "").split(","):
@@ -137,36 +137,43 @@ async def fields(request, keys):
         raise HTTPException(400, "请核对输入") from None
 
 
-@app.get(BASE+"/status")
+@app.get(BASE+"/status",response_model=contracts.Status)
 async def status():
     return {"release":RELEASE, "mode":"online" if actions.PRIVATE else "example",
             "voice":app.state.asr, "expression":phrasing.enabled()}
 
 
-@app.post(BASE+"/action")
+@app.post(BASE+"/action",response_model=contracts.Decision,response_model_exclude_none=True)
 async def action(request:Request):
     text=(await fields(request, ["text"]))["text"]
     if len(text)>1600:
         return error(413)
-    return present(actions.decide(text), app.state.display)
+    return actions.evaluate(request, text, app.state.display)
 
 
-@app.post(BASE+"/express")
+@app.post(BASE+"/express",response_model=contracts.Expression,response_model_exclude_none=True)
 async def express(request:Request):
     inputs=await fields(request,["scene","style"])
     if inputs["scene"] not in phrasing.FRAMES or inputs["style"] not in ("brief","warm"):
         return error(400)
     line=await app.state.words.compose(app.state.client, inputs["scene"], inputs["style"])
+    request.state.outcome = phrasing.result_kind.get()
     return {"text":line, "ai":bool(line)}
 
 
-@app.post(BASE+"/voice")
+@app.post(BASE+"/voice",response_model=contracts.Transcript,response_model_exclude_none=True)
 async def transcribe(request:Request):
     if not app.state.asr:
         return error(503)
     audio=await read_bytes(request,"application/octet-stream",voice.MAX_BYTES)
     try:
         text=await run_in_threadpool(voice.transcribe, audio)
-        return {"text":text[:1600]}
+        if len(text)>1600:
+            return error(413)
+        return {"text":text}
     except HTTPException as exc:
         return error(exc.status_code)
+
+
+# Outermost middleware also covers CORS preflight and early errors.
+contracts.install(app)
