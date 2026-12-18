@@ -27,6 +27,17 @@ CREATE TABLE IF NOT EXISTS sessions(
     revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0,1))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_occupant ON sessions(device) WHERE revoked=0;
+CREATE TABLE IF NOT EXISTS grants(
+    id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES people(owner),
+    sid TEXT NOT NULL REFERENCES sessions(sid), turn INTEGER NOT NULL,
+    version TEXT NOT NULL, rule_ref TEXT NOT NULL, deadline INTEGER NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('issued','revoked','completed')),
+    UNIQUE(owner,turn)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_grant ON grants(owner) WHERE state='issued';
+CREATE TABLE IF NOT EXISTS clearances(
+    evidence TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES people(owner), turn INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit(
     seq INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL,
     at INTEGER NOT NULL, kind TEXT NOT NULL, turn INTEGER NOT NULL
@@ -83,6 +94,7 @@ class Store:
                    (self.now(), kind, owner))
 
     def revoke(self, db, sid, owner):
+        db.execute("UPDATE grants SET state='revoked' WHERE sid=? AND state='issued'", (sid,))
         db.execute("UPDATE sessions SET revoked=1 WHERE sid=?", (sid,))
         db.execute("""UPDATE people SET active_session=NULL, turn=turn+1, phase='idle'
                       WHERE owner=? AND active_session=?""", (owner, sid))
@@ -124,3 +136,80 @@ class Store:
         with self.transaction() as db:
             s = self.auth(db, token, device)
             self.revoke(db, s["sid"], s["owner"])
+
+    def _invalidate(self, db, owner):
+        db.execute("UPDATE grants SET state='revoked' WHERE owner=? AND state='issued'", (owner,))
+
+    def start(self, token, device, kind):
+        from .wire import Ack, Start
+        Start(kind=kind)
+        with self.transaction() as db:
+            s = self.auth(db, token, device)
+            self._invalidate(db, s["owner"])
+            db.execute("UPDATE people SET turn=turn+1, active_session=?, phase=? WHERE owner=?",
+                       (s["sid"], "idle" if kind == "cancel" else "open", s["owner"]))
+            self.record(db, s["owner"], "begin:" + kind)
+            return Ack(turn=s["turn"]+1, revoked=True, blocked=s["blocked"])
+
+    def _block(self, db, s, status, scope):
+        self._invalidate(db, s["owner"])
+        if s["blocked"] == "urgent":
+            status = "urgent"
+        db.execute("""UPDATE people SET blocked=?, scope=?, phase='blocked', turn=turn+1,
+                      active_session=NULL WHERE owner=?""", (status, scope, s["owner"]))
+        self.record(db, s["owner"], status)
+        return status
+
+    def restrict(self, token, device, signal):
+        from .policy import classify
+        decision = classify(signal.text) if signal.text else {}
+        status = "urgent" if "urgent" in (signal.status, decision.get("status")) else "pause"
+        with self.transaction() as db:
+            s = self.auth(db, token, device)
+            return self._block(db, s, status, decision.get("scope", "all"))
+
+    def release(self, owner, turn, proof, verifier=None):
+        # Internal only. A trusted reviewer must bind the full scope, turn and unique reference.
+        if verifier is None or not proof or verifier(owner, turn, proof) is not True:
+            fail(403)
+        with self.transaction() as db:
+            changed = db.execute("""UPDATE people SET blocked=NULL, scope=NULL, phase='idle',
+                active_session=NULL, turn=turn+1 WHERE owner=? AND turn=? AND blocked IS NOT NULL""",
+                (owner, turn)).rowcount
+            if changed != 1:
+                fail()
+            db.execute("INSERT INTO clearances VALUES(?,?,?)", (digest(proof), owner, turn))
+            self.record(db, owner, "cleared")
+
+    def decide(self, token, device, request, wording, *, evaluate=None):
+        from . import actions, policy, wire
+        # First authenticate without holding a write lock during rule evaluation.
+        def check(db):
+            s = self.auth(db, token, device)
+            if (s["active_session"] != s["sid"] or request.turn != s["turn"] or s["phase"] != "open"):
+                fail()
+            return s
+
+        with self.transaction() as db:
+            check(db)
+        candidate = (evaluate or policy.select)(request.original, request.edited)
+        turn, status = request.turn, candidate["status"]
+        with self.transaction() as db:
+            s = check(db)
+            owner = s["owner"]
+            if status in ("urgent", "pause"):
+                outcome = self._block(db, s, status, candidate["scope"])
+                return wire.Block(turn=turn, status=outcome)
+            db.execute("UPDATE people SET phase='answered' WHERE owner=?", (owner,))
+            if s["blocked"] or status != "card":
+                return wire.Block(turn=turn, status=s["blocked"] or status)
+            if actions.fingerprint() != actions.VERSION:
+                fail(503)
+            visible = actions.present(candidate, actions.DISPLAY)
+            card = wire.Action(**visible, decision=secrets.token_hex(16), turn=turn,
+                               intro=wording[0], source=wording[1])
+            db.execute("INSERT INTO grants VALUES(?,?,?,?,?,?,?,'issued')",
+                       (card.decision, owner, s["sid"], turn, actions.VERSION,
+                        actions.identity(candidate), self.now()+90))
+            self.record(db, owner, "issued")
+            return card
