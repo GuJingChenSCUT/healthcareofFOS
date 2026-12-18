@@ -18,18 +18,32 @@ def normalized(text):
     return re.sub(r"[\u200b-\u200f\ufeff]", "", unicodedata.normalize("NFKC", text)).strip()
 
 
+def safety_copy(text):
+    # A second, veto-only reading of dictated or pasted text. Keep the
+    # original for clause boundaries, identity, consent and registry lookup.
+    return "".join(c for c in text if unicodedata.category(c) not in {"Cf", "Cc", "Mn"}
+                   and not c.isspace() and not unicodedata.category(c).startswith("P"))
+
+
 def classify(text: str, *, reviewed_nap=False):
     value = normalized(text)
+    compact = safety_copy(value)
+    if compact != value and actions.emergency_now(compact):
+        return {"status": "urgent", "scope": "all"}
     decision = actions.decide(value)
     status = decision["status"]
     if status == "urgent":
         return {"status": "urgent", "scope": "all"}
+    if compact != value:
+        warning = actions.caution(compact)
+        if warning or re.search(actions.PUBLIC["stop"], compact):
+            return {"status": "pause", "scope": (warning or {}).get("kind") or "all"}
     if re.fullmatch(r"(?:我)?(?:今天)?(?:" + actions.PUBLIC["deny"] + r")[。!！]?", value):
         return {"status": "refused"}
     if status == "pause" or re.search(actions.PUBLIC["stop"], re.sub(r"\s+", "", value)):
         signal = actions.caution(value)
         return {"status": "pause", "scope": (signal or {}).get("kind") or "all"}
-    if re.search(actions.PUBLIC["deny"], value):
+    if re.search(actions.PUBLIC["deny"], value) or re.search(actions.PUBLIC["deny"], compact):
         return {"status": "refused"}
     if re.search(r"午(?:睡|休)", value):
         if (reviewed_nap is True and status == "card" and

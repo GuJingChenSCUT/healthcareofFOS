@@ -131,3 +131,19 @@ test('emergency takes priority over a bad quality flag and close clears the time
     assert(!d.transcript(id,regular,true));assert.equal(t.scheduled.size,0);
   }
 });
+
+test('formatting cannot conceal a stop on typed input or a low-quality partial',async()=>{
+  for(const mark of ['\u2060','\u00ad','\n','/','、','－','。','，','\u202e','\ufe0f']){
+    for(const [text,want] of [['胸'+mark+'痛，想运动','urgent'],['医嘱禁'+mark+'止负重，我想运动','pause']]){
+      assert.equal(bedsideGate(text),want);
+      const x=rig(),id=x.device.beginVoice();
+      assert(await x.device.ready(id));
+      assert(x.device.transcript(id,text,false,'clipped'));
+      assert.equal(x.view().status,want);
+      assert(!x.device.transcript(id,regular,true));
+      assert.equal(x.events(),0);
+    }
+    assert.equal(bedsideGate('我不'+mark+'想运动'),'refused');
+    assert.notEqual(bedsideGate('没有胸'+mark+'痛'),'urgent');
+  }
+});
