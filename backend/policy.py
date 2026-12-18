@@ -18,6 +18,9 @@ def classify(text: str):
         return {"status": "pause", "scope": (signal or {}).get("kind") or "all"}
     if re.search(actions.PUBLIC["deny"], value):
         return {"status": "refused"}
+    # Nap intent has two competing historical labels. Preserve the raw result for QA.
+    if re.search(r"午(?:睡|休)", value):
+        return {"status": "clarify"}
     if not value or status not in {"sleep", "card"}:
         return {"status": "clarify"}
     return decision
