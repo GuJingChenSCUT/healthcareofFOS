@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sqlite3
 import tempfile
+import time
 
 from .authority import SCHEMA, Store
 
@@ -16,6 +17,66 @@ def cut(db):
             for name in ["people","sessions","grants","grant_info","ke_index","clearances","events"]}
     rows["audit"]=[list(row) for row in audit]
     return len(audit),sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+
+
+def verify_links(db):
+    """Foreign keys alone do not enforce subject identity or receipt semantics."""
+    checks = (
+        """SELECT 1 FROM grants g
+           LEFT JOIN sessions s ON s.sid=g.sid
+           LEFT JOIN people p ON p.owner=g.owner
+           LEFT JOIN grant_info i ON i.id=g.id
+           LEFT JOIN events e ON e.decision=g.id
+           WHERE s.owner IS NOT g.owner OR p.owner IS NULL OR i.id IS NULL
+              OR (g.state='completed') != (e.decision IS NOT NULL)
+              OR (e.decision IS NOT NULL AND (e.owner!=g.owner OR e.kind!='complete'))
+              OR (g.state='issued' AND (s.revoked!=0 OR p.blocked IS NOT NULL
+                  OR p.phase!='answered' OR p.turn!=g.turn OR p.active_session IS NOT g.sid))
+           LIMIT 1""",
+        """SELECT 1 FROM people p LEFT JOIN sessions s ON s.sid=p.active_session
+           WHERE p.active_session IS NOT NULL AND
+                 (s.owner IS NOT p.owner OR s.revoked!=0 OR p.blocked IS NOT NULL)
+           LIMIT 1""",
+        """SELECT 1 FROM events r LEFT JOIN events target
+           ON target.event=r.target AND target.owner=r.owner
+           WHERE r.kind='reverse' AND (target.kind IS NOT 'complete' OR target.rowid>=r.rowid)
+           LIMIT 1""",
+    )
+    for query in checks:
+        if db.execute(query).fetchone():
+            raise ValueError("Ledger ownership or receipt mismatch")
+
+
+def capture(store, destination, *, timeout=5.0):
+    """Bounded online copy into a new snapshot. Caller retains the returned cut separately."""
+    destination = Path(destination)
+    if destination.exists() or timeout <= 0:
+        raise ValueError("New snapshot target and positive timeout required")
+    store.ensure_active()
+    _eligible(store.path, destination)
+    until = time.monotonic() + timeout
+
+    def check(*_):
+        if time.monotonic() >= until:
+            raise TimeoutError("Snapshot deadline reached")
+        store.ensure_active()
+
+    with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
+        path = Path(folder)/"copy.db"
+        with closing(store.connect(0)) as live, closing(sqlite3.connect(path)) as staged:
+            live.execute("PRAGMA query_only=ON")
+            live.backup(staged, pages=128, progress=check, sleep=0.02)
+            _schema(staged)
+            if (staged.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
+                    or staged.execute("PRAGMA foreign_key_check").fetchone()):
+                raise ValueError("Invalid database")
+            verify_links(staged)
+            mark = cut(staged)
+            staged.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        check()
+        _eligible(store.path, destination)
+        os.link(path, destination)
+    return mark
 
 
 def recover(snapshot, authoritative, destination, mark):
@@ -40,6 +101,7 @@ def recover(snapshot, authoritative, destination, mark):
                 raise ValueError("Untrusted or incomplete snapshot")
             if staged.execute("PRAGMA foreign_key_check").fetchall():
                 raise ValueError("Referential integrity failed")
+            verify_links(staged)
             for owner, in staged.execute("SELECT owner FROM people"):
                 n=0
                 for kind, recorded in staged.execute("SELECT kind,balance FROM events WHERE owner=? ORDER BY rowid",
@@ -54,6 +116,7 @@ def recover(snapshot, authoritative, destination, mark):
                 staged.execute("UPDATE grants SET state='revoked' WHERE state='issued'")
                 staged.execute("UPDATE people SET active_session=NULL,phase='idle',turn=turn+1")
                 staged.execute("INSERT INTO audit(owner,at,kind,turn) SELECT owner,unixepoch(),'recovery',turn FROM people")
+            verify_links(staged)
             staged.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         # Link without replacing an existing target.
         _eligible(snapshot, authoritative, destination)
