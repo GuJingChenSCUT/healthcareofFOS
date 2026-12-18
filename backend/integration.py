@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, Header, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from . import actions, contracts, local_help, registry, surface, wire
-from .containment import HELP
+from .containment import HELP, legacy_request, retired_response
 from .authority import QueueTimeout, Store, fail
 from .expression import expression
 
@@ -28,6 +28,10 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
                 or request.url.hostname not in {"127.0.0.1", "localhost", "testserver"}
                 or (origin and origin != str(request.base_url).rstrip("/"))):
             return JSONResponse({"status":"denied"}, 403, headers={"Cache-Control":"no-store"})
+        if legacy_request(request):
+            result = retired_response(request)
+            result.headers["X-Request-ID"] = uuid4().hex
+            return result
         if store.suspended() and request.url.path != "/live":
             headers = {"Cache-Control":"no-store", "X-Request-ID":uuid4().hex,
                        "X-Content-Type-Options":"nosniff", "Referrer-Policy":"no-referrer"}

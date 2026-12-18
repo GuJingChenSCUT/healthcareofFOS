@@ -11,11 +11,20 @@ if sha256(HELP).hexdigest() != "df91f24cada492255d898500ce0f84fbef92b6a58f34f1d9
     raise RuntimeError("Unverified help artifact")
 
 PATHS = {"/", "/index.html", "/bedside", "/bedside/", "/one-thing/", "/one-thing/index.html",
+         "/one-thing", "/healthcareofFOS/", "/healthcareofFOS/one-thing/",
+         "/healthcareofFOS/index.html", "/healthcareofFOS/one-thing/index.html",
          "/bedside/index.html", "/bedside/one-thing/", "/bedside/one-thing/index.html"}
 
 
-@app.middleware("http")
-async def gate(request: Request, call_next):
+def legacy_request(request: Request):
+    path = request.url.path
+    if path == "/":
+        return any(key in request.query_params for key in ("start", "demo", "model"))
+    return path in PATHS or path == "/enter" or path.startswith((
+        "/api/", "/bedside-api/", "/bedside/", "/web/", "/one-thing/", "/v2/", "/healthcareofFOS/"))
+
+
+def retired_response(request: Request):
     if request.method in {"GET", "HEAD"} and request.url.path in PATHS:
         response = HTMLResponse(HELP if request.method == "GET" else b"")
     else:
@@ -23,3 +32,8 @@ async def gate(request: Request, call_next):
     response.headers.update({"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                              "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY"})
     return response
+
+
+@app.middleware("http")
+async def gate(request: Request, call_next):
+    return retired_response(request)

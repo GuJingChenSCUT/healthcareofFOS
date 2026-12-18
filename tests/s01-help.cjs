@@ -21,6 +21,10 @@ const paths = [
   ['large-text', '/?demo=1', 'large'], ['narrow-large', '/', 'large'], ['offline', '/?demo=1', 'offline'],
   ['local-root', 'docs/index.html', 'file'],
   ['local-legacy', 'docs/one-thing/index.html', 'file'],
+  ['local-old-signin', 'deploy/entry.html', 'file'],
+  ['local-old-prototype', '三引擎/评审/早期原型.html', 'file'],
+  ['local-three-web', '三引擎/web/index.html', 'file'],
+  ['local-three-static', '三引擎/static/index.html', 'file'],
   ['local-demo', 'output/床边顾问-点选体验.html', 'file']
 ];
 

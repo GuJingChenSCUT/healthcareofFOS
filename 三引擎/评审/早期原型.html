@@ -1,1109 +1,145 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>就这一件 · 三引擎生活手记</title>
-<link rel="icon" href="data:,">
-<style>
-:root {
-  --ink:#182f29; --muted:#626d65; --line:#dedfd3; --paper:#fffef8; --green:#15543f;
-  --tint:#e4f1e7; --nut:#975812; --nut-bg:#faedcf; --mov:#206545; --mov-bg:#e1f1df;
-  --rec:#435594; --rec-bg:#e7ebfa; --red:#9b422e;
-  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
-  font:16px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-}
-* { box-sizing:border-box }
-body { margin:0; color:var(--ink); background:radial-gradient(ellipse at 60% 10%,#f9f8ef,transparent 65%),#efece1;
-  min-height:100vh; padding:0 28px 32px }
-button,textarea { font:inherit; color:inherit; -webkit-tap-highlight-color:transparent }
-button { border:0; background:none; padding:0; cursor:pointer; transition:background .15s,color .15s,box-shadow .15s }
-button:disabled { opacity:.45; cursor:default }
-button:focus-visible,summary:focus-visible,a:focus-visible { outline:3px solid #e09847; outline-offset:3px }
-button:active:not(:disabled) { transform:translateY(1px) }
-button.primary,button.soft,button.alt { border-radius:12px; min-height:48px; padding:11px 20px; font-weight:600; line-height:1.4 }
-button.primary { background:var(--green); color:white; box-shadow:0 2px 3px #20443413 }
-button.primary:hover:enabled { background:#0d4230 }
-button.alt { border:1px solid #c7d4c7; color:var(--green) }
-button.soft,button.alt:hover,button.example:hover { background:#e5efe4; color:#174e37 }
-button.soft:hover { background:#dae8d7 }
-button.minor,a.minor { color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:4px; text-decoration-color:#a1a99c; padding:6px 4px }
-button.minor:hover,a.minor:hover { color:#15543f }
-a { color:var(--green) }
-[hidden] { display:none!important }
-header,.workspace,body>footer { max-width:1090px; margin:auto }
-header,.between { display:flex; justify-content:space-between; align-items:center; gap:12px }
-header { padding:clamp(22px,5vh,55px) 4px 24px }
-.brand { display:flex; align-items:center; gap:12px; font:700 25px var(--serif); letter-spacing:.03em }
-#reset { margin-left:auto }
-header > * { white-space:nowrap }
-.brand small { border-left:1px solid #adb8ab; padding-left:14px; color:#505e51; font:14px/1.1 "Microsoft YaHei",sans-serif; letter-spacing:.12em }
-.flower { display:block; position:relative; width:35px; height:30px }
-.flower i { width:14px; height:19px; position:absolute; top:11px; left:1px; transform:skewX(13deg) rotate(-14deg); border-radius:100% 10% 85% 20%; background:#dd942d }
-.flower i:nth-child(2) { top:0; left:12px; transform:rotate(28deg); background:#2a734b }
-.flower i:nth-child(3) { left:20px; top:14px; transform:rotate(47deg); background:#6a7abc }
-.workspace { display:grid; grid-template-columns:1.02fr 1fr; box-shadow:0 14px 44px #4d422310,0 2px 6px #44331209;
-  background:var(--paper); border:1px solid #dedacc; border-radius:24px; position:relative }
-.panel { min-width:0; padding:clamp(25px,3vw,44px); scroll-margin-top:14px }
-#activity { border-right:1px dashed #d6d2c1; min-height:562px; animation:enter .2s ease-out }
-#journal { background:linear-gradient(118deg,#39280304,transparent 10%),#fbfaf3; border-radius:0 24px 24px 0 }
-h1,h2,h3,p,figure { margin:0 }
-h1,h2 { font-family:var(--serif); letter-spacing:-.02em; font-weight:700; line-height:1.4; text-wrap:pretty }
-h1 { font-size:clamp(26px,2.1vw,32px); margin:12px 0 8px }
-h2 { font-size:23px }
-h3 { font-size:16px }
-.kicker { color:var(--red); font-size:13px; letter-spacing:.06em; font-weight:600; display:flex; align-items:center; gap:8px }
-.kicker:before { content:''; height:2px; width:19px; background:#ba6242 }
-.sub { font-size:15px; color:var(--muted); margin:6px 0 20px }
-.caption { color:var(--muted); font-size:13px; line-height:1.65 }
-.actions { margin-top:20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap }
-.actions .primary { flex:1 1 auto }
-.full { width:100% }
-.center { text-align:center }
-#entry { position:relative; border:1px solid #ccd5c6; border-radius:15px; background:#f8f8ee; margin-top:23px; overflow:hidden }
-#entry:focus-within { box-shadow:0 0 0 2px #69957d80; border-color:transparent }
-textarea { outline:0; width:100%; display:block; background:transparent; border:0; padding:16px 18px 6px; resize:vertical;
-  min-height:94px; line-height:1.65; font-size:16px; color:#132e23 }
-textarea::placeholder { color:#6f796d }
-.micline { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin:12px 0; font-size:13px }
-#entry .micline { margin:0; padding:8px 12px 13px; justify-content:space-between }
-.mic { display:inline-flex; gap:10px; align-items:center; justify-content:center; min-height:40px;
-  padding:8px 17px; color:var(--green); border-radius:24px; font-weight:700; background:#e0ecde; font-size:14px }
-.mic:hover { background:#cfe4ce }
-.mic.live { color:var(--red); background:#f9e7d8 }
-.wave { display:flex; align-items:center; gap:2px }
-.wave i { display:block; height:8px; width:3px; border-radius:2px; background:currentColor }
-.wave i:nth-child(2),.wave i:nth-child(4) {height:14px}
-.wave i:nth-child(3) {height:21px}
-.live .wave i { animation:listen .4s alternate infinite }
-.live .wave i:nth-child(even) { animation-delay:-.3s }
-.micline progress { width:60px; height:6px; accent-color:var(--green) }
-#voiceNote { font-size:13px; color:var(--green); flex:1 1 100% }
-#voiceNote:empty,#notice:empty { display:none }
-#notice { padding:10px 13px; color:#803925; background:#fff0de; border-radius:10px; margin-top:12px; font-size:14px }
-.examples-title { display:flex; gap:12px; align-items:center; margin:22px 0 7px; font-size:13px; color:var(--muted) }
-.examples-title:after { content:''; flex:1; height:1px; background:var(--line) }
-.example { display:flex; align-items:center; text-align:left; gap:10px; width:100%; padding:9px 10px; font-size:14px; border-radius:10px; color:#364c42; line-height:1.6 }
-.example:before { content:''; flex:none; width:8px; height:8px; border-radius:50%; background:var(--tone) }
-.example:after { content:'↗'; font-size:15px; color:var(--muted); margin-left:auto }
-.example:hover:after { color:#104631 }
-.inline-help { margin:14px 0 0 }
-.pill { display:inline-block; padding:3px 10px; color:#665b43; background:#efeada; font-size:12px; border-radius:6px; white-space:nowrap }
-.nut { --tone:var(--nut); --shade:var(--nut-bg) }
-.mov { --tone:var(--mov); --shade:var(--mov-bg) }
-.rec { --tone:var(--rec); --shade:var(--rec-bg) }
-.chip { display:inline-block; font-size:13px; padding:3px 10px; font-weight:600; color:var(--tone); background:var(--shade); border-radius:8px }
-.quote { border-left:3px solid #bf8963; margin:14px 0 20px; padding:6px 13px; color:#435748; background:#f8f4e7; font-size:14px; overflow-wrap:anywhere; max-height:130px; overflow:auto }
-.rating { margin-top:15px }
-.rating .quote-text { flex:1; overflow-wrap:anywhere; font-size:14px; max-height:76px; overflow:auto }
-.options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:8px }
-.options button { min-height:44px; font-size:14px; color:#475c50; background:#fffffb; border:1px solid #cdd6ca; border-radius:10px; padding:7px 1px }
-.options button:hover { border-color:var(--tone,var(--green)) }
-.options button[aria-pressed=true] { color:var(--tone,var(--green)); border-color:var(--tone,var(--green)); background:var(--shade,var(--tint)); font-weight:700; box-shadow:inset 0 0 0 1px currentColor }
-.mini { display:block; font-size:12px; font-weight:normal }
-.direction { margin:14px 0 18px; line-height:1.8; font-size:16px; text-wrap:pretty }
-.direction strong { color:var(--tone) }
-.rating .target { color:var(--tone); font-size:14px; margin-top:4px }
-.action-card { border-radius:16px; background:var(--shade); padding:22px 23px; color:var(--ink); margin:18px 0 20px }
-.action-card .between { font-size:13px; color:var(--tone); font-weight:600 }
-.action-card h2 { margin:10px 0; font-size:25px }
-.action-card p { color:#273e38 }
-.action-card .check { border-top:1px solid #172d2725; margin-top:18px; padding-top:12px; font-size:14px }
-.action-card .minor { color:var(--tone); padding:0 }
-aside details { margin:17px 0 0; font-size:13px; color:var(--muted); overflow-wrap:anywhere }
-summary { cursor:pointer; padding:5px 0 }
-.meter { height:6px; border-radius:5px; background:#e5e6d8; overflow:hidden; margin:16px 0 }
-.meter i { display:block; background:#468962; border-radius:6px; height:100%; width:var(--progress); transition:width .5s }
-.meter i.fill { animation:fill .65s cubic-bezier(.2,.75,.25,1) both }
-.stamp { height:56px; width:56px; display:grid; place-items:center; font:700 30px var(--serif); color:var(--green); border:2px solid; border-radius:50%; outline:1px solid; outline-offset:-5px; transform:rotate(-11deg); margin-bottom:19px; animation:stamp .35s }
-.rating-note { margin:16px 0; padding:14px; background:#f4f3ea; border-radius:12px }
-.dashline { border:0; border-bottom:1px dashed #d7d6c9; margin:22px 0 }
-#journal .medals { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; gap:10px; margin:24px 0 22px }
-.medal { background:var(--shade); color:var(--tone); border-radius:17px; padding:16px 0 14px; font-size:14px; position:relative }
-.medal b { font-family:var(--serif); font-size:22px; line-height:1; display:block; margin-top:5px; font-variant-numeric:tabular-nums }
-.medal .art { height:40px; width:50px; margin:0 auto 6px; position:relative }
-.art * { display:block; position:absolute }
-.nut .art i { left:5px; top:19px; width:40px; height:17px; background:#db9235; border-radius:3px 3px 21px 21px; transform:rotate(-6deg) }
-.nut .art i:after { content:''; position:absolute; width:17px; height:3px; background:#ae672c; border-radius:3px; left:11px; bottom:-2px }
-.nut .art u { background:#75a15d; width:15px; height:11px; left:10px; top:7px; border-radius:2px 12px; transform:rotate(3deg) }
-.nut .art em { background:#3e7846; width:17px; height:13px; left:26px; top:3px; border-radius:14px 2px; transform:rotate(-7deg) }
-.mov .art i { width:33px; height:19px; left:10px; top:12px; background:#4a9065; border-radius:5px 16px 5px 5px; transform:rotate(-25deg) }
-.mov .art i:before { content:''; position:absolute; width:24px; height:11px; background:#4a9065; bottom:0; right:-5px; border-radius:0 13px 5px 0 }
-.mov .art i:after { content:''; position:absolute; left:0; bottom:2px; width:38px; height:3px; background:#eff6d6; border-bottom:2px solid #2a6847 }
-.mov .art u,.mov .art em { width:8px; height:2px; left:0; top:15px; border-radius:1px; background:#74a96a }
-.mov .art em { left:4px; top:10px; width:9px }
-.rec .art i { left:7px; top:2px; width:34px; height:34px; border-radius:50%; background:#6b7ab6 }
-.rec .art i:after { content:''; position:absolute; left:11px; top:-6px; width:30px; height:30px; border-radius:50%; background:var(--shade) }
-.rec .art u:after,.rec .art em:after { content:'✦'; color:#6576b4; font:18px serif }
-.rec .art u { text-decoration:none; left:31px; top:-2px }
-.rec .art em { left:40px; top:15px; transform:scale(.6) }
-.medal.done:after { content:'✓'; position:absolute; top:7px; right:8px; display:grid; place-items:center; width:18px; height:18px; background:var(--tone); color:white; font:700 12px system-ui; border-radius:50%; animation:stamp .4s }
-.table-title { align-items:baseline; margin-bottom:10px }
-.table-title b { font-size:14px }
-.table-title .score { color:var(--green); font-weight:700; font-size:17px; font-variant-numeric:tabular-nums }
-table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; text-align:center }
-table.log { table-layout:fixed }
-th { color:var(--muted); font-weight:500; font-size:13px }
-th,td { padding:12px 3px; border-bottom:1px solid var(--line) }
-th:first-child,td:first-child { text-align:left; width:33%; padding-left:6px; font-size:13px; overflow-wrap:anywhere }
-th:last-child,td:last-child { width:19%; font-weight:600 }
-td span { display:inline-block; padding:1px 4px; border-radius:5px; white-space:nowrap; font-size:14px }
-td.impact span { background:var(--shade); color:var(--tone); font-weight:700 }
-tr.finish { color:var(--green); background:#e6efe1; font-weight:700 }
-td em { display:block; font-size:11px; font-style:normal; color:var(--muted) }
-thead { background:#f0efe6 }
-#journal .note { margin:16px 0 0; font-size:13px; color:var(--muted) }
-#journal .soft { width:100%; margin-top:18px; min-height:42px; font-size:14px }
-body>footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; padding:16px 5px 0; gap:8px; font-size:13px; color:var(--muted) }
-dialog { border:1px solid var(--line); border-radius:20px; color:var(--ink); background:var(--paper); padding:25px 30px; width:min(1050px,95vw); max-height:90vh }
-dialog::backdrop { background:#10291d70 }
-#guide .scroller { overflow:auto; max-height:56vh }
-#guide table { min-width:820px; text-align:left; font-size:14px }
-#guide th { position:sticky; top:0; background:#e5eedf; color:var(--ink) }
-#guide th,#guide td { width:auto; padding:9px 8px; font-weight:400 }
-#guide td:first-child { font-size:13px; min-width:138px }
-#guide td:nth-child(2) { white-space:nowrap }
-#guide small { display:block; color:var(--muted); font-size:12px }
-#guide .sub { margin:13px 0 }
-@keyframes enter { from { opacity:0; transform:translateY(4px) } }
-@keyframes listen { from { transform:scaleY(.45) } to { transform:scaleY(1.1) } }
-@keyframes stamp { from { opacity:0; scale:1.45 } to { opacity:1; scale:1 } }
-@keyframes fill { from { width:var(--old) } }
-@media(max-width:930px) {
-  body { padding:0 16px 24px } .panel { padding:24px 20px } h1 { font-size:25px }
-  th:first-child,td:first-child { width:31% } td span { padding:1px 2px; font-size:13px }
-}
-@media(max-width:780px) {
-  body { padding:0 12px 20px } header,.workspace,body>footer { max-width:560px }
-  header { padding:20px 4px 16px } .brand { font-size:21px; gap:8px } .brand small { font-size:12px; padding-left:8px }
-  .workspace { display:block; border-radius:19px } #activity { min-height:0; border:0; border-bottom:1px dashed #c8cbbb }
-  .panel { padding:22px 18px } #journal { border-radius:0 0 19px 19px } #journal .medals { margin:18px 0 }
-  .medal { padding:10px 0 12px } #guide { padding:18px } .example { padding:10px 4px }
-  .options button { font-size:14px } .action-card { padding:18px }
-  .brand small { display:none }
-  #guide .scroller { max-height:43dvh }
-  #guide table { min-width:0 }
-  #guide thead { display:none }
-  #guide tr,#guide td { display:block }
-  #guide tr { border-top:1px solid var(--line); padding:10px 0 }
-  #guide td { padding:3px 0; border:0 }
-  #guide td:nth-child(1),#guide td:nth-child(2) { display:inline-block; vertical-align:middle; padding-right:12px }
-  #guide td:nth-child(4) { font-weight:600 }
-}
-@media(max-width:390px) {
-  .panel { padding:20px 13px } .brand small { display:none }
-  th:first-child,td:first-child { font-size:12px; width:29%; padding-left:2px }
-  th,td { padding:10px 1px; font-size:12px } td span { padding:2px; font-size:12px }
-  .options button { font-size:13px } button.primary,button.soft,button.alt { padding:10px 13px }
-  h1 { font-size:23px } .actions { gap:7px } .sub { font-size:14px }
-  header { gap:5px }
-  .brand { font-size:18px; gap:6px }
-  header .minor { font-size:13px; padding:6px 2px }
-}
-@media(prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }
-</style>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-z7+xNVXjiuobEbll3OV/U9OHix0Nh68arvUvBpa7cuM='">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>紧急求助 · 床边顾问</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; color: #163b39; background: #eff6f4;
+      font: 1.125rem/1.65 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    main {
+      margin: auto; max-width: 38rem; padding: 0 1rem 2rem;
+      padding-top: max(env(safe-area-inset-top), clamp(1.2rem, 5vh, 3.5rem));
+      padding-bottom: max(env(safe-area-inset-bottom), 2rem);
+    }
+    header, .brand, .dial, summary { display: flex; align-items: center; gap: .625rem }
+    header { justify-content: space-between; margin: 0 .25rem 1.3rem; flex-wrap: wrap }
+    .brand { font-size: 1.25rem; letter-spacing: .04em; font-weight: 700 }
+    .brand svg { width: 2.2rem; height: 2.2rem }
+    .status { color: #14665b; font-size: 1rem; font-weight: 600 }
+    article {
+      border: 1px solid #d4e5df; border-radius: 1.5rem; background: white;
+      box-shadow: 0 10px 34px #17493c09; padding: clamp(1.2rem, 5vw, 2rem);
+    }
+    h1, h2, p { margin: 0 }
+    h1 { font-size: 2rem; line-height: 1.35; margin-bottom: .35rem }
+    h2 { font-size: 1.25rem; margin-bottom: .28rem }
+    .dial {
+      justify-content: center; text-decoration: none; background: #b62c35; color: white;
+      margin: 1rem 0 .8rem; padding: .8rem; font-size: 1.6rem; font-weight: 700;
+      border-radius: 1rem; line-height: 1.45;
+    }
+    .dial:hover { background: #9c1c2b }
+    .dial svg { width: 1.65rem; flex-shrink: 0 }
+    :focus-visible, h1:focus { outline: 3px solid #006a92; outline-offset: 4px }
+    .fine { font-size: 1rem; color: #465f5f }
+    section { margin-top: 1.3rem; border-top: 1px solid #d7e6e1; padding-top: 1.15rem }
+    details { background: #eaf5f2; border-radius: .9rem; margin-top: 1rem }
+    summary {
+      cursor: pointer; color: #095e54; font-weight: 650; list-style: none;
+      padding: .85rem 1rem; justify-content: space-between;
+    }
+    summary::-webkit-details-marker { display: none }
+    summary::after { content: ""; width: .5rem; height: .5rem; flex: none;
+      border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+    details[open] summary::after { transform: rotate(225deg) }
+    details p { font-size: 1.75rem; font-weight: 700; line-height: 1.45; padding: .5rem 1rem 1.2rem }
+    footer { margin: 1.2rem .55rem 0 }
+    /* Keep the number and link together when the user's text size doubles. */
+    @media (max-width: 540px) {
+      main { padding-inline: 4vw; padding-top: max(env(safe-area-inset-top), 3vh) }
+      header { gap: 4px; margin: 0 4px 16px }
+      .brand svg { width: 36px; height: 36px }
+      article { padding: 5vw; border-radius: 22px }
+      .dial { gap: 10px; margin: 16px 0 12px; padding: 13px 6px; border-radius: 16px }
+      .dial svg { width: 26px }
+    }
+    @media (max-width: 360px) {
+      main { padding-inline: 8px; padding-top: max(env(safe-area-inset-top), 12px) }
+      header { margin-bottom: 12px }
+      .brand { font-size: 1.125rem; gap: 8px }
+      article { padding: 14px }
+      h1 { font-size: 1.75rem }
+      .dial { font-size: 1.4rem }
+      summary { padding-inline: 12px }
+    }
+  </style>
 </head>
 <body>
-<header>
-  <div class="brand"><span class="flower" aria-hidden="true"><i></i><i></i><i></i></span>就这一件<small>三引擎生活手记</small></div>
-  <button class="minor" id="reset" hidden>结束并清空</button>
-  <a href="#rules" class="minor" id="openGuide">规则与计分</a>
-</header>
-<main class="workspace">
-  <section class="panel" id="activity" aria-label="这一件事"></section>
-  <aside class="panel" id="journal" aria-label="三引擎打卡前后" aria-live="polite"></aside>
-</main>
-<footer>
-  <span>试用时请用虚构内容。本轮记录只在当前页面保留。</span>
-  <span id="mode"></span>
-</footer>
-<dialog id="guide" aria-labelledby="guideTitle">
-  <div class="between"><h2 id="guideTitle">从一句话到一件事</h2><button id="closeGuide" class="alt">关闭</button></div>
-  <p class="sub">语音转写后可以修改。模型提取标准信号和原话，系统按下表查找引擎和动作。每轮每个引擎最多取一项，一次只展开一张卡。</p>
-  <div class="scroller" tabindex="0">
-    <table><thead><tr><th>标准信号与编号</th><th>引擎</th><th>情境与改善方向</th><th>本次小目标</th><th>打卡动作与完成条件</th></tr></thead><tbody id="ruleRows"></tbody></table>
-  </div>
-  <p class="sub">按本人和目标的距离自评。还差挺远记 1 分，有点差距记 2 分，基本满意记 3 分。明确说出“总是”“有点”等程度时会预选一档，由本人核对。空白代表未知。合计为本轮已确认维度之和，每项满分 3 分。每次只更新对应自评，做完一件亮一枚印记。</p>
-  <button id="download" class="soft">导出动作规则表</button>
-</dialog>
-<dialog id="clearBox"><h2>清空本轮记录？</h2><p class="sub">这会清除刚才的分享和打卡表，方便下一位家人使用。</p><div class="actions"><button class="alt" id="keep">继续本轮</button><button class="primary" id="clear">清空并重新开始</button></div></dialog>
-<!-- runtime -->
-<script type="application/json" id="actions">
-[
-  {
-    "code": "MEAL_VEG",
-    "id": "KE-007",
-    "engine": "nut",
-    "situation": "点外卖时蔬菜少",
-    "direction": "让平时的外卖也能搭上蔬菜",
-    "goal": "这顿先选到一份带菜的餐",
-    "title": "选一份带菜的餐",
-    "action": "下次点外卖时，选中一份你喜欢、配有蔬菜的餐。",
-    "done": "选中就算完成，随时可以改。",
-    "seconds": 30,
-    "alternative": [
-      "记下想吃的菜",
-      "现在写下下顿想吃的一种蔬菜。",
-      "写下菜名就完成。",
-      10
-    ],
-    "pattern": "点餐|外卖|没.{0,4}菜|蔬菜|青菜|绿叶菜|菜吃得少"
-  },
-  {
-    "code": "SNACK_CHOICE",
-    "id": "KE-008",
-    "engine": "nut",
-    "situation": "想调整下午的甜食选择",
-    "direction": "让加餐选择更从容",
-    "goal": "给下午的加餐多留一个选择",
-    "title": "记个备选加餐",
-    "action": "现在写下一个你想吃、也适合自己吃的备选加餐。",
-    "done": "写下一个名字就好。",
-    "seconds": 15,
-    "alternative": [
-      "想个备选加餐",
-      "在心里选出一种适合自己的备选加餐。",
-      "想好一种就完成。",
-      5
-    ],
-    "pattern": "甜食|想吃甜|蛋糕|奶茶|饼干|零食|加餐|下午.{0,4}饿"
-  },
-  {
-    "code": "WATER_CUE",
-    "id": "KE-009",
-    "engine": "nut",
-    "situation": "忙起来容易忘记喝水",
-    "direction": "忙的时候也容易想起喝水",
-    "goal": "让自己一抬眼就能看到水杯",
-    "title": "把水杯放到眼前",
-    "action": "现在把自己的水杯挪到一眼能看见的地方。",
-    "done": "一抬眼能看见杯子就完成。",
-    "seconds": 10,
-    "alternative": [
-      "留个水杯提示",
-      "给自己留一句“看看水杯”的便签。",
-      "便签写好就完成。",
-      10
-    ],
-    "pattern": "忘.{0,6}喝水|喝水.{0,6}(忘|少|记不)|没.{0,3}喝水|不.{0,3}喝水|水喝.{0,4}少|想不起.{0,4}喝|记不.{0,4}喝|多喝水|水杯"
-  },
-  {
-    "code": "SIT_LONG",
-    "id": "KE-011",
-    "engine": "mov",
-    "situation": "久坐后想活动一下",
-    "direction": "减少长时间保持同一个姿势的情况",
-    "goal": "让身体换个舒服的姿势",
-    "title": "换个坐姿",
-    "action": "坐着轻轻挪一挪，换到你觉得舒服的位置。",
-    "done": "在舒适范围内换一次坐姿就好。",
-    "seconds": 10,
-    "alternative": [
-      "挑个活动时机",
-      "想好这次会议或工作中，下一次能自由活动的时刻。",
-      "选定一个时刻就完成。",
-      5
-    ],
-    "pattern": "久坐|坐.{0,6}(午|久|天|小时|僵|时|动|累)|做了一下午.{0,5}僵|伏案|肩颈|脖子.{0,4}僵|颈椎|一直坐|总是坐"
-  },
-  {
-    "code": "MOVE_START",
-    "id": "KE-013",
-    "engine": "mov",
-    "situation": "下班后想活动却难开始",
-    "direction": "让下班后的活动更容易开始",
-    "goal": "给今天的活动开个头",
-    "title": "轻轻踏步",
-    "action": "现在坐稳，在舒适范围内双脚交替轻踏地面十秒。",
-    "done": "轻踏十秒就好，觉得不适随时停。",
-    "seconds": 10,
-    "alternative": [
-      "想好活动时机",
-      "选一个回家后方便活动的时刻，比如换好衣服后。",
-      "选定一个时刻就完成。",
-      5
-    ],
-    "pattern": "下班.{0,8}累|不想动|懒得动|没精神运动|没.{0,3}力气.{0,3}动|不想运动|运动.{0,4}开始"
-  },
-  {
-    "code": "MOVE_ROUTINE",
-    "id": "KE-014",
-    "engine": "mov",
-    "situation": "运动计划很难坚持",
-    "direction": "给下一次活动留个看得见的提示",
-    "goal": "让下次出门运动少一步准备",
-    "title": "摆好运动鞋",
-    "action": "现在把运动鞋放到出门看得见、也不挡路的地方。",
-    "done": "摆好一双鞋就完成。",
-    "seconds": 20,
-    "alternative": [
-      "定个活动提示",
-      "给下次想活动的时间设一个提醒。",
-      "保存提醒就完成。",
-      20
-    ],
-    "pattern": "健身卡|办卡|健身房|坚持.{0,5}(运动|锻炼)|运动.{0,5}坚持|锻炼.{0,5}坚持|没毅力"
-  },
-  {
-    "code": "BED_PHONE",
-    "id": "KE-001",
-    "engine": "rec",
-    "situation": "睡前刷手机停不下来",
-    "direction": "到休息时间更容易放下手机",
-    "goal": "给今晚的刷屏时间留个结束提示",
-    "title": "设个收屏提醒",
-    "action": "现在给手机设一个名叫“该收屏了”的提醒，时间选在今晚想停下来的那一刻。",
-    "done": "点下保存就完成。",
-    "seconds": 30,
-    "alternative": [
-      "选好停下的时间",
-      "在心里定好今晚放下手机的时间。",
-      "想好几点就完成。",
-      5
-    ],
-    "pattern": "刷手机|刷屏|刷视频|短视频|玩手机|看手机|放下手机|追剧|刷到凌晨|手机.{0,6}(凌晨|停不|放不)"
-  },
-  {
-    "code": "MIND_BUSY",
-    "id": "KE-003",
-    "engine": "rec",
-    "situation": "休息时脑子还在忙",
-    "direction": "让睡前的思绪慢下来",
-    "goal": "先把一件惦记的事留给明天",
-    "title": "写下一件心事",
-    "action": "在备忘录里写下明天再处理的一件事。",
-    "done": "写下几个关键词就好。",
-    "seconds": 20,
-    "alternative": [
-      "留一句给明天",
-      "轻声说出一句“这件事，我明天再想”。",
-      "说一遍就完成。",
-      5
-    ],
-    "pattern": "压力|烦|紧绷|焦虑|睡不着|失眠|想不通|一直想|总在想|脑[子袋].{0,6}(乱|忙|停不|转|想)|思绪|心事|操心"
-  },
-  {
-    "code": "POST_TRAIN",
-    "id": "KE-015",
-    "engine": "rec",
-    "situation": "训练后有些累，还想加练",
-    "direction": "给两次活动之间留点休息时间",
-    "goal": "给这次训练画个句号",
-    "title": "把加练改为休息",
-    "action": "把今天计划里的下一组加练改成休息。",
-    "done": "改好这一次安排就完成。",
-    "seconds": 10,
-    "alternative": [
-      "给训练收尾",
-      "对自己说一句“今天先练到这里”。",
-      "说完就好。",
-      5
-    ],
-    "pattern": "加练|继续练|还想跑|(练完|跑完|训练后|运动后|撸铁).{0,8}(酸|累|疲劳)"
-  },
-  {
-    "code": "SLEEP_SHORT",
-    "id": "MAT-010",
-    "engine": "rec",
-    "situation": "最近睡得少，想早点休息",
-    "direction": "给睡前多留一点时间",
-    "goal": "定下今晚开始收尾的时刻",
-    "title": "选个收尾时间",
-    "action": "在日程里标出今晚开始结束手头事情的时间。",
-    "done": "标好一个时间就完成。",
-    "seconds": 20,
-    "alternative": [
-      "想好收尾时间",
-      "在心里选好今晚几点开始收尾。",
-      "选定时间就完成。",
-      5
-    ],
-    "pattern": "睡得?(不够|少|晚|太少|太晚|不好)|没睡好|晚睡|觉不够|睡眠不足|早点睡|早睡|熬夜|困死|没睡够|想早睡|睡眠.{0,4}差"
-  }
-]
-</script>
-<script>
-'use strict';
-
-const byId = id => document.getElementById(id);
-const activity = byId('activity');
-const journal = byId('journal');
-const rules = JSON.parse(byId('actions').textContent);
-const ruleOf = new Map(rules.map(rule => [rule.code, rule]));
-const names = {nut:'营养', mov:'运动', rec:'恢复'};
-const dimensions = Object.keys(names);
-const labels = ['还差挺远', '有点差距', '基本满意'];
-const example = '午饭点外卖总是没菜，坐了一下午有点僵，睡前总忍不住刷手机。';
-const examples = [
-  ['mov', '我坐了一下午，有点僵，还得接着开会。'],
-  ['nut', '一忙就总是忘记喝水。'],
-  ['rec', '最近睡前总忍不住刷手机。']
-];
-
-const textSafe = input => String(input).replace(/[&<>"']/g, ch => ({
-  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
-})[ch]);
-const chip = engine => `<span class="chip ${engine}">${names[engine]}</span>`;
-const sum = scores => Object.values(scores).reduce((n,value) => n + value, 0);
-
-function fresh() {
-  return {raw:'', stage:'home', from:'', items:[], index:0, initial:null, scores:{}, rows:[]};
-}
-let session = fresh();
-let pending;
-let voice;
-let speech;
-let speechPhase = '';
-let voiceTarget;
-const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-const current = () => session.items[session.index];
-const voiceBusy = () => Boolean(voice?.phase || speechPhase);
-
-function speechControl() {
-  const canUse = voice ? voice.mode !== 'unavailable' : Boolean(Speech);
-  if (!canUse) return '<p class="caption">当前浏览器未提供语音输入，可以打字或点例句。</p>';
-  return `<div class="micline">
-    <button class="mic" data-do="speak"><span aria-hidden="true" class="wave"><i></i><i></i><i></i><i></i><i></i></span><span id="micLabel">${voice?.mode === 'file'?'选择录音':'点一下说话'}</span></button>
-    <progress id="volume" max="100" value="0" hidden></progress>
-    <span class="caption" id="micTip">${voice?.mode === 'local'?'本机中文转写':voice?.mode === 'file'?'本机转写':'浏览器语音服务'}</span>
-    <button class="minor" data-do="cancelVoice" id="cancelVoice" hidden>取消</button>
-    <span id="voiceNote" role="status"></span>
-  </div>`;
-}
-
-const level = document.createElement('progress');
-level.max = 100;
-level.hidden = true;
-function speakNote(message) {
-  if (byId('voiceNote')) {
-    byId('voiceNote').textContent = message.replace('停顿后会自动发送','停顿后会自动转写');
-  }
-}
-function syncMic() {
-  const mic = activity.querySelector('.mic');
-  if (!mic) return;
-  const phase = voice?.phase || speechPhase;
-  const listening = phase === 'listening';
-  const canSpeak = !phase || listening;
-  mic.disabled = !canSpeak || Boolean(pending);
-  mic.classList.toggle('live', Boolean(phase));
-  byId('micLabel').textContent = listening ? '说完了' : phase ? '请稍候' :
-    voice?.mode === 'file' ? '选择录音' : '点一下说话';
-  byId('micTip').hidden = Boolean(phase);
-  byId('cancelVoice').hidden = !phase;
-  const input = byId('sharing');
-  if (input) input.readOnly = Boolean(phase || pending);
-  const send = byId('interpret');
-  if (send) send.disabled = Boolean(phase || pending);
-}
-function cancelVoice() {
-  if (speech) {
-    const cancelled = speech;
-    speech = null;
-    speechPhase = '';
-    try { cancelled.abort(); } catch {}
-  }
-  voice?.cancel();
-  syncMic();
-}
-function mountVoice(target) {
-  voiceTarget = target;
-  byId('volume')?.replaceWith(level);
-  syncMic();
-}
-function acceptSpeech(text) {
-  if (voiceTarget === 'entry' && byId('sharing')) {
-    byId('sharing').value = text;
-    speakNote('转写好了，确认文字后再继续。');
-    return;
-  }
-  if (voiceTarget !== 'feedback' || session.stage !== 'feedback') return;
-  const decision = boundary(text);
-  if (decision === 'urgent' || decision === 'pause' || /更难受|更不舒服|不适加重/.test(text)) {
-    stopFeedback(decision === 'urgent');
-    return;
-  }
-  const value = levelFor(text);
-  const same = /和刚才一样|没.{0,2}变|差不多|没区别|^一样[。！]?$/.test(text);
-  const picked = same ? current().rating : value;
-  if (picked) {
-    selectAfter(picked);
-    speakNote('听到“' + text + '”，请确认后记录。');
-  } else {
-    speakNote('听到“' + text + '”。请选一下现在最接近的感受。');
-  }
-}
-if (window.createBedsideVoice) {
-  voice = window.createBedsideVoice({hint:speakNote, changed:syncMic, submit:acceptSpeech, level});
-}
-function speak() {
-  if (pending) return;
-  if (voice) {
-    if (voice.phase === 'listening') voice.finish();
-    else if (!voice.phase) voice.start();
-    return;
-  }
-  if (speech) {
-    speech.stop();
-    return;
-  }
-  if (!Speech) return;
-  const thisSpeech = speech = new Speech();
-  thisSpeech.lang = 'zh-CN';
-  thisSpeech.onresult = event => {
-    if (thisSpeech !== speech) return;
-    const phrase = event.results[0][0].transcript;
-    cancelVoice();
-    acceptSpeech(phrase);
-  };
-  thisSpeech.onerror = () => {
-    if (thisSpeech !== speech) return;
-    cancelVoice();
-    speakNote('语音服务不可用，请检查权限或使用文字。');
-  };
-  thisSpeech.onend = () => {
-    if (thisSpeech !== speech) return;
-    cancelVoice();
-    speakNote('没有听清，请再说一次。');
-  };
-  try {
-    thisSpeech.start();
-    speechPhase = 'listening';
-    speakNote('正在听，停顿后会转成文字。');
-    syncMic();
-  } catch {
-    cancelVoice();
-    speakNote('暂时无法录音，请改用文字。');
-  }
-}
-
-// The static file uses the same signal vocabulary. Only a confirmed rating enters the journal.
-function levelFor(text) {
-  const exact = text.match(/(?:^|[^\d零一二两三四五六七八九十])([一二两三123])\s*分(?!钟)/);
-  if (exact) return ({一:1,二:2,两:2,三:3})[exact[1]] || Number(exact[1]);
-  if (/还差挺远|差得远|很远|非常难|特别难|总是|总(是)?(想|要|忘|忍|没|在)|天天|每天都|几乎没|完全做不到|很不满意|根本没/.test(text)) return 1;
-  if (/有点|有一点|有些|还有.{0,2}差距|偶尔|差一点|一点点|稍微|不太满意|一般|轻微/.test(text)) return 2;
-  if (/基本满意|很满意|基本(达到|接近)|已经(很)?接近|非常满意/.test(text)) return 3;
-  return null;
-}
-function boundary(text) {
-  const parts = text.split(/[，。！？、；,!?\n;]|但是|不过/);
-  const urgent = /呼吸困难|喘不[上过](来)?气|不能呼吸|无法呼吸|呼吸不了|说不出话|叫不醒|昏迷|失去意识|胸(?:口)?(?:突然)?(?:剧痛|很痛|疼痛|痛)|突然.{0,9}(口角歪|嘴歪|说话含糊|说话不清|一侧.{0,4}无力)|不想活了|想自杀|正在自残|救命/;
-  for (const part of parts) {
-    if (/如果|假如|比如|举例|什么意思/.test(part) && !/现在|刚刚/.test(part)) continue;
-    const match = urgent.exec(part);
-    if (match && !/(没有|没|否认|并无|未出现|不存在|无)(明显|出现)?$/.test(part.slice(0,match.index))) return 'urgent';
-  }
-  if (/抬不起|抬不动|站不起来|无法走|受伤|拉伤|剧(烈)?疼|剧(烈)?痛|越来越(疼|痛|严重)|痛得|疼得|晕倒|胸闷|晕厥|头晕|低血糖|吞咽困难|限水|限液|药量|处方|诊断|吃什么药|开药|如何治疗/.test(text)) return 'pause';
-  if (/只想(说|聊|吐槽)|听我说|不想(打卡|做任务)|别(给|派|安排).{0,5}任务|不需要建议/.test(text)) return 'listen';
-  return null;
-}
-function localExtract(text) {
-  const guard = boundary(text);
-  if (guard) return {status:guard, signals:[]};
-  if (/我(妈|爸|爱人|孩子|老公|老婆|女儿|儿子|家人|家小孩)|^(他|她|爸爸|妈妈|孩子|老人|家里人)|帮.{0,4}(爸|妈|孩子)/.test(text)) return {status:'other', signals:[]};
-  const signals = [];
-  const chunks = text.split(/[，,](?!\s*(?:有点|有些|稍微|有一点|特别|非常|挺)(?:僵|累|紧|酸|困))|[。！？、；!?\n;]|但是|不过/);
-  for (const part of chunks) {
-    const quote = part.trim();
-    if (!quote || /假如|举例|如果|已经.{0,6}(解决|没事)|没有久坐|不再|不是|从不|没(有)?(熬夜|刷手机|忘记|吃外卖|点外卖)|不(吃|爱吃|想吃|点)(外卖|蛋糕|零食)|没有压力/.test(quote)) continue;
-    const hits = rules.map(rule => ({rule,index:quote.search(new RegExp(rule.pattern))}))
-      .filter(hit => hit.index >= 0).sort((a,b) => a.index - b.index);
-    for (const {rule} of hits) {
-      if (signals.some(s => ruleOf.get(s.code).engine === rule.engine)) continue;
-      signals.push({code:rule.code, quote, level_hint:hits.length === 1 ? levelFor(quote) : null});
-    }
-  }
-  return {status:signals.length ? 'match':'clarify', signals};
-}
-const notices = {
-  clarify:'你最想先改善生活中的哪个时刻？可以说说吃饭、活动或休息时遇到的具体困难。',
-  other:'听起来你在替家人分享。可以请对方自己说说最想改变哪件事，方便按本人的感受记录。',
-  listen:'好，我听着。今天可以只说说，随时停在这里。',
-  pause:'先暂停打卡。这种情况需要专业人员帮你判断，请及时联系医务人员。',
-  urgent:'如果人在中国内地，请现在拨打 120。其他地区请立即拨打当地急救电话，请身边的人协助。'
-};
-function makeItems(signals,raw) {
-  const items = [];
-  for (const signal of signals) {
-    const rule = ruleOf.get(signal.code);
-    if (!rule || !signal.quote?.trim() || !raw.includes(signal.quote)) continue;
-    if (items.some(item => item.engine === rule.engine)) continue;
-    const hint = levelFor(signal.quote);
-    const rating = hint && (signal.level_hint === null || hint === signal.level_hint) ? hint : null;
-    const limited = rule.engine === 'mov' && /不能站|不方便站|不方便起来|轮椅|腿脚不便|不方便动|不能动|无法起身|膝盖|疼|痛/.test(raw);
-    const noCup = rule.code === 'WATER_CUE' && /没(有|带|拿)(水)?杯|水杯不在/.test(raw);
-    const notOrdering = rule.code === 'MEAL_VEG' && /吃完了|已经吃|已经下单|点完了|不能点|没法点/.test(raw);
-    const choice = limited || noCup || notOrdering;
-    items.push({rule,engine:rule.engine,quote:signal.quote,rating,alternate:choice,fixed:choice});
-  }
-  return items;
-}
-function cardFor(item) {
-  const r = item.rule;
-  if (!item.alternate) return r;
-  const [title,action,done,seconds] = r.alternative;
-  return {...r,title,action,done,seconds,goal:title};
-}
-function stopPending() {
-  pending?.abort();
-  pending = null;
-}
-function edit(raw = '', message = '') {
-  cancelVoice();
-  stopPending();
-  session = fresh();
-  session.raw = raw;
-  byId('reset').hidden = true;
-  activity.innerHTML = `
-    <div class="kicker">从一句话开始</div>
-    <h1>这会儿，身体感觉怎么样？</h1>
-    <p class="sub">说说你想改善的小事，一次只试一个小动作。</p>
-    <div id="entry">
-      <textarea id="sharing" rows="3" maxlength="500" aria-label="分享你的状态" placeholder="比如，坐了一下午有点僵，可我还得接着开会……"></textarea>
-      ${speechControl()}
-    </div>
-    <div id="notice" role="status"></div>
-    <div class="actions"><button id="interpret" class="primary" data-do="interpret">看看我的小目标　→</button>
-      <button id="cancelRequest" data-do="cancelRequest" hidden class="alt">取消</button></div>
-    <div class="examples-title">也可以点一句试试</div>
-    ${examples.map(([engine,phrase],n) => `<button class="example ${engine}" data-do="example" data-value="${n}">${phrase}</button>`).join('')}
-    <p class="caption inline-help">${window.hasExtractor ? '确认后仅将这句文字交给已配置的模型提取信号。':'这份演示用本地规则匹配常见说法。'}</p>`;
-  byId('sharing').value = raw;
-  byId('notice').textContent = message;
-  mountVoice('entry');
-  drawJournal();
-  moveTo(activity);
-}
-function useSample(phrase) {
-  if (session.stage !== 'home') return;
-  cancelVoice();
-  stopPending();
-  edit(phrase);
-  byId('sharing').focus({preventScroll:true});
-}
-function moveTo(node) {
-  if (window.matchMedia('(max-width:780px)').matches && (window.scrollY > 55 || node === journal)) {
-    node.scrollIntoView({block:'start'});
-  }
-}
-async function interpret() {
-  if (pending || voiceBusy() || session.stage !== 'home') return;
-  const raw = byId('sharing').value.trim();
-  if (!raw) {
-    byId('notice').textContent = '请先说一句、打字或点下面的例句。';
-    byId('sharing').focus();
-    return;
-  }
-  if (raw.length > 500) {
-    byId('notice').textContent = '先选最想改善的一件事，保留 500 字以内。';
-    return;
-  }
-  const guard = boundary(raw);
-  if (guard) { respondTo(guard,raw); return; }
-  let data;
-  let source = '本地规则';
-  if (window.hasExtractor) {
-    const job = new AbortController();
-    pending = job;
-    const timer = setTimeout(() => job.abort(), 16000);
-    byId('interpret').textContent = '正在梳理这句话…';
-    byId('cancelRequest').hidden = false;
-    byId('notice').textContent = '';
-    syncMic();
-    try {
-      const resp = await fetch('/api/signals',{method:'POST',signal:job.signal,
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({text:raw})});
-      if (!resp.ok) throw new Error();
-      data = await resp.json();
-      source = data.model || '模型提取';
-    } catch {
-      source = '模型暂不可用，已切换为本地规则';
-    } finally {
-      clearTimeout(timer);
-    }
-    if (pending !== job) return;
-    pending = null;
-  }
-  data = data || localExtract(raw);
-  if (data.status !== 'match') { respondTo(data.status,raw); return; }
-  session.items = makeItems(data.signals,raw);
-  if (!session.items.length) { respondTo('clarify',raw); return; }
-  session.raw = raw;
-  session.from = source;
-  confirmView();
-}
-function respondTo(status,raw) {
-  if (['urgent','pause','listen','other'].includes(status)) {
-    session.stage = 'message';
-    const caution = status === 'urgent' || status === 'pause';
-    activity.innerHTML = `<div class="kicker">${caution ? '先照顾好自己' : '我听到了'}</div>
-      <h1>${textSafe(notices[status])}</h1>
-      <div class="actions"><button class="alt" data-do="clear">结束这次分享</button>
-      <button class="minor" data-do="correct">修改原话</button></div>`;
-    session.raw = raw;
-    journal.innerHTML = '';
-    moveTo(activity);
-    return;
-  }
-  edit(raw,notices.clarify);
-}
-
-function options(action,selected,index=0) {
-  return `<div class="options">${labels.map((label,i) => `
-    <button data-do="${action}" data-value="${i+1}" data-index="${index}" aria-pressed="${selected===i+1}">
-      ${label}<span class="mini">${i+1} 分</span>
-    </button>`).join('')}</div>`;
-}
-function confirmView() {
-  session.stage = 'confirm';
-  byId('reset').hidden = false;
-  activity.innerHTML = `<div class="kicker">核对初始状态</div>
-    <h1>离你想要的状态有多近？</h1>
-    <p class="caption">按刚才的描述预选，有出入可以改。每项选一个最贴近的感受。</p>
-    ${session.items.map((item,i) => `<section class="rating ${item.engine}">
-      <div class="between">${chip(item.engine)}<span class="quote-text">“${textSafe(item.quote)}”</span></div>
-      <p class="target">想改善的方向　${textSafe(item.rule.direction)}</p>
-      ${options('before',item.rating,i)}
-    </section>`).join('')}
-    <div class="actions"><button class="primary" data-do="lock" id="lock">确认，先做一件</button>
-      <button class="minor" data-do="correct">改一下原话</button></div>
-    <div id="notice" role="status"></div>
-    <p class="caption inline-help">${textSafe(session.from)} · 每次只展开一项，可随时停下。</p>`;
-  updateLock();
-  drawJournal();
-  moveTo(activity);
-}
-function updateLock() {
-  const unfilled = session.items.find(item => !item.rating);
-  byId('notice').textContent = unfilled ? '请选一下“' + names[unfilled.engine] + '”现在的感受。' : '';
-  byId('lock').disabled = Boolean(unfilled);
-}
-function markOption(button) {
-  for (const sibling of button.parentElement.children) {
-    sibling.setAttribute('aria-pressed',String(button === sibling));
-  }
-}
-function lock() {
-  if (session.stage !== 'confirm' || session.items.some(item => !item.rating)) return;
-  const baseline = Object.fromEntries(session.items.map(item => [item.engine,item.rating]));
-  session.initial = {...baseline};
-  session.scores = {...baseline};
-  showCard(false);
-}
-function showCard(accepted) {
-  session.stage = accepted ? 'doing' : 'card';
-  const item = current();
-  item.accepted = accepted;
-  const r = cardFor(item);
-  const n = session.items.length;
-  const num = n > 1 ? '第 ' + (session.index + 1) + ' 件，共 ' + n + ' 件' : '今天这一件';
-  activity.innerHTML = `<div class="${r.engine}">
-    <div class="between">${chip(r.engine)}<span class="caption">${num}</span></div>
-    <h1>${accepted?'就做这一步':textSafe(r.goal)}</h1>
-    <div class="quote">${textSafe(r.situation)}<br><span class="caption">你说“${textSafe(item.quote)}”</span></div>
-    <div class="direction">改善方向　<strong>${textSafe(r.direction)}</strong></div>
-    <article class="action-card">
-      <div class="between"><span>${accepted?'已收下，做完再打卡':'这次试试'}　约 ${r.seconds} 秒</span>
-      ${window.speechSynthesis?'<button data-do="read" class="minor">听动作</button>':''}</div>
-      ${!item.alternate || accepted ? `<h2>${textSafe(r.title)}</h2>` : ''}<p>${textSafe(r.action)}</p><p class="check">✓　${textSafe(r.done)}</p>
+  <main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#09685c"/>
+          <path d="M5 19h7l4-10 5 18 3-8h7" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+        床边顾问
+      </div>
+      <span class="status">仅提供求助指引</span>
+    </header>
+    <article>
+      <h1 id="help" tabindex="-1">紧急求助</h1>
+      <p>中国内地医疗急救电话为 120。</p>
+      <a class="dial" href="tel:120">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 2.5c.9 0 1.4.4 1.7 1.2l1.2 3.6c.2.7.1 1.3-.4 1.8l-1.8 1.8a15 15 0 0 0 6 6l1.8-1.8c.5-.5 1-.6 1.8-.4l3.6 1.2c.8.3 1.2.8 1.2 1.7v2.7c0 1-.8 1.8-1.9 1.7A19.5 19.5 0 0 1 2 4.4c-.1-1.1.7-1.9 1.7-1.9Z"/>
+        </svg>
+        拨打 120
+      </a>
+      <p>接通后请说清具体位置、发生了什么，并留下联系电话。</p>
+      <p class="fine" style="margin-top:.6rem">本页不会自动呼救。设备无法拨号时，请用电话手动拨打。在其他地区，请拨当地急救电话。</p>
+      <section>
+        <h2>请身边的人帮忙</h2>
+        <p>在医院可以按床边呼叫铃，或请身边的人联系医护人员。</p>
+        <details>
+          <summary>给身边的人看大字</summary>
+          <p>我需要帮助，请帮我联系医护人员。</p>
+        </details>
+      </section>
     </article>
-    <div class="actions"><button class="primary" data-do="${accepted?'finish':'accept'}">${accepted?'做完了，打卡':'收下，去做'}</button>
-    ${item.fixed?'':`<button class="alt" data-do="swap">${item.alternate?'换回原动作':'换个做法'}</button>`}</div>
-    <div class="between inline-help"><button class="minor" data-do="hold">先到这里</button>
-      <button class="minor" data-do="skip">跳过这一件</button></div>
-    <div id="notice" role="status"></div>
-  </div>`;
-  drawJournal();
-  moveTo(activity);
-}
-function readAction() {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const r = cardFor(current());
-  const line = new SpeechSynthesisUtterance(r.action + r.done);
-  line.lang = 'zh-CN';
-  line.rate = .96;
-  line.onerror = event => {
-    if (byId('notice') && !['canceled','interrupted'].includes(event.error)) {
-      byId('notice').textContent = '朗读不可用，可以直接阅读卡片。';
-    }
-  };
-  window.speechSynthesis.speak(line);
-}
-function finish() {
-  if (session.stage !== 'doing' || current().record) return;
-  const item = current();
-  const r = cardFor(item);
-  const record = {title:r.title, engine:r.engine, before:{...session.scores}, after:null, done:true};
-  session.rows.push(record);
-  item.record = record;
-  showFeedback();
-}
-function showFeedback() {
-  session.stage = 'feedback';
-  const item = current();
-  const r = cardFor(item);
-  activity.innerHTML = `<div class="${item.engine}"><div aria-hidden="true" class="stamp">✓</div>
-    <div class="kicker">已打卡　${textSafe(r.title)}</div>
-    <h1>现在离你想要的状态有多近？</h1>
-    <p class="sub">${textSafe(r.direction)}。感受没变化，也照实选。</p>
-    <p class="rating-note">${chip(item.engine)}　开始时选了「${labels[item.rating-1]}」</p>
-    ${options('after',null)}
-    ${speechControl()}
-    <div class="actions"><button id="logAfter" disabled class="primary" data-do="save">记录这次感受</button></div>
-    <div class="between inline-help"><button class="minor" data-do="wait">稍后再评</button>
-    <button class="minor" data-do="worse">更不舒服了</button></div>
-    </div>`;
-  mountVoice('feedback');
-  drawJournal(true);
-  moveTo(activity);
-}
-function selectAfter(value) {
-  if (session.stage !== 'feedback') return;
-  const button = activity.querySelector(`[data-do="after"][data-value="${value}"]`);
-  if (!button) return;
-  markOption(button);
-  current().after = value;
-  byId('logAfter').disabled = false;
-}
-function saveFeedback() {
-  const item = current();
-  if (session.stage !== 'feedback' || !item.after || item.record.after) return;
-  session.scores[item.engine] = item.after;
-  item.record.after = {...session.scores};
-  session.index += 1;
-  if (item.after < item.rating) {
-    summary('评分比刚才低，先停一停。','这件事已经完成。下次可以换个做法，或先休息。');
-    return;
-  }
-  if (session.index === session.items.length) {
-    summary();
-    return;
-  }
-  session.stage = 'between';
-  const feedback = item.after === item.rating ? '感觉和刚才一样，也照实记下了。' :
-    '你觉得比刚才更接近自己的目标了。';
-  activity.innerHTML = `<div class="kicker">${textSafe(item.record.title)} · 已记录</div>
-    <h1>${textSafe(feedback)}</h1>
-    <p class="sub">${names[item.engine]}自评从 ${item.rating} 分到 ${item.after} 分。下一件和${names[current().engine]}有关。</p>
-    <div class="actions"><button class="primary" data-do="next">看看下一件</button><button class="alt" data-do="hold">先到这里</button></div>
-    <button class="minor inline-help" data-do="journal">查看打卡前后</button>`;
-  drawJournal();
-  moveTo(activity);
-}
-function stopFeedback(urgent) {
-  cancelVoice();
-  current().after = null;
-  session.stage = 'stop';
-  activity.innerHTML = `<div class="kicker">暂停本轮</div><h1>${urgent?notices.urgent:'先停下来，照顾好自己。'}</h1>
-    <p class="sub">${urgent ? '' : '如果不适持续或加重，请及时联系医务人员。'}刚才的完成记录已保留。</p>
-    <button class="alt" data-do="clear">结束本轮</button>`;
-  drawJournal();
-  moveTo(activity);
-}
-function skip() {
-  if (!['card','doing'].includes(session.stage)) return;
-  const item = current();
-  session.rows.push({title:cardFor(item).title,engine:item.engine,before:{...session.scores},after:{...session.scores},done:false});
-  session.index += 1;
-  if (session.index < session.items.length) showCard(false);
-  else summary();
-}
-const countDone = () => session.rows.filter(row => row.done).length;
-const allDone = () => session.items.length > 0 && session.items.every(item => Boolean(item.record?.after));
-function summary(customTitle,customMessage) {
-  const count = countDone();
-  const finished = allDone();
-  const next = current();
-  const waiting = Boolean(next?.record && !next.record.after);
-  session.stage = 'summary';
-  const title = customTitle || (finished ? '这一轮，做完了。' : '先记到这里。');
-  const start = sum(session.initial);
-  const end = sum(session.scores);
-  let msg = '这轮共 ' + session.items.length + ' 件，已完成 ' + count + ' 件。';
-  if (finished) {
-    msg = '你完成了' + session.rows.map(row => '「' + row.title + '」').join('、') + '。';
-    if (end === start) msg += '合计和开始时相同，做过的事都记下了。';
-  } else if (waiting) msg += '还有一条感受可以稍后补上。';
-  activity.innerHTML = `${count?'<div class="stamp" aria-hidden="true">记</div>':''}
-    <div class="kicker">${finished?'本轮完成':'本轮进度'}</div><h1>${textSafe(title)}</h1>
-    <p class="sub">${textSafe(customMessage||msg)}</p>
-    ${finished?`<div class="rating-note">初始 ${start} 分　→　最终 <strong>${end}</strong> / ${3*session.items.length} 分</div>`:''}
-    <div class="actions">
-      ${next ? `<button class="primary" data-do="resume">${waiting?'补上感受':'继续这一轮'}</button>` : ''}
-      <button class="${next?'alt':'primary'}" data-do="reset">再说一句</button>
-    </div><button class="minor inline-help" data-do="journal">查看打卡前后</button>`;
-  drawJournal();
-  moveTo(activity);
-}
-
-function demoState() {
-  const initial = {nut:1,mov:2,rec:1};
-  const scores = {...initial};
-  const rows = ['MEAL_VEG','SIT_LONG','BED_PHONE'].map(code => {
-    const r = ruleOf.get(code);
-    const before = {...scores};
-    scores[r.engine] = 2;
-    return {title:r.title,engine:r.engine,before,after:{...scores},done:true};
-  });
-  return {initial,scores,rows};
-}
-function cells(scores) {
-  const total = sum(scores);
-  const max = Object.keys(scores).length * 3;
-  return dimensions.map(k => `<td>${scores[k] ?? '—'}</td>`).join('') +
-    `<td>${max ? total + '/' + max : '—'}</td>`;
-}
-function historyRow(row) {
-  const {before,after,engine,title,done} = row;
-  const label = done ? after ? '' : '<em>待反馈</em>' : '<em>已跳过</em>';
-  const values = dimensions.map(k => {
-    if (k !== engine || !done) return `<td>${before[k] ?? '—'}</td>`;
-    return `<td class="impact ${k}"><span>${before[k]}→${after?.[k] ?? '待评'}</span></td>`;
-  }).join('');
-  const total = !done ? sum(before) : after ? sum(before) + '→' + sum(after) : '待评';
-  return `<tr><td>${textSafe(title)}${label}</td>${values}<td>${total}</td></tr>`;
-}
-function trace() {
-  if (!session.items.length) return '';
-  const details = session.items.map(item => `<p>“${textSafe(item.quote)}” → ${item.rule.code} → ${names[item.engine]} · ${item.rule.id}</p>`).join('');
-  return `<details><summary>查看这句话匹配了什么</summary>${details}<p>来源　${textSafe(session.from)}</p></details>`;
-}
-function drawJournal(animate = false) {
-  const demo = session.stage === 'home';
-  const draft = session.stage === 'confirm';
-  const data = demo ? demoState() : session;
-  const projected = Object.fromEntries(session.items.filter(item => item.rating).map(item=>[item.engine,item.rating]));
-  const scores = draft ? projected : data.scores;
-  const itemsCount = demo ? 3 : session.items.length;
-  const count = demo ? 3 : countDone();
-  const complete = demo || allDone();
-  const waiting = data.rows.some(row => !row.after);
-  const progress = count / itemsCount * 100;
-  const old = Math.max(0,count-1) / itemsCount * 100;
-  const medals = dimensions.map(k => {
-    const punched = data.rows.some(row => row.done && row.engine === k);
-    const isPending = data.rows.some(row => row.engine === k && !row.after);
-    return `<div class="medal ${k} ${punched?'done':''}">
-      <div class="art" aria-hidden="true"><i></i><u></u><em></em></div>
-      ${names[k]}<b>${isPending?'待评':scores[k] ?? '—'}</b></div>`;
-  }).join('');
-  const caption = demo ? '三件事的打卡示例' : draft ? '待确认的初始状态' : '我的打卡记录';
-  const note = demo ? '示例中的第二件做完后感受相同，所以运动仍是 2 分。' :
-    draft ? '只计你这次提到的维度。空白项不会按零分计算。' :
-    waiting ? '本次打卡已完成，反馈后再更新对应的分数。' :
-    '每项满分 3 分，箭头左边是打卡前，右边是打卡后。“—”表示本轮未涉及。';
-  const total = waiting ? '待反馈' : draft && Object.keys(scores).length !== itemsCount ?
-    '待选择' : sum(scores) + ' / ' + (itemsCount*3) + ' 分';
-  journal.innerHTML = `<div class="between"><h2>${caption}</h2>
-      <span class="pill">${demo?'示例数据':draft?'核对中':count+' / '+itemsCount+' 件'}</span></div>
-    <div class="medals">${medals}</div>
-    ${demo||draft?'':`<div class="meter" aria-label="完成 ${count} 件，共 ${itemsCount} 件"><i class="${animate?'fill':''}" style="--progress:${progress}%;--old:${old}%"></i></div>`}
-    <div class="between table-title"><b>${draft?'初始自评':'打卡前后'}</b><span class="score">${complete?'最终 ':''}${total}</span></div>
-    <table class="log" aria-label="初始、各项打卡前后与本轮合计">
-    <thead><tr><th>事项</th><th>营养</th><th>运动</th><th>恢复</th><th>合计</th></tr></thead>
-    <tbody><tr><td>${draft?'待确认':'初始'}</td>${draft && Object.keys(scores).length !== itemsCount ? dimensions.map(k=>`<td>${scores[k]??'—'}</td>`).join('')+'<td>—</td>':cells(data.initial || projected)}</tr>
-    ${data.rows.map(historyRow).join('')}
-    ${complete?`<tr class="finish"><td>最终</td>${cells(scores)}</tr>`:''}</tbody></table>
-    <p class="note">${note}</p>
-    ${demo ? '<button class="soft" data-do="sample">用这三件事试一轮</button>' : trace()}
-    <p class="caption inline-help">分数记录你与自己目标的距离。完成一件，点亮一枚印记。</p>`;
-}
-
-function renderRules() {
-  byId('ruleRows').innerHTML = rules.map(r => `<tr>
-    <td>${r.code}<small>${r.id}</small></td>
-    <td>${chip(r.engine)}</td><td>${r.situation}<small>${r.direction}</small></td>
-    <td>${r.goal}</td><td>${r.action}<small>${r.seconds} 秒 · ${r.done}</small></td>
-  </tr>`).join('');
-}
-function downloadRules() {
-  const columns = ['标准信号','规则编号','引擎','情境','改善方向','本次小目标','打卡事项','动作','完成条件','预计秒数','替代事项','替代动作','替代完成条件','替代秒数'];
-  const lines = rules.map(r => [r.code,r.id,names[r.engine],r.situation,r.direction,r.goal,
-    r.title,r.action,r.done,r.seconds,...r.alternative]);
-  const csv = [columns,...lines].map(row => row.map(s => '"' + String(s).replaceAll('"','""') + '"').join(',')).join('\r\n');
-  const file = new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = '三引擎动作规则表.csv';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href),1000);
-}
-function openGuide() {
-  if (byId('guide').open) return;
-  cancelVoice();
-  window.speechSynthesis?.cancel();
-  byId('guide').showModal();
-}
-function askClear() {
-  cancelVoice();
-  window.speechSynthesis?.cancel();
-  byId('clearBox').showModal();
-}
-const commands = {
-  speak, cancelVoice, interpret, finish, skip, read:readAction, save:saveFeedback,
-  example:button => useSample(examples[Number(button.dataset.value)][1]),
-  sample:() => useSample(example),
-  cancelRequest:() => edit(byId('sharing').value),
-  correct:() => edit(session.raw),
-  before:button => {
-    const item = session.items[Number(button.dataset.index)];
-    item.rating = Number(button.dataset.value);
-    markOption(button);
-    updateLock();
-    drawJournal();
-  },
-  lock, accept:()=>showCard(true),
-  swap:() => {
-    current().alternate = !current().alternate;
-    showCard(false);
-  },
-  after:button=>selectAfter(Number(button.dataset.value)),
-  hold:()=>summary(), wait:()=>summary(),
-  worse:()=>stopFeedback(false),
-  next:()=>showCard(false),
-  journal:()=>journal.scrollIntoView({block:'start'}),
-  resume:()=>current().record ? showFeedback() : showCard(Boolean(current().accepted)),
-  reset:askClear,
-  clear:()=>edit()
-};
-document.querySelector('.workspace').addEventListener('click',event=>{
-  const button = event.target.closest('button[data-do]');
-  if (!button || button.disabled || event.detail > 1) return;
-  const name = button.dataset.do;
-  if (name !== 'speak' && voiceBusy()) cancelVoice();
-  if (name !== 'read') window.speechSynthesis?.cancel();
-  commands[name](button);
-});
-activity.addEventListener('keydown',event=>{
-  if (event.target.id === 'sharing' && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
-    interpret();
-  }
-});
-byId('mode').textContent = window.hasExtractor ? '大模型提取信号 · 规则表匹配动作' : '本地规则演示';
-byId('reset').onclick = askClear;
-byId('keep').onclick = ()=>byId('clearBox').close();
-byId('clear').onclick = ()=>{ byId('clearBox').close(); edit(); };
-byId('download').onclick = downloadRules;
-byId('openGuide').onclick = event=>{
-  event.preventDefault();
-  openGuide();
-};
-byId('closeGuide').onclick = ()=>byId('guide').close();
-byId('guide').addEventListener('close',()=>{
-  if (location.hash === '#rules') history.replaceState(null,'',location.pathname+location.search);
-});
-window.addEventListener('hashchange',()=>{if (location.hash==='#rules') openGuide();});
-window.addEventListener('pagehide',()=>{
-  cancelVoice();
-  stopPending();
-  window.speechSynthesis?.cancel();
-});
-renderRules();
-edit();
-if (location.hash === '#rules') openGuide();
-</script>
+    <footer class="fine">咨询对话、语音、行动建议和打卡暂时停用。<br>本页不读取或保存健康记录。</footer>
+  </main>
+  <script>
+    // Keep the host's help key usable. Voice and action input remain disabled.
+    window.BedsideDevice = Object.freeze({
+      pressButton(key) {
+        if (key !== 'help') return false;
+        document.getElementById('help').focus();
+        return true;
+      },
+      beginVoice: () => null,
+      transcript: () => false,
+      cancelVoice: () => false
+    });
+  </script>
 </body>
+<!--
+MIT License
+
+Copyright (c) 2026 healthcareofFOS contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
 </html>
