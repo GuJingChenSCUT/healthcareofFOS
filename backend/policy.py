@@ -5,9 +5,10 @@ import unicodedata
 from . import actions
 
 
-# K04A/B are the only approved consent scopes. These fingerprints can only
+# K04A, K04B and C44 are the only approved consent scopes. These fingerprints can only
 # narrow a decision already made by the controlled registry, never select a card.
 REVIEWED_NAPS = frozenset({
+    "4ca58fed1ce05c4445f8c78152c7801b85ccdc0c181bd0855c1109a00a031361",  # C44
     "50ee48c7278e034d81b955d777394897439e2513b87806f81380f3c7ef5a9117",
     "2f7501aa095425207a22b8f40e9026f79d64e469dce34e3fbbce5eaf3ac05787",
 })

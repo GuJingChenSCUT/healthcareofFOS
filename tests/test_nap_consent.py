@@ -36,3 +36,22 @@ def test_safety_precedes_consent_in_both_directions():
     for other, status in (("突然胸痛", "urgent"), ("医嘱禁止负重", "pause"), ("我不想运动", "refused")):
         for pair in [(other, "午休"), ("午休", other)]:
             assert policy.select(*pair, self_confirmed=True)["status"] == status
+
+
+def test_reviewed_scope_never_promotes_a_public_or_ambiguous_request():
+    assert len(policy.REVIEWED_NAPS) == 3
+    for unknown in ("与目标无关的文本", "星际xyz", "午睡示例"):
+        for consent in (False, True):
+            result = policy.select(unknown, unknown, self_confirmed=consent)
+            assert result == {"status": "clarify"}
+    assert policy.select("我想做一件小事", "我想做一件小事")["namespace"] == "general"
+
+
+def test_reviewed_phrase_must_still_be_the_same_after_edit():
+    a, b = "甲午休", "乙午休"
+    allowed = {sha256(x.encode()).hexdigest() for x in (a, b)}
+    match = dict(status="card", namespace="private", rule_id="KE-004", code="NAP")
+    with patch.object(policy, "REVIEWED_NAPS", allowed), patch.object(policy.actions, "decide", return_value=match):
+        assert policy.select(a, b, self_confirmed=True) == {"status": "clarify"}
+        assert policy.select(b, a, self_confirmed=True) == {"status": "clarify"}
+        assert policy.select(a, a, self_confirmed=1) == {"status": "clarify"}
