@@ -297,3 +297,48 @@ body:not(.in-session) #draft { background:#fbfdfc; border-color:#c7d9d2; font-si
   .in-session .speak-btn .ico { display:none; }
   .quick {font-size:.74rem}
 }
+
+/* Trial controls and mobile voice recovery. */
+.trial-row { display:flex; justify-content:space-between; align-items:center; min-height:40px; margin:0 20px; border-bottom:1px solid #e3ede8; gap:8px; }
+.trial-row button { color:#40665e; font-size:.88rem; min-height:40px; background:none; border:0; padding:0; }
+#trial-mode { display:inline-flex; align-items:center; gap:7px; font-weight:650; }
+#trial-mode::before { content:""; width:8px; height:8px; border-radius:50%; background:#789189; }
+#trial-mode.online::before { background:#008570; box-shadow:0 0 0 3px #d7f0e9; }
+#trial-mode:not(.online) { color:#355d55; }
+#privacy-open { text-decoration:underline; text-underline-offset:3px; }
+body:not(.in-session) .composer { padding-top:15px; }
+.quick { gap:10px; min-height:82px; text-align:left; }
+.quick small { display:block; font-size:.8rem; font-weight:500; margin-bottom:4px; }
+.quick .ico { border-radius:12px; }
+#trial-dialog p,#audio-dialog p { line-height:1.6; margin:12px 0; font-size:.99rem; }
+#trial-dialog .trial-credit { color:var(--muted); font-size:.85rem; }
+#trial-dialog button.full,#audio-dialog button.full { margin-top:10px; }
+#trial-dialog,#audio-dialog { max-height:90svh; overflow:auto; }
+.mic-rescue { background:#fffaed; padding:14px 16px; border-block:1px solid #f1dbaf; color:#654421; line-height:1.5; }
+.mic-rescue p { margin:5px 0 10px; font-size:.94rem; overflow-wrap:anywhere; }
+.mic-choices { display:flex; flex-wrap:wrap; gap:6px; }
+.mic-choices button { color:#60441f; padding:7px 10px; background:white; min-height:44px; border:1px solid #d7bd94; border-radius:10px; font-size:.92rem; }
+.ai-tag { display:block; color:#506361; font-size:.8rem; line-height:1.5; font-weight:600; margin-bottom:4px; }
+.ai-summary { margin-top:8px; border-top:1px solid #cadcd6; padding-top:6px; }
+.ai-summary summary { color:#006458; font-size:.94rem; cursor:pointer; padding:6px 0; }
+.ai-summary p { line-height:1.55; margin:6px 0; }
+#chat-log:has(.sleep-review:last-child) { scroll-padding-bottom:6px; }
+.in-session .chat-log { height:clamp(308px,calc(100dvh - 442px),580px); }
+body.in-session .talk-panel:has(.mic-rescue:not([hidden])) .chat-log { height:200px; }
+@media(max-width:660px){
+ .trial-row {margin:0 13px; min-height:40px}
+ body:not(.in-session) .composer {padding-top:12px}
+ .quick { position:relative; min-height:80px; gap:5px; flex-direction:column; line-height:1.25; justify-content:center; padding:9px 3px; text-align:center; }
+ .quick small {font-size:.75rem; margin:0 0 5px; line-height:1.2; padding-left:16px; }
+ .quick .ico {width:16px;height:16px;position:absolute;top:calc(50% - 21px);left:calc(50% - 21px);border-radius:0}
+ body.in-session .chat-log {height:clamp(305px,calc(100svh - 328px),570px)}
+ body.demo.in-session .chat-log {height:clamp(310px,calc(100svh - 302px),610px)}
+ body.in-session .talk-panel:has(.return-strip:not([hidden])) .chat-log {height:clamp(290px,calc(100svh - 382px),565px)}
+ .in-session .trial-row {min-height:38px}
+ .session-foot {font-size:.8rem}
+ #trial-dialog p,#audio-dialog p {margin:8px 0;font-size:.93rem}
+}
+@media(max-width:380px){
+ .quick {font-size:.82rem}
+ body.in-session .session-foot span {max-width:68%; font-size:.76rem}
+}

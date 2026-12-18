@@ -7,13 +7,14 @@ WEB = ROOT / "docs"
 OUTPUT = ROOT / "output" / "床边顾问-点选体验.html"
 SCRIPTS = (
     "safety-rules", "guard", "sleep-config", "sleep-store", "sleep-conversation", "sleep-history",
-    "consultation", "chat-config", "live-chat", "voice-config", "voice-input",
+    "consultation", "chat-config", "live-chat", "voice-config", "online-config", "trial", "voice-input",
     "activity-list", "public-cards", "actions", "bedside",
 )
 
 
 def build():
     html = (WEB / "index.html").read_text("utf8")
+    html = html.replace('?v=1.1.0"', '"')
     scripts = re.compile(r'  <script defer src="\./prototype/([\w-]+)\.js"></script>\n')
     if tuple(scripts.findall(html)) != SCRIPTS:
         raise ValueError("Review changed client files before distributing a demo.")
@@ -24,6 +25,8 @@ def build():
     contents = []
     for name in SCRIPTS:
         code = (WEB / "prototype" / (name+".js")).read_text("utf8")
+        if name == "online-config":
+            code = "window.BedsidePublicOrigin = '';"
         if "</script" in code.lower():
             raise ValueError(name)
         contents.append("<script>\n"+code+"\n</script>")

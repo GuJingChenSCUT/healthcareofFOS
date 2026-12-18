@@ -8,3 +8,5 @@
 *.pdf binary
 docs/one-thing/index.html text eol=lf
 **/static/web/catalog.js text eol=lf
+*.tar.gz binary
+*.sha256 text eol=lf

@@ -49,6 +49,7 @@ if (!base || new URL(base).hostname !== '127.0.0.1') {
 
     await page.goto(base);
     await click('#main-action');
+    if (await page.isVisible('#audio-ok')) await click('#audio-ok');
     await button('就这一晚');
     await button('没感觉到影响');
     assert.equal(await page.locator('.one-card').count(),1);

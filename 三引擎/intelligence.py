@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from backend import model_router
 from backend.consultation import emergency_now, caution, about_another
 from . import records
-from backend.actions import decide, opening
+from backend.actions import decide, opening, present as public_result, DISPLAY
 from .rules import RULES, level
 
 router = APIRouter()
@@ -134,13 +134,13 @@ async def extract(body: Input, request: Request):
             records.interrupt(request.headers["X-Profile"])
         return dict(status="pause", signals=[], cards=[], words=result["text"],source="safety",model=None)
     if result["status"] != "card" or code not in RULES:
-        message = result.get("text") or result.get("action")
+        message = result.get("text") or public_result(result, DISPLAY).get("action")
         if result["status"] == "sleep":
             message = "请在床边顾问记录睡眠频率和白天影响。若反复发生或影响生活，请及时就医。"
         return dict(status="listen",signals=[],cards=[],words=message,source="rules",model=None)
     rule=RULES[code]
     signal=dict(code=code,quote=body.text,level_hint=level(body.text,None))
-    card=dict(code=code,rule_id=result["rule_id"],engine=rule["engine"],direction=rule["direction"],
+    card=dict(code=code,rule_id=rule["id"],engine=rule["engine"],direction=rule["direction"],
               alternate=result["alternate"],**rule["choices"][int(result["alternate"])])
     return dict(status="match",signals=[signal],cards=[card],source="rules",model=None)
 

@@ -4,25 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#126c62">
+  <meta name="referrer" content="no-referrer">
+  <meta name="application-version" content="1.1.0">
   <title>床边顾问 · 就做这一件</title>
   <meta name="description" content="说说今天的状态，选一件一分钟内能做的小事。">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./prototype/bedside.css">
-  <script defer src="./prototype/safety-rules.js"></script>
-  <script defer src="./prototype/guard.js"></script>
+  <link rel="stylesheet" href="./prototype/bedside.css?v=1.1.0">
+  <script defer src="./prototype/safety-rules.js?v=1.1.0"></script>
+  <script defer src="./prototype/guard.js?v=1.1.0"></script>
   <script defer src="./prototype/sleep-config.js"></script>
-  <script defer src="./prototype/sleep-store.js"></script>
-  <script defer src="./prototype/sleep-conversation.js"></script>
-  <script defer src="./prototype/sleep-history.js"></script>
-  <script defer src="./prototype/consultation.js"></script>
+  <script defer src="./prototype/sleep-store.js?v=1.1.0"></script>
+  <script defer src="./prototype/sleep-conversation.js?v=1.1.0"></script>
+  <script defer src="./prototype/sleep-history.js?v=1.1.0"></script>
+  <script defer src="./prototype/consultation.js?v=1.1.0"></script>
   <script defer src="./prototype/chat-config.js"></script>
-  <script defer src="./prototype/live-chat.js"></script>
+  <script defer src="./prototype/live-chat.js?v=1.1.0"></script>
   <script defer src="./prototype/voice-config.js"></script>
-  <script defer src="./prototype/voice-input.js"></script>
-  <script defer src="./prototype/activity-list.js"></script>
-  <script defer src="./prototype/public-cards.js"></script>
-  <script defer src="./prototype/actions.js"></script>
-  <script defer src="./prototype/bedside.js"></script>
+  <script defer src="./prototype/online-config.js"></script>
+  <script defer src="./prototype/trial.js?v=1.1.0"></script>
+  <script defer src="./prototype/voice-input.js?v=1.1.0"></script>
+  <script defer src="./prototype/activity-list.js?v=1.1.0"></script>
+  <script defer src="./prototype/public-cards.js?v=1.1.0"></script>
+  <script defer src="./prototype/actions.js?v=1.1.0"></script>
+  <script defer src="./prototype/bedside.js?v=1.1.0"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -58,9 +62,23 @@
             <div class="hero-text"><span id="consult-mode">就做这一件</span><h1 id="talk-title">今天感觉怎么样？</h1></div>
             <div class="signal-art" aria-hidden="true"><div class="signal-rings"></div><div class="wave-bars" id="wave-bars"></div></div>
           </header>
+          <div class="trial-row">
+            <button type="button" id="trial-mode" aria-haspopup="dialog">本机示例</button>
+            <button type="button" class="text-btn" id="privacy-open">数据与隐私</button>
+          </div>
           <div id="mode-description" class="consult-access" hidden></div>
           <div class="return-strip" id="sleep-return" hidden><span id="sleep-return-label"></span><button type="button" class="text-btn" id="sleep-return-open">本人打开记录</button></div>
           <div class="chat-log" id="chat-log" role="log" aria-label="咨询对话记录" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+          <section class="mic-rescue" id="mic-rescue" role="status" hidden>
+            <strong id="mic-title">语音暂不可用</strong>
+            <p id="mic-steps"></p>
+            <div class="mic-choices">
+              <button type="button" id="mic-retry">重新试音</button>
+              <button type="button" id="mic-copy">复制试用链接</button>
+              <button type="button" id="mic-pick">选录音</button>
+              <button type="button" id="mic-type">用文字</button>
+            </div>
+          </section>
           <form class="composer" id="composer" autocomplete="off">
             <label class="sr-only" for="draft">问题或医嘱原句</label>
             <textarea id="draft" rows="2" maxlength="1600" placeholder="例如，我今天失眠了…"></textarea>
@@ -77,9 +95,9 @@
             </div>
           </form>
           <div class="first-topics" aria-label="快捷提问">
-            <button type="button" class="quick" data-topic="sleep"><svg class="ico"><use href="#i-moon"/></svg>我今天失眠了</button>
-            <button type="button" class="quick" data-topic="water"><svg class="ico"><use href="#i-cup"/></svg>忙忘了喝水</button>
-            <button type="button" class="quick" data-topic="sit"><svg class="ico"><use href="#i-seat"/></svg>坐得太久了</button>
+            <button type="button" class="quick" data-topic="sleep"><svg class="ico"><use href="#i-moon"/></svg><span><small>恢复</small>我今天失眠了</span></button>
+            <button type="button" class="quick" data-topic="water"><svg class="ico"><use href="#i-cup"/></svg><span><small>营养</small>忙忘了喝水</span></button>
+            <button type="button" class="quick" data-topic="sit"><svg class="ico"><use href="#i-seat"/></svg><span><small>运动</small>坐得太久了</span></button>
           </div>
           <div class="utilities">
             <button type="button" class="quiet" data-topic="order"><svg class="ico"><use href="#i-doc"/></svg>看懂医嘱</button>
@@ -99,7 +117,7 @@
             </details>
           </div>
       </section>
-      <div class="session-foot"><span id="session-note">仅供试用，不做诊断。请用虚构信息。</span><button type="button" class="text-btn" data-action="reset">清空对话</button></div>
+      <div class="session-foot"><span id="session-note">仅限虚构示例 · 不做诊断或用药调整</span><button type="button" class="text-btn" data-action="reset">清空对话</button></div>
     </section>
 
     <section id="workflow-view" aria-labelledby="workflow-title" hidden>
@@ -121,6 +139,27 @@
     <div id="week-result"></div><p>只统计本人确认的小事，不能用来判断健康状况。</p>
     <button type="button" id="week-clear" class="text-btn">清除本机打卡</button>
     <button type="button" class="text-btn full dialog-help" data-action="help">立即求助</button>
+  </dialog>
+  <dialog id="trial-dialog" class="modal" aria-labelledby="trial-title">
+    <div class="modal-head"><h2 id="trial-title">本次试用与隐私</h2><button class="secondary" type="button" id="trial-close">关闭</button></div>
+    <p id="trial-info"></p>
+    <p><strong>只用虚构信息</strong>　不输入真实病历、身份或联系方式。求助卡不会自动拨号。</p>
+    <p id="trial-data"></p>
+    <p id="trial-voice"></p>
+    <p id="trial-storage">已确认记录和打卡保存在此浏览器。睡眠记录可逐条删除，打卡在近七天中清除。清空对话不会删除这些记录。</p>
+    <p>AI 只辅助措辞，行动由规则选择。若有危险表现，请立即求助。</p>
+    <p class="trial-credit">床边顾问 1.1 · AI 措辞使用 DeepSeek（deepseek-flash）</p>
+    <button class="primary full" type="button" id="trial-enable" hidden>同意本次在线处理，开启试用</button>
+    <button class="secondary full" type="button" id="trial-disable" hidden>只用本机示例</button>
+    <button class="text-btn full" type="button" data-action="help">立即求助</button>
+  </dialog>
+  <dialog id="audio-dialog" class="modal" aria-labelledby="audio-title">
+    <div class="modal-head"><h2 id="audio-title">使用语音提问</h2></div>
+    <p id="audio-notice"></p>
+    <p>请只说虚构信息。识别后的文字会自动发送。也可以打字或点选。</p>
+    <button class="primary full" type="button" id="audio-ok">同意并开始</button>
+    <button class="secondary full" type="button" id="audio-skip">暂不使用</button>
+    <button class="text-btn full" type="button" data-action="help">立即求助</button>
   </dialog>
   <dialog id="help-dialog" class="modal help-dialog" aria-labelledby="help-title">
     <h2 id="help-title" tabindex="-1">紧急求助</h2>

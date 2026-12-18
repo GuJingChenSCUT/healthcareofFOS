@@ -7,6 +7,11 @@ __pycache__/
 backend/.data/
 ke-rules.json
 ke-prompts.json
+ke-display.json
+*.7z
+bedside-unlock*.txt
+bedside-mandarin*.tar.gz
+bedside-private*
 *.py[cod]
 *.sqlite
 *.sqlite-*

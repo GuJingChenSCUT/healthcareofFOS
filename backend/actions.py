@@ -101,6 +101,48 @@ def decide(text):
         action = dict(title=title, action=detail, seconds=30)
     return dict(status="card", **info, **action, alternate=alt)
 
+def load_display():
+    if not PRIVATE:
+        return {}
+    path = rule_path().with_name("ke-display.json")
+    data = json.loads(path.read_text("utf8"))
+    if not isinstance(data, dict) or set(data) != set(NOTES):
+        raise ValueError("独立公开措辞不完整")
+    for code, pair in data.items():
+        if (not isinstance(pair, list) or len(pair) != 2
+            or any(not isinstance(x, str) or not 1 <= len(x) <= 120 or
+                   any(y in x for group in NOTES.values() for y in group)
+                   or re.search(r"KE-\d|https?://|[<>]", x) for x in pair)):
+            raise ValueError("公开措辞需要复核")
+    return data
+
+
+def present(result, display):
+    state=result["status"]
+    if state == "urgent":
+        return {"status":"urgent"}
+    if state == "sleep":
+        return {"status":"sleep"}
+    if state in ("pause","listen"):
+        reply={"status":state, "text":result["text"]}
+        source=result.get("source")
+        if source and source["url"].startswith("https://"):
+            reply["source"]={k:source[k] for k in ("label","url")}
+        return reply
+    if state not in ("card","fallback"):
+        return {"status":"listen","text":"请再说具体一点。"}
+    code=result["code"]
+    if code in NOTES:
+        title, detail = display[code]
+    else:
+        title, detail = result["title"],result["action"]
+    return {"status":state, "engine":result["engine"], "title":title,
+            "action":detail, "seconds":result["seconds"]}
+
+
+DISPLAY = load_display()
+
+
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid",str_strip_whitespace=True)
     text: str = Field(min_length=1,max_length=1600)
@@ -120,7 +162,7 @@ async def opening(client):
 @router.post("/api/action")
 async def action(body: Input,request: Request,response: Response):
     response.headers["Cache-Control"]="no-store"
-    result=decide(body.text)
+    result=present(decide(body.text), DISPLAY)
     if result["status"]=="card":
         result["intro"]=await opening(request.app.state.model_client)
     return result

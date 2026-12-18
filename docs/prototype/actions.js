@@ -26,17 +26,22 @@ window.BedsideActions = (() => {
 
   async function decide(text,signal) {
     const own = local(text);
-    if (!window.BedsideActionApi || !navigator.onLine || ['urgent','pause','listen'].includes(own.status)) return own;
+    const online=window.BedsideTrial?.online;
+    if (['urgent','pause','listen'].includes(own.status)) return own;
+    if (!window.BedsideActionApi && !online) return own;
+    if (!navigator.onLine) return own.status==='sleep' ? own : {status:'listen',text:'当前离线，暂不安排新行动。'};
     const limited = new AbortController();
     const abort = () => limited.abort();
-    const timer = setTimeout(abort, 2300);
+    const timer = setTimeout(abort, online ? 7000 : 2300);
     signal.addEventListener('abort',abort,{once:true});
     try {
-      const response = await fetch('/api/action',{method:'POST',cache:'no-store',signal:limited.signal,
+      const response = online ? await window.BedsideTrial.request('/action',{text},limited.signal) : await fetch('/api/action',{method:'POST',cache:'no-store',signal:limited.signal,
         headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
       if (!response.ok) throw new Error();
       const decision = await response.json();
-      if (decision.status==='card' && (!labels[decision.engine] || !(decision.seconds>0 && decision.seconds<=60))) throw new Error();
+      if (!['urgent','pause','listen','card','sleep','fallback'].includes(decision.status)) throw new Error();
+      if (decision.source && !/^https:\/\//.test(decision.source.url)) throw new Error();
+      if (['card','fallback'].includes(decision.status) && (!labels[decision.engine] || !(decision.seconds>0 && decision.seconds<=60))) throw new Error();
       return decision;
     } catch {
       // Failure must not discard the local safety checks or initiate a new physical task.

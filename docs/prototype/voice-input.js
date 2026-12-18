@@ -2,15 +2,16 @@
 window.createBedsideVoice = function (callbacks) {
   'use strict';
   const {hint, changed, submit, level} = callbacks;
-  const api = window.BedsideVoiceApi === '/api/voice/transcribe' && window.BedsideVoiceApi;
+  const remote = Boolean(window.BedsideTrial?.voice);
+  const api = remote || (window.BedsideVoiceApi === '/api/voice/transcribe' && window.BedsideVoiceApi);
   const mic = Boolean(window.isSecureContext && navigator.mediaDevices?.getUserMedia);
   const Context = window.AudioContext || window.webkitAudioContext;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mode = api ? (mic && window.MediaRecorder ? 'local' : 'file')
     : (window.isSecureContext && Recognition ? 'browser' : 'unavailable');
   const modes = {
-    local: '本机中文识别 · 每次最多 30 秒',
-    file: '系统录音 · 由试用电脑识别',
+    local: remote ? '在线中文转写 · 每次最多 30 秒' : '本机中文识别 · 每次最多 30 秒',
+    file: remote ? '系统录音 · 在线转写' : '系统录音 · 由试用电脑识别',
     browser: '浏览器识别 · 可能使用厂商服务',
     unavailable: '此页面无法直接识别语音'
   };
@@ -18,7 +19,7 @@ window.createBedsideVoice = function (callbacks) {
     local: '点一下说话，停顿后自动发送。',
     file: '此地址不能直接使用麦克风。录音或选音频后自动发送，限 30 秒。',
     browser: '点一下说话，识别后自动发送。',
-    unavailable: '请在电脑上打开本机语音试用页，或改用支持语音识别的 HTTPS 页面。'
+    unavailable: '可点选、输入文字，或查看语音设置。'
   };
   let active = null;
 
@@ -64,17 +65,18 @@ window.createBedsideVoice = function (callbacks) {
   }
   function failed(turn, reason) {
     if (turn !== active) return;
-    const denied = '未获麦克风权限。请在地址栏的网站设置和系统隐私设置中允许麦克风，再试一次。';
+    const denied = '麦克风权限或识别服务受限，请按上方提示检查。';
     const missing = '未找到麦克风，请检查设备连接和系统默认输入。';
     const errors = {
       NotAllowedError:denied, SecurityError:denied, 'not-allowed':denied,
       NotFoundError:missing, 'audio-capture':missing,
       NotReadableError:'麦克风无法启动。请关闭占用它的应用，再试一次。',
       'no-speech':'没有听清，请再说一次。',
-      network:'浏览器识别服务连接失败。请用本机语音试用页重试。',
-      'service-not-allowed':'此浏览器没有开放语音识别服务。请用本机语音试用页重试。'
+      network:'浏览器识别服务连接失败。可以继续点选或打字。',
+      'service-not-allowed':'此浏览器没有开放语音识别服务。可以继续点选或打字。'
     };
     cancel(errors[reason] || '收音中断。请检查麦克风，或重新录音。');
+    if(reason!=='no-speech') callbacks.recover?.(reason);
   }
 
   async function recognize(turn, file) {
@@ -85,16 +87,16 @@ window.createBedsideVoice = function (callbacks) {
     turn.request = new AbortController();
     deadline(turn, 30000, () => cancel('语音识别超时，请重试。'));
     try {
-      const result = await fetch(api, {
+      const result = remote ? await window.BedsideTrial.request('/voice', file, turn.request.signal, true) : await fetch(api, {
         method:'POST', cache:'no-store', signal:turn.request.signal,
         headers:{'Content-Type':'application/octet-stream'}, body:file
       });
       const data = await result.json();
       if (turn !== active) return;
-      if (!result.ok) { cancel(data.detail || '没有识别成功，请重新录音。'); return; }
+      if (!result.ok) { cancel(data.detail || '没有识别成功，请重新录音。'); callbacks.recover?.('transcription'); return; }
       accept(turn, data.text);
     } catch {
-      if (turn === active) cancel('无法连接语音服务。请检查与试用电脑的连接，再试一次。');
+      if (turn === active) { cancel('无法连接语音服务。请检查网络再试。'); callbacks.recover?.('transcription'); }
     }
   }
 
@@ -228,11 +230,11 @@ window.createBedsideVoice = function (callbacks) {
     finish() { if (active) finish(active); },
     start(kind = 'talk') {
       if (active) return;
-      if (kind === 'talk' && mode === 'unavailable') { hint(prompts[mode]); return; }
+      if (kind === 'talk' && mode === 'unavailable') { hint(prompts[mode]); callbacks.recover?.('unavailable'); return; }
       const turn = active = {check:kind === 'check'};
       if (kind === 'file' || (!turn.check && mode === 'file')) { pick(turn, kind !== 'file'); return; }
       show(turn, 'opening', '正在开启麦克风，请允许本页使用。');
-      deadline(turn, 20000, () => cancel('没有取得麦克风权限。请允许使用麦克风后重试。'));
+      deadline(turn, 20000, () => failed(turn,'NotAllowedError'));
       if (!turn.check && mode === 'browser') browserSpeech(turn);
       else openMic(turn);
     },

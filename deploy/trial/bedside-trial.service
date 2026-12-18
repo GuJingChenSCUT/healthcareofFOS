@@ -1,0 +1,31 @@
+[Unit]
+Description=Bedside trial - isolated public API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bedside-trial
+Group=bedside-trial
+WorkingDirectory=/opt/bedside-trial/current
+EnvironmentFile=/etc/bedside-trial/server.env
+Environment=BEDSIDE_RULES=/etc/bedside-trial/private/ke-rules.json
+Environment=BEDSIDE_PROXY=1
+Environment=BEDSIDE_REQUIRE_PRIVATE=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/bedside-trial/current/.venv/bin/python -B -m uvicorn backend.public_api:app --host 127.0.0.1 --port 18842 --no-proxy-headers --no-access-log --no-server-header --workers 1 --limit-concurrency 32
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+UMask=0077
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

@@ -11,6 +11,8 @@
   const hasSpeechOutput = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const live = window.BedsideLiveChat;
   const actions = window.BedsideActions;
+  const trial = window.BedsideTrial;
+  let phraseRequest = null;
   const welcome = {text:'今天感觉怎么样？可以告诉我昨晚睡得好不好。'};
   const params = new URLSearchParams(location.search);
   const demo = document.documentElement.dataset.demo === '1' || params.get('demo') === '1';
@@ -61,6 +63,7 @@
   function interruptTurn() {
     continuous = false;
     turnVersion++;
+    phraseRequest?.abort(); phraseRequest=null;
     modelRequest?.abort();
     modelRequest = null;
     abortCapture();
@@ -71,9 +74,10 @@
     stopReading();
     const details = (reply.parts || []).map(([label, text]) => label + '。' + text);
     const spoken = reply.card ? [reply.card.title,reply.card.action] : [];
-    const utterance = new SpeechSynthesisUtterance([reply.text, ...spoken, ...details].filter(Boolean).join('。'));
+    const utterance = new SpeechSynthesisUtterance([reply.ai,reply.text,...spoken,...details].filter(Boolean).join('。'));
     utterance.lang = 'zh-CN';
     const local = window.speechSynthesis.getVoices().find(v => v.localService && /^zh[-_]CN$/i.test(v.lang));
+    if(!local && hasSpeechOutput && !legacy){ readAloud=false; updateReadToggle();setHint('未找到本机中文朗读声音，已保留文字回答。');return; }
     if (local) utterance.voice = local;
     utterance.rate = 0.94;
     reading = utterance;
@@ -99,7 +103,8 @@
     toggle.setAttribute('aria-label', readAloud ? '关闭朗读' : '开启朗读');
   }
 
-  const voice = window.createBedsideVoice({
+  const makeVoice=()=>window.createBedsideVoice({
+    recover:reason=>trial.recovery(reason,voice.canCheck,voice.canPick),
     hint:setHint, changed:updatePrimary, level:byId('mic-level'),
     cancelled() { continuous = false; },
     submit(text) {
@@ -108,7 +113,15 @@
       send(text, 'say', true);
     }
   });
+  let voice=makeVoice();
   byId('voice-mode').textContent = voice.label;
+  trial.changed=()=>{
+    interruptTurn();voice=makeVoice();updatePrimary();
+    byId('voice-mode').textContent=voice.label;
+    setHint(trial.online?'已开启在线试用，您可在上方随时关闭。':'已切回本机示例。');
+  };
+  byId('mic-retry').onclick=()=>startCapture('check');
+  byId('mic-pick').onclick=()=>startCapture('file');
   if (voice.mode === 'unavailable') draft.placeholder = '在这里打字或粘贴医嘱…';
   function canContinue() {
     return legacy && !session.sleep && voice.mode === 'browser' && hasSpeechOutput &&
@@ -158,7 +171,10 @@
     stopReading();
     continuous = !kind && canContinue();
     if (continuous && !readPreferenceChosen) { readAloud = true; updateReadToggle(); }
-    voice.start(kind);
+    byId('mic-rescue').hidden=true;
+    const begin=()=>{if(canCompose())voice.start(kind)};
+    if(kind==='check')begin();
+    else trial.audioAccess(begin,voice.mode);
   }
 
   function addMessage(role, reply) {
@@ -172,6 +188,7 @@
     const body = element('div','message-body');
     body.append(element('span','name',role === 'patient' ? '您' : '床边顾问'));
     const bubble = element('div','bubble');
+    if(reply.ai && !reply.summary)bubble.append(element('small','ai-tag',reply.ai));
     if (reply.lines) live.render(bubble, reply);
     else bubble.append(document.createTextNode(reply.text));
     if (reply.card) {
@@ -179,7 +196,6 @@
       row.classList.add('action-row');
       const panel=element('div','one-card '+card.engine);
       const meta=element('div','card-meta',actions.labels[card.engine]+' · 约 '+card.seconds+' 秒');
-      if(card.rule_id)meta.append(element('small','rule-id',card.rule_id));
       panel.append(meta,element('h3','',card.title),element('p','',card.action));
       bubble.append(panel);
     }
@@ -187,6 +203,11 @@
       const parts = element('dl','answer-parts');
       for (const [key, value] of reply.parts) parts.append(element('dt','',key), element('dd','',value));
       bubble.append(parts);
+    }
+    if(reply.summary){
+      const detail=element('details','ai-summary');
+      detail.append(element('summary','',reply.ai+' · 展开就医表述'),element('p','',reply.summary));
+      bubble.append(detail);
     }
     if (reply.source) {
       const a = element('a','source-link',reply.source.label + ' ↗');
@@ -417,6 +438,22 @@
     }
   }
   function displayTurn(text, reply) {
+    byId('mic-rescue').hidden=true;
+    const scene=trial.sceneFor(reply,session);
+    if(!scene){paintTurn(text,reply);return;}
+    if(!trial.expression){paintTurn(text,trial.sample(reply,scene));return;}
+    const id=turnVersion, job=phraseRequest=new AbortController();
+    const style=text.length<12?'brief':'warm';
+    const timer=setTimeout(()=>job.abort(),6500);
+    clearChoices();setHint('正在整理措辞…');
+    modelRequest=job;updatePrimary();
+    trial.phrase(scene,style,job.signal).then(line=>{
+      if(id!==turnVersion || helpActive || phraseRequest!==job || modelRequest!==job)return;
+      modelRequest=null;phraseRequest=null;
+      paintTurn(text,line && !job.signal.aborted ? trial.present(reply,scene,line,'AI 辅助表达') : trial.sample(reply,scene));
+    }).finally(()=>clearTimeout(timer));
+  }
+  function paintTurn(text, reply) {
     document.body.classList.add('in-session');
     clearChoices(); addMessage('patient',{text});
     lastReply = reply;
@@ -438,6 +475,8 @@
     }
     if (modelRequest) {
       modelRequest.abort('cancel');
+      // Keep the approved next question available when only the AI wording was cancelled.
+      if (modelRequest === phraseRequest) return;
       modelRequest = null;
       updatePrimary();
       return;
@@ -448,7 +487,7 @@
     startCapture();
   }
   function canCompose() {
-    return !helpActive && !memoDialog.open && !resetDialog.open && !sleepHistory.dialog.open && !byId('week-dialog').open && !byId('consult-view').hidden;
+    return !helpActive && !trial.modal && !memoDialog.open && !resetDialog.open && !sleepHistory.dialog.open && !byId('week-dialog').open && !byId('consult-view').hidden;
   }
 
   // Native hosts call the same controls as the tablet simulator. A final transcript is still a draft.
@@ -488,7 +527,7 @@
   }
   function openHelp() {
     if (helpActive) return;
-    helpActive = true; interruptTurn();clearChoices();
+    helpActive = true; trial.close();interruptTurn();clearChoices();
     session.sleep=null;session.sleepRule=null;lastReply=null;
     if(byId('week-dialog').open)byId('week-dialog').close();
     if (memoDialog.open) memoDialog.close();
@@ -530,7 +569,7 @@
     if (memoDialog.open) byId('memo-status').textContent = copied ? '已复制。您可以自行粘贴给原诊疗团队。' : '请长按或使用复制快捷键复制选中的文字。';
   }
   function resetSession() {
-    interruptTurn(); resetDialog.close(); session = model.newSession();
+    interruptTurn(); trial.close();trial.reset();resetDialog.close(); session = model.newSession();
     live.clear();
     lastReply = welcome; editedMemo = null; editedFrom = '';
     readAloud = false; readPreferenceChosen = false; updateReadToggle();
@@ -636,7 +675,7 @@
     byId('session-note').textContent = '模型回答仅供参考。结束后会清空本页对话和备忘。';
   }
   setHint(voice.prompt);
-  if(!legacy)byId('consult-mode').textContent='就做这一件';
+  if(!legacy)byId('consult-mode').textContent='就这一件 · 主动健康';
   if(document.documentElement.dataset.demo==='1'){
     byId('session-note').textContent='公开示例 · 仅保存在此浏览器，不做诊断。';
   }

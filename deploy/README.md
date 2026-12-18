@@ -1,6 +1,6 @@
 # 就这一件 · 公网试用部署
 
-> 此处部署网关用于原独立版。[整合版](../README.md)由 backend.app:app 在 /bedside/ 提供，使用本机 FastAPI 即可试用。构建静态页时只导出公开动作与通用求助逻辑，不能复制 backend/.data 私有配置或试用记录。
+> [床边顾问 1.1 公网服务和更新包](trial/README.md)使用独立进程。此处部署网关用于原独立版。[整合版](../README.md)由 backend.app:app 在 /bedside/ 提供，使用本机 FastAPI 即可试用。构建静态页时只导出公开动作与通用求助逻辑，不能复制 backend/.data 私有配置或试用记录。
 
 ## 内置规则版
 
