@@ -22,6 +22,7 @@ def run(binary, out):
         (root/'error').mkdir()
         from backend.containment import HELP, PATHS
         from deploy.qa_stop import prepare
+        from deploy.qa_watch import observe, watching
         html=HELP
         (root/'error/stop.html').write_bytes(html)
         store=Store(root/'events.db')
@@ -58,17 +59,24 @@ def run(binary, out):
                     assert c.get('/ledger').status_code==401
                     assert c.get('/progress',headers={'Origin':'https://different.invalid'}).status_code==403
                     assert c.get('/ledger',headers={'Authorization':'Bearer '+token,'X-Device':device}).text.startswith('event: ledger\n')
+                    stages=[observe(c)]
+                    assert stages[-1]['state']=='ready'
                 settings={'url':site,'token':token,'device':device,'out':str(out.resolve())}
                 if '--preview' in sys.argv:
                     settings['check']='--check' in sys.argv
-                    subprocess.run(['node','tests/bc_preview.cjs'],input=json.dumps(settings).encode(),check=True)
+                    with watching(site, out/'preview-watch.jsonl'):
+                        subprocess.run(['node','tests/bc_preview.cjs'],input=json.dumps(settings).encode(),check=True)
                     return
-                subprocess.run(['node','tests/bc-flow.cjs'],input=json.dumps(settings).encode(),check=True,timeout=150)
+                with watching(site, out/'edge-watch.jsonl') as watch:
+                    subprocess.run(['node','tests/bc-flow.cjs'],input=json.dumps(settings).encode(),check=True,timeout=150)
+                assert watch['samples'] and not watch['alerts']
             with httpx.Client(base_url=site,trust_env=False) as c:
                 for method,path in [('GET','/'),('POST','/finish')]:
                     result=c.request(method,path)
                     assert result.status_code==503 and result.content==html
                     assert result.headers['cache-control']=='no-store'
+                stages.append(observe(c))
+                assert stages[-1]['state']=='help-fallback'
             # While the candidate upstream is unreachable switch this exact socket
             # to the pinned static target, then replay the old clients.
             switch_started=time.monotonic()
@@ -87,6 +95,9 @@ def run(binary, out):
             from test_retirement import DEV,PUBLIC,LEGACY
             checks=[]
             with httpx.Client(base_url=site,trust_env=False,timeout=3) as c:
+                stages.append(observe(c))
+                assert stages[-1]['state']=='help-only'
+                (out/'watch.json').write_text(json.dumps(dict(samples=watch,switch=stages),indent=2),'utf8')
                 for page in sorted(PATHS):
                     for method in ['GET','HEAD']:
                         r=c.request(method,page)

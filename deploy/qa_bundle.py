@@ -8,7 +8,7 @@ FILES = (
     "LICENSE", "NOTICE.md", "client/THIRD_PARTY.txt", "BC-BOUNDARY.md", "requirements.txt",
     "三引擎/rules.py", "三引擎/三引擎动作规则表.csv",
     "docs/index.html", "docs/one-thing/index.html",
-    "deploy/qa_stop.py", "deploy/nginx-isolated.conf.in",
+    "deploy/qa_stop.py", "deploy/qa_watch.py", "deploy/nginx-isolated.conf.in",
     *(f"docs/prototype/{n}.js" for n in ["safety-rules", "activity-list", "guard"]),
     *(f"backend/{n}.py" for n in ["app","public_api","actions","authority","contracts","containment",
       "consultation","evidence","expression","integration","model_router","orders","policy",

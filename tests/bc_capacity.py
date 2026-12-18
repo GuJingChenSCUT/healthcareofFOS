@@ -12,6 +12,9 @@ from threading import Barrier
 from bc_journey import serve, Store, Verified, build, httpx
 
 
+from deploy.qa_watch import watching
+
+
 def main(out):
     out.mkdir(exist_ok=True,parents=True)
     threshold={"concurrency":[4,8,12,24],"cycles":72,"errors":0,"p99_ms":5000,
@@ -20,7 +23,7 @@ def main(out):
     with tempfile.TemporaryDirectory() as tmp:
         store=Store(Path(tmp)/"stress.db")
         summary=[]
-        with serve(build(store,examples=True)) as url:
+        with serve(build(store,examples=True)) as url, watching(url, out/"watch.jsonl") as watch:
             for n in threshold["concurrency"]:
                 barrier=Barrier(n)
                 logs=[[] for _ in range(n)]
@@ -61,6 +64,9 @@ def main(out):
                                         p99=ms[math.ceil(.99*len(ms))-1],
                                         errors=sum(r["status"]!=200 for r in log if r["path"]==path)))
                 print("concurrency",n,len(log),"responses",summary[-2],flush=True)
+        print("runtime watch", watch)
+        (out/"watch.json").write_text(json.dumps(watch,indent=2),"utf8")
+        assert watch["samples"] and not watch["alerts"]
         with store.transaction() as db:
             count=db.execute("SELECT count(*),count(DISTINCT decision) FROM events").fetchone()
             data={"totals":list(count),"integrity":db.execute("PRAGMA integrity_check").fetchone()[0],
