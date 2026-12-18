@@ -1,17 +1,14 @@
 """Local integration factory. No deployed app instance and no token-issuing route."""
 import json
 import sqlite3
-from pathlib import Path
 from typing import Annotated
 from fastapi import Depends, FastAPI, Header, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
-from . import actions, contracts, registry, wire
-from .authority import Store, fail
+from . import actions, contracts, local_help, registry, surface, wire
+from .containment import HELP
+from .authority import QueueTimeout, Store, fail
 from .expression import expression
-
-ROOT = Path(__file__).resolve().parents[1]
-UI = ROOT / "backend/ui"
 
 
 def build(store: Store, *, expected_rules=None, examples=False, transport=None):
@@ -33,6 +30,14 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
 
     @app.exception_handler(sqlite3.Error)
     async def unavailable(request, exc):
+        # This field is only recorded with the server-generated trace id.
+        code = getattr(exc, "sqlite_errorcode", 0) & 255
+        if isinstance(exc, QueueTimeout):
+            request.state.outcome = "writer_queue_timeout"
+        elif code in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+            request.state.outcome = "database_busy"
+        else:
+            request.state.outcome = "storage_error"
         return JSONResponse({"status":"unavailable"}, 503)
 
     def principal(authorization: Annotated[str, Header()] = "",
@@ -46,11 +51,10 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
 
     @app.get("/", response_class=HTMLResponse)
     def page():
-        html = (UI/"review.html").read_text("utf8")
-        scripts = [ROOT/"docs/prototype"/(f+".js") for f in ("safety-rules","activity-list","guard")]
-        scripts.extend([UI/"gate.js", UI/"controller.js", UI/"generated/flow.js"])
-        html = html.replace("/*__STYLE__*/", (UI/"generated/flow.css").read_text("utf8"))
-        return HTMLResponse(html.replace("/*__APP__*/", "\n".join(f.read_text("utf8") for f in scripts)),
+        html = surface.available()
+        if not html:
+            return HTMLResponse(HELP, status_code=503)
+        return HTMLResponse(html,
                             headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
                                      "script-src 'unsafe-inline'; connect-src 'self'; img-src data:; "
                                      "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
@@ -61,10 +65,13 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
 
     @app.get("/ready")
     def ready():
-        if actions.VERSION != actions.fingerprint():
+        if not local_help.explain("亮格") or not local_help.explain("曲线"):
             fail(503)
         with store.transaction() as db:
+            store.require_profile(db)
             db.execute("SELECT owner, balance FROM events LIMIT 0")
+            db.execute("SELECT sid, revoked, deadline FROM sessions LIMIT 0")
+            db.execute("SELECT id, state, version FROM grants LIMIT 0")
         return {"profile":"isolated", "production":False, "identity":"adapter-required",
                 "asr":False, "model":"offline", "controlled":bool(actions.PRIVATE)}
 

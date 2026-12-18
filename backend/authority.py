@@ -86,6 +86,10 @@ def fail(status=409):
     raise HTTPException(status, "request not permitted")
 
 
+class QueueTimeout(sqlite3.OperationalError):
+    pass
+
+
 class Store:
     def __init__(self, filename: Path, clock=time.time, timeout=3.0):
         self.path, self.clock, self.timeout = Path(filename), clock, timeout
@@ -118,7 +122,7 @@ class Store:
                 waiter.set()
         try:
             if not waiter.wait(max(0, deadline - time.monotonic())):
-                raise sqlite3.OperationalError("writer queue timed out")
+                raise QueueTimeout("writer queue timed out")
             yield max(0, deadline - time.monotonic())
         finally:
             with self._mutex:
@@ -240,6 +244,18 @@ class Store:
             if [tuple(row) for row in actual] != rows:
                 fail(503)
 
+    @staticmethod
+    def require_profile(db):
+        from . import actions, surface
+        # Validate inside the transaction, including all other active KE entries.
+        expected = sorted((rid, engine, digest(code)) for _, rid, engine, code in actions.PRIVATE)
+        current = db.execute("""SELECT rid,engine,action_hash FROM ke_index
+                           WHERE version=? ORDER BY rid""", (actions.VERSION,))
+        if [tuple(r) for r in current] != expected or (expected and len(expected) != 25):
+            fail(503)
+        if actions.VERSION != actions.fingerprint() or not surface.available():
+            fail(503)
+
     def ledger(self, token, device):
         # Fixed UTC+8 day boundary in this simulation. No invented past entries.
         with self.transaction() as db:
@@ -289,8 +305,7 @@ class Store:
             db.execute("UPDATE people SET phase='answered' WHERE owner=?", (owner,))
             if s["blocked"] or status != "card":
                 return wire.Block(turn=turn, status=s["blocked"] or status)
-            if actions.fingerprint() != actions.VERSION:
-                fail(503)
+            self.require_profile(db)
             visible = actions.present(candidate, actions.DISPLAY)
             ref = candidate.get("rule_id")
             origin = candidate.get("namespace")
@@ -324,8 +339,7 @@ class Store:
                   (card.decision, s["owner"], s["sid"], s["turn"], self.now(), actions.VERSION)).fetchone()
             if s["blocked"] or s["phase"] != "answered" or not active:
                 fail()
-            if actions.fingerprint() != actions.VERSION:
-                fail(503)
+            self.require_profile(db)
 
     @staticmethod
     def balance(db, owner):
@@ -358,8 +372,7 @@ class Store:
                 return receipt(previous["balance"])
             if s["blocked"] or s["active_session"] != s["sid"] or s["phase"] != "answered":
                 fail()
-            if actions.VERSION != actions.fingerprint():
-                fail(503)
+            self.require_profile(db)
             updated = db.execute("""UPDATE grants SET state='completed'
                 WHERE id=? AND owner=? AND sid=? AND turn=? AND version=?
                 AND deadline>? AND state='issued'""",
