@@ -1,8 +1,32 @@
-# 床边顾问 · 就这一件
+# 床边顾问 · S01 隔离验证
+
+**仅提供求助指引，生产准入为 NO-GO。** 此分支用于验证暂停派卡的效果。主分支、现有对外站点、独立服务器及旧副本不会随此分支更新。请勿在此页面输入真实信息或试拨急救电话。
+
+- [主页面](docs/index.html)和[旧版入口](docs/one-thing/index.html)提供手动拨号入口、床边呼叫铃提示与大字求助语。页面不会代为通知他人。
+- 演示、睡眠等参数不再开启对话。设备求助键只聚焦指引，其他输入均被拒绝。旧标签页、历史安装包和已下载文件可能保留旧功能。
+- 无需启动服务。用浏览器打开本地的 `docs/index.html` 即可预览。离线首次访问远端网址仍需网络。
+- 本次未修改规则、语音识别、模型、后端 API、正式身份或数据库。隔离检查通过不代表这些能力已经通过生产验收。
+
+## 复测
+
+在仓库根目录运行。浏览器测试需要 Node.js、可解析的 `playwright-core@1.62.1` 和 Edge。已安装 Google Chrome 时可将环境变量 `S01_CHANNEL` 设为 `chrome`。
+
+~~~text
+python -B -m unittest discover -s tests -p "test_s01*.py" -v
+python -B -m deploy.offline
+python -B -m deploy.bedside_demo
+node tests/s01-help.cjs output/s01
+~~~
+
+[分支检查](.github/workflows/s01-help.yml)在本隔离分支每次推送时运行，核对基线和修改范围，验证两种导出，运行浏览器与原有单元测试。检查只读，不发布。若主分支前进，下一次推送需要重新核对基线。
+
+[许可与发布范围](NOTICE.md) · [重建说明](deploy/README.md) · [北京市卫生健康委关于拨打急救电话的说明](https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jzjj/202108/t20210816_2469247.html)
+
+<details>
+<summary>历史版本 1.1.0 的产品、开发及测试说明（原流程已在本分支暂停）</summary>
 
 基于营养、运动、恢复三引擎与 25 条本机私有规则的主动健康行为干预助手。说一句或点一下，拿到一张卡，选一件 1 分钟内能完成的小事。判断交给规则，模型只辅助组织追问、行动引导和就医沟通用语。产品不做医疗诊断。
 
-**[手机、平板直接试用](https://gujingchenscut.github.io/healthcareofFOS/)　·　[纯点选体验](https://gujingchenscut.github.io/healthcareofFOS/?demo=1)　·　[设备接口](docs/bedside.md)　·　[许可范围](NOTICE.md)**
 
 ### 1.1.0 更新与部署
 
@@ -34,8 +58,6 @@ python -m venv .venv
 
 - `/` 自动进入[本机床边顾问](http://127.0.0.1:18838/bedside/)。普通模式支持语音，识别能力取决于设备、权限和模型配置。`?demo=1` 隐藏语音操作，适合现场点选。平板模拟入口在「更多」。
 - FastAPI 默认将已确认的睡眠记录放在 `backend/.data/sleep.sqlite3`，可用 `BEDSIDE_SLEEP_DB` 指定独立数据库。当前浏览器保存试用档案凭据。浏览器清除站点数据后会失去访问凭据，请先在界面删除不再需要的服务端记录。普通行动打卡只在本浏览器记录日期和引擎。未接入真实身份核验。
-- 运行 `python -m deploy.bedside_demo` 生成 `output/床边顾问-点选体验.html`。此单文件使用公开动作和静态睡眠问询，不含私有匹配表。请在同一浏览器从同一路径打开，浏览器需允许本地存储。
-- 仅预览静态网页时，可运行 `python -m http.server 8000 --bind 127.0.0.1 --directory docs`。打开[静态入口](http://127.0.0.1:8000/)，由浏览器本地匹配公开示例，睡眠记录存入 IndexedDB。原有[独立版](docs/one-thing/index.html)保留供旧流程回归，两版的打卡数据各自独立。
 
 ## 本机开发版的规则、安全和数据边界
 
@@ -97,3 +119,5 @@ node tests/bedside-journey.cjs
 ~~~
 
 浏览器使用虚构转写，核对语音确认保护、医嘱插话、纠正和放弃、回访、三引擎统计、限水、断网求助及延迟响应。实际收音效果、真实患者场景和外部模型不在该测试范围内。
+
+</details>
