@@ -110,3 +110,128 @@ class GrantTests(GrantFixture):
         self.issue()
         self.bind("b")
         self.assertEqual(self.count(),0)
+
+from uuid import uuid4
+import sqlite3
+
+
+class LedgerTests(GrantFixture):
+    def confirm(self, card, event=None):
+        return wire.Confirm(decision=card.decision,event=event or uuid4().hex,confirmed=True)
+
+    def finish(self, c):
+        return self.store.finish(self.t, "bed1", c)
+
+    def test_six_actions_skip_and_non_scoring_events(self):
+        grid = []
+        for _ in range(6):
+            self.issue()
+            self.store.start(self.t,"bed1","cancel")
+            grid.append(self.finish(self.confirm(self.issue())).cells)
+        self.assertEqual(grid,[0,0,1,1,1,2])
+        owner = self.check(self.t)
+        with self.store.transaction() as db:
+            for kind in ("sleep","followup"):
+                db.execute("INSERT INTO events VALUES(?,?,NULL,?,NULL,?,?)",
+                           (owner,uuid4().hex,self.time,kind,6))
+        self.assertEqual(self.store.progress(self.t,"bed1").count,6)
+
+    def test_simultaneous_duplicates_and_same_key_conflict(self):
+        c = self.confirm(self.issue())
+        with ThreadPoolExecutor(8) as pool:
+            receipts = list(pool.map(self.finish, [c]*8))
+        self.assertEqual(len({r.model_dump_json() for r in receipts}),1)
+        with self.assertRaises(HTTPException):
+            self.finish(c.model_copy(update={"event":uuid4().hex}))
+        with self.assertRaises(HTTPException):
+            self.finish(self.confirm(self.issue(),c.event))
+        self.assertEqual(self.count("events","1=1"),1)
+        self.assertEqual(self.finish(c),receipts[0])
+
+    def test_concurrent_commit_order(self):
+        for withdraw_first in [True, False]:
+            c = self.confirm(self.issue())
+            go = Event()
+            def finish():
+                if not withdraw_first:
+                    return self.finish(c)
+                assert go.wait(5)
+                return self.finish(c)
+            def withdraw():
+                if not withdraw_first:
+                    assert go.wait(5)
+                return self.store.start(self.t,"bed1","voice")
+            with ThreadPoolExecutor(2) as pool:
+                a,b=pool.submit(finish),pool.submit(withdraw)
+                (b if withdraw_first else a).result()
+                go.set()
+                if withdraw_first:
+                    with self.assertRaises(HTTPException):
+                        a.result()
+                else:
+                    b.result()
+                    self.assertEqual(self.finish(c),a.result())
+            self.assertEqual(self.count("events","1=1"),int(not withdraw_first))
+
+    def test_cross_day_reverse_replay_and_reconciliation(self):
+        owner = self.check(self.t)
+        c = self.confirm(self.issue())
+        self.finish(c)
+        self.time += 86400
+        self.t = self.bind()
+        event = uuid4().hex
+        permit = lambda *args: True
+        self.assertEqual(self.store.correct(owner,c.event,event,permit),0)
+        self.assertEqual(self.store.correct(owner,c.event,event,permit),0)
+        with self.assertRaises(HTTPException):
+            self.store.correct(owner,c.event,uuid4().hex,permit)
+        self.assertEqual(self.store.progress(self.t,"bed1").count,0)
+        self.assertEqual(self.store.reconcile([{"owner":owner,**c.model_dump()}, {"cells":5}]),
+                         ["matched","quarantined"])
+        with self.assertRaises(sqlite3.IntegrityError), self.store.transaction() as db:
+            db.execute("DELETE FROM events")
+
+    def test_expiry_revocation_and_other_owner(self):
+        c = self.confirm(self.issue())
+        self.time += 90
+        with self.assertRaises(HTTPException):
+            self.finish(c)
+        c = self.confirm(self.issue())
+        self.store.restrict(self.t,"bed1",wire.Signal(status="pause",text=""))
+        with self.assertRaises(HTTPException):
+            self.finish(c)
+        self.t = self.bind("b")
+        with self.assertRaises(HTTPException):
+            self.finish(c)
+        self.assertEqual(self.count("events","1=1"),0)
+
+from fastapi.testclient import TestClient
+from backend.integration import build
+
+
+class HttpTests(GrantFixture):
+    def test_http_permissions_and_ledger(self):
+        with TestClient(build(self.store, examples=True)) as c:
+            self.assertEqual(c.get('/progress').status_code,401)
+            c.headers.update({"Authorization":"Bearer "+self.t,"X-Device":"bed1"})
+            self.assertEqual(c.get('/ready').status_code,200)
+            self.assertEqual(c.get('/progress').json(),{"count":0,"cells":0})
+            n=c.post('/turn',json={"kind":"text"}).json()["turn"]
+            text="我总忘记喝水"
+            r=c.post('/decision',json={"turn":n,"original":text,"edited":text})
+            self.assertEqual(r.status_code,200)
+            self.assertNotIn("rule",r.text)
+            card = r.json()
+            body = dict(event=uuid4().hex,decision=card["decision"],confirmed=True)
+            for changes in [dict(confirmed=1), dict(confirmed="true"), dict(note="sensitive"), dict(decision=" ")]:
+                bad=c.post('/finish',json=body | changes)
+                self.assertEqual(bad.status_code,422)
+                self.assertEqual(bad.headers["cache-control"],"no-store")
+                self.assertNotIn("sensitive",bad.text)
+            self.assertEqual(c.get('/progress').json()["count"],0)
+            self.assertEqual(c.post('/finish',json=body).json()['count'],1)
+            self.assertEqual(c.get('/progress').json()['count'],1)
+            self.assertEqual(c.post('/interrupt',json={"status":"urgent","text":""}).status_code,204)
+            self.assertEqual(c.post('/logout').status_code,204)
+            self.assertEqual(c.post('/finish',json=body).status_code,401)
+            self.assertEqual(c.get('/progress',headers={"Origin":"https://example.invalid"}).status_code,403)

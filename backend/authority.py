@@ -38,6 +38,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_grant ON grants(owner) WHERE state='issued
 CREATE TABLE IF NOT EXISTS clearances(
     evidence TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES people(owner), turn INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS events(
+    owner TEXT NOT NULL REFERENCES people(owner),
+    event TEXT NOT NULL, decision TEXT, at INTEGER NOT NULL, target TEXT,
+    kind TEXT NOT NULL CHECK(kind IN ('complete','reverse','sleep','followup')),
+    balance INTEGER NOT NULL CHECK(balance>=0),
+    PRIMARY KEY(owner,event), UNIQUE(owner,decision), UNIQUE(owner,target),
+    FOREIGN KEY(owner,target) REFERENCES events(owner,event),
+    FOREIGN KEY(decision) REFERENCES grants(id),
+    CHECK ((kind='complete')=(decision IS NOT NULL)),
+    CHECK ((kind='reverse')=(target IS NOT NULL))
+);
+CREATE TRIGGER IF NOT EXISTS immutable_updates BEFORE UPDATE ON events
+BEGIN SELECT RAISE(ABORT,'append only'); END;
+CREATE TRIGGER IF NOT EXISTS immutable_deletes BEFORE DELETE ON events
+BEGIN SELECT RAISE(ABORT,'append only'); END;
 CREATE TABLE IF NOT EXISTS audit(
     seq INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL,
     at INTEGER NOT NULL, kind TEXT NOT NULL, turn INTEGER NOT NULL
@@ -213,3 +228,79 @@ class Store:
                         actions.identity(candidate), self.now()+90))
             self.record(db, owner, "issued")
             return card
+
+    @staticmethod
+    def balance(db, owner):
+        return db.execute("""SELECT coalesce(sum(CASE kind WHEN 'complete' THEN 1
+            WHEN 'reverse' THEN -1 ELSE 0 END),0) FROM events WHERE owner=?""", (owner,)).fetchone()[0]
+
+    def progress(self, token, device):
+        from .wire import Progress
+        with self.transaction() as db:
+            s = self.auth(db, token, device)
+            n = self.balance(db, s["owner"])
+            return Progress(count=n, cells=n // 3)
+
+    def finish(self, token, device, confirmation):
+        from . import actions, wire
+        if not isinstance(confirmation, wire.Confirm) or confirmation.confirmed is not True:
+            fail(422)
+        event, decision = confirmation.event, confirmation.decision
+
+        def receipt(n):
+            return wire.Receipt(status="credited", event=event, decision=decision, count=n, cells=n // 3)
+
+        with self.transaction() as db:
+            s = self.auth(db, token, device)
+            owner = s["owner"]
+            previous = db.execute("SELECT * FROM events WHERE owner=? AND event=?", (owner, event)).fetchone()
+            if previous:
+                if previous["decision"] != decision or previous["kind"] != "complete":
+                    fail()
+                return receipt(previous["balance"])
+            if s["blocked"] or s["active_session"] != s["sid"] or s["phase"] != "answered":
+                fail()
+            if actions.VERSION != actions.fingerprint():
+                fail(503)
+            updated = db.execute("""UPDATE grants SET state='completed'
+                WHERE id=? AND owner=? AND sid=? AND turn=? AND version=?
+                AND deadline>? AND state='issued'""",
+                (decision, owner, s["sid"], s["turn"], actions.VERSION, self.now())).rowcount
+            if updated != 1:
+                fail()
+            n = self.balance(db, owner) + 1
+            db.execute("INSERT INTO events VALUES(?,?,?,?,NULL,'complete',?)",
+                       (owner, event, decision, self.now(), n))
+            self.record(db, owner, "complete")
+            return receipt(n)
+
+    def correct(self, owner, target, event, authorize=None):
+        # Never exposed as a client action. A second reversal cannot reduce the total.
+        if authorize is None or authorize(owner, target, event) is not True:
+            fail(403)
+        with self.transaction() as db:
+            prior = db.execute("SELECT * FROM events WHERE owner=? AND event=?", (owner,event)).fetchone()
+            if prior:
+                if prior["target"] != target or prior["kind"] != "reverse":
+                    fail()
+                return prior["balance"]
+            found = db.execute("SELECT kind FROM events WHERE owner=? AND event=?", (owner,target)).fetchone()
+            duplicate = db.execute("SELECT 1 FROM events WHERE owner=? AND target=?", (owner,target)).fetchone()
+            if not found or found["kind"] != "complete" or duplicate:
+                fail()
+            n = self.balance(db, owner)-1
+            db.execute("INSERT INTO events VALUES(?,?,NULL,?,?,'reverse',?)",
+                       (owner, event, self.now(), target, n))
+            self.record(db, owner, "reverse")
+            return n
+
+    def reconcile(self, legacy):
+        """Read-only shadow comparison. Unattributed history never creates a credit."""
+        with self.transaction() as db:
+            checked = []
+            for record in legacy:
+                key = (record.get("owner"), record.get("event"), record.get("decision"))
+                exact = all(key) and db.execute("""SELECT 1 FROM events WHERE owner=? AND event=?
+                      AND decision=? AND kind='complete'""", key).fetchone()
+                checked.append("matched" if exact else "quarantined")
+            return checked
