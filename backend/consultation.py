@@ -125,10 +125,26 @@ DIRECT = re.compile(RULES["direct"])
 NEG = re.compile(RULES["negative"])
 
 
+def about_another(text: str) -> bool:
+    return bool(re.search(RULES["otherPerson"], text.strip()))
+
+
+def caution(text: str):
+    for name, rule in RULES["cautions"].items():
+        for part in re.split(RULES["split"], re.sub(r"[^\S\n]+", "", text)):
+            for match in re.finditer(rule["pattern"], part):
+                before = part[:match.start()]
+                if not NEG.search(before) and not re.search(r"(?:无需|不必|取消|不需要)(?:再)?$", before):
+                    return {"kind": name, "text": rule["text"], "source": rule.get("source")}
+    return None
+
+
 def emergency_now(question: str) -> bool:
     condition = RULES["combined"]
     at_risk = re.search(condition["context"], question)
     for part in re.split(RULES["split"], re.sub(r"[^\S\n]+", "", question)):
+        if re.search(RULES["ignore"], part):
+            continue
         if re.search(RULES["indirect"], part) and not re.search(RULES["current"], part):
             continue
         if any(not NEG.search(part[:m.start()]) for m in SIGNS.finditer(part)):
@@ -228,6 +244,9 @@ async def chat(body: ChatRequest, request: Request, response: Response):
     plan = screen(body.question)
     if plan:
         return safety_response(plan)
+    advice = caution(body.question)
+    if advice:
+        return outcome("refer", advice["text"])
     order = resolve_order(body.question, body.history)
     excerpt = order.quote
     request_text = statement(body.question)

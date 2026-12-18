@@ -12,13 +12,13 @@ APP = [
     "deploy/entry.html",
     "requirements.txt",
     "docs/prototype/voice-input.js",
-    "docs/prototype/safety-rules.js",
+    "docs/prototype/safety-rules.js", "docs/prototype/activity-list.js",
     *("backend/" + name + ".py" for name in
-      ("voice", "setup_voice", "consultation", "model_router", "evidence", "orders", "safety")),
+      ("actions", "voice", "setup_voice", "consultation", "model_router", "evidence", "orders", "safety")),
     *("三引擎/" + name for name in (
         "app.py", "rules.py", "records.py", "intelligence.py", "三引擎动作规则表.csv",
         "prompts/extract.txt", "prompts/dialogue.txt",
-        "web/index.html", "web/app.js", "web/ui.js", "web/pages.js",
+        "web/index.html", "web/guard.js", "web/app.js", "web/ui.js", "web/pages.js",
         "web/more.js", "web/paper.css",
     )),
 ]

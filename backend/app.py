@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
 from .consultation import router as consultation
+from .actions import router as actions, PRIVATE
 from .model_router import ModelError, Reply, complete
 from .sleep_records import router as sleep_records
 from .voice import router as voice
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="床边健康顾问", lifespan=lifespan)
 app.include_router(consultation)
+app.include_router(actions)
 app.include_router(sleep_records)
 app.include_router(voice)
 PATIENT_UI = Path(__file__).resolve().parents[1] / "docs"
@@ -55,7 +57,7 @@ class PreviewRequest(BaseModel):
 
 @app.get("/", include_in_schema=False)
 async def preview_page():
-    return RedirectResponse("/bedside/?model=live", headers={"Cache-Control": "no-store"})
+    return RedirectResponse("/bedside/", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/preview")
@@ -83,7 +85,7 @@ async def chat_config():
     enabled = primary or bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
     endpoint = '"/api/chat"' if enabled else "null"
     return Response(
-        f"window.BedsideChatEndpoint = {endpoint};\nwindow.BedsideHasPrimary = {str(primary).lower()};",
+        f"window.BedsideActionApi = '/api/action'; window.BedsideRuleCount = {len(PRIVATE)}; window.BedsideChatEndpoint = {endpoint};\nwindow.BedsideHasPrimary = {str(primary).lower()};",
         media_type="application/javascript", headers={"Cache-Control": "no-store"},
     )
 

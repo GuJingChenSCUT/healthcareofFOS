@@ -93,6 +93,30 @@ def require(ok):
     if not ok:
         raise HTTPException(409,"本轮状态有变化，请按最新进度继续。")
 
+def stop_active(db, owner):
+    """Invalidate every older schedule source and all live tasks atomically for this member."""
+    rows = db.execute("SELECT data FROM rounds WHERE owner=?", (owner,)).fetchall()
+    for (raw,) in rows:
+        r = json.loads(raw)
+        if r.get("planBlocked") and r["stage"] == "closed":
+            continue
+        r["planBlocked"] = True
+        if r["stage"] != "closed":
+            r.update(stage="closed", reason="stop")
+        r["version"] += 1
+        # Preserve original timestamps and completed entries in weekly reports.
+        db.execute("UPDATE rounds SET version=?,data=? WHERE owner=? AND rid=?",
+                   (r["version"], json.dumps(r,ensure_ascii=False), owner, r["id"]))
+    db.execute("DELETE FROM plans WHERE owner=?", (owner,))
+
+
+@router.post("/interrupt")
+def interrupt(profile: Owner):
+    with connection(True) as db:
+        stop_active(db, identity(profile))
+    return {"paused": True}
+
+
 @router.get("/state")
 def state(profile:Owner):
     owner=identity(profile)
@@ -132,8 +156,18 @@ def start(body:Start,profile:Owner):
             row=db.execute("SELECT data FROM plans WHERE owner=?",(owner,)).fetchone()
             require(row and len(items)==1)
             plan=json.loads(row[0])
-            require(plan["start"]<=now()[:10]<=plan["end"] and
+            today = now()[:10]
+            require(plan["start"]<=today<=plan["end"] and
                     all(items[0][k]==plan[k] for k in ("code","alt","fixed")))
+            # Check under the same write transaction that creates the round.
+            source = plan.get("rid") or plan["start"]
+            for (raw,) in db.execute("SELECT data FROM rounds WHERE owner=? AND updated>=?", (owner,today)):
+                prior = json.loads(raw)
+                for it in prior["items"]:
+                    if (it["planned"] and it["code"] == plan["code"] and it.get("planSource",source) == source
+                            and (prior["stage"] != "closed" or (it.get("doneAt") or "").startswith(today))):
+                        raise HTTPException(409,"该计划已在进行或今天已完成，请查看原记录。")
+            items[0]["planSource"] = source
         return save(db,owner,dict(id=body.id,items=items,created=now(),version=1,index=0,
                                   initial=initial,scores=initial.copy(),stage="doing" if body.accept else "card",reason=None))
 
@@ -147,7 +181,7 @@ def change(rid:str,body:Change,profile:Owner):
         it=r["items"][r["index"]]
         op=body.op
         if op=="swap":
-            require(stage=="card" and not it["fixed"])
+            require(stage=="card" and not it["fixed"] and not it["planned"])
             it["alt"]=not it["alt"]
             it["card"]=action_for(it)
         elif op=="accept":
@@ -182,8 +216,17 @@ def change(rid:str,body:Change,profile:Owner):
         elif op in ("worse","stop","end"):
             require(op!="worse" or stage in ("rating","doing","card"))
             r.update(stage="closed",reason=op)
-        if r["reason"] in ("worse","stop"):
-            db.execute("DELETE FROM plans WHERE owner=?",(owner,))
+        if r["reason"] == "worse":
+            stop_active(db,owner)
+            r["planBlocked"] = True
+        elif r["reason"] == "stop":
+            # Manual stop affects this round only. Safety interrupts use stop_active().
+            r["planBlocked"] = True
+            row = db.execute("SELECT data FROM plans WHERE owner=?", (owner,)).fetchone()
+            if row:
+                plan = json.loads(row[0])
+                if plan.get("rid") == rid or (it.get("planSource") and it["planSource"] == (plan.get("rid") or plan["start"])):
+                    db.execute("DELETE FROM plans WHERE owner=?", (owner,))
         r["version"]+=1
         return save(db,owner,r)
 
@@ -192,11 +235,22 @@ def plan(body:Schedule,profile:Owner):
     owner=identity(profile)
     with connection(True) as db:
         r=get(db,owner,body.rid)
+        require(r["stage"] == "closed" and not r.get("planBlocked"))
         require(r["reason"] not in ("stop","worse") and body.index<len(r["items"]))
         item=r["items"][body.index]
         require(item["feedback"] in ("same","better"))
+        # A retry must never restore an old plan after a replacement or an interruption.
+        key = str(body.index) + "/" + body.time
+        used = r.setdefault("usedSchedules", [])
+        current = db.execute("SELECT data FROM plans WHERE owner=?", (owner,)).fetchone()
+        if key in used:
+            active = json.loads(current[0]) if current else {}
+            require(active.get("rid") == body.rid and active.get("request") == key)
+            return active
+        used.append(key)
+        db.execute("UPDATE rounds SET data=? WHERE owner=? AND rid=?", (json.dumps(r,ensure_ascii=False),owner,r["id"]))
         today=datetime.now(TZ).date()
-        plan={"time":body.time,"code":item["code"],"alt":item["alt"],"fixed":item["fixed"],
+        plan={"rid":body.rid,"request":key,"time":body.time,"code":item["code"],"alt":item["alt"],"fixed":item["fixed"],
               "start":today.isoformat(),"end":(today+timedelta(days=6)).isoformat()}
         db.execute("INSERT OR REPLACE INTO plans VALUES(?,?)",(owner,json.dumps(plan)))
     return plan

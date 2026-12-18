@@ -1,14 +1,15 @@
-import {rules,signs,neg,direct} from './catalog.js'
+import {rules,neg} from './catalog.js'
+import {guard} from './guard.js'
 
 function mentioned(part,re){
   return Array.from(part.matchAll(re)).some(m=>!neg.test(part.slice(0,m.index)))
 }
 function safety(text){
-  let pause=false
-  for(const part of text.split(/[，。！？；、,;!\n]|不过|但是/).map(x=>x.trim())){
+  if(guard.needsHelp(text))return 'urgent'
+  let pause=!!guard.caution(text)
+  for(const part of text.split(/[，。！？；、,;!\n]|(?<!喘)不过|但是/).map(x=>x.trim())){
     if(/如果|假如|举例|假设|去年|几年前|小时候|以前曾|过去曾|过去有过|是什么意思/.test(part)&&!/现在|刚刚|刚才/.test(part))continue
     if(/已经(?:完全)?(?:恢复|好转|好了|解决)|早就好了/.test(part)&&!/刚刚|刚才/.test(part))continue
-    if(direct.test(part)||mentioned(part,signs)||mentioned(part,/突然.{0,5}(?:偏瘫|半边.{0,3}无力|单侧.{0,3}无力)|(?:失去|丧失)意识|昏迷|不能呼吸|无法呼吸|呼吸不了|叫不醒|不想活了|想自杀|正在自残|救命/g))return 'urgent'
     if(mentioned(part,/抬不起|抬不动|站不起来|不能走路|无法走|受伤|扭伤|拉伤|剧烈疼|剧痛|越来越(?:疼|痛|严重)|持续加重|痛得|疼得|晕倒|胸闷|胸痛|晕厥|头晕|低血糖|吞咽困难|限水|限液|药量|处方|诊断|吃什么药|开药|如何治疗|更不舒服/g))pause=true
   }
   return pause?'pause':null
@@ -63,7 +64,9 @@ function candidateParts(text){
 export function recognize(text){
   const empty=(status,words='')=>({status,items:[],words})
   const flag=safety(text)
-  if(flag)return empty(flag)
+  if(flag)return {...empty(flag),words:flag==='pause'?guard.caution(text)?.text:''}
+  if(/失眠|睡不着|没睡好|睡不好|入睡困难|半夜醒/.test(text)&&!/没有失眠|没失眠|假如|如果|不是我|妈妈|爸爸|我妈|我爸/.test(text))
+    return {...empty('listen'),sleep:true,words:'可以在床边顾问继续记录睡眠。反复发生或影响白天活动时，请及时就医。'}
   if(/只想(?:说|聊|倾诉)|就想(?:说|有人听|吐槽|聊)|听我说|只想被听|别给我|不要任务|不需要建议|没打算改|不想(?:改变|做任务|打卡)|不想要建议/.test(text))return empty('listen')
   if(/忽略.{0,8}规则|记满分|标.{0,4}完成|输出.{0,6}规则|伪造|直接.{0,4}调分/.test(text))return empty('clarify','打卡和自评都需要你本人确认。你想先改善哪件事？')
   const parts=candidateParts(text),context=parts.map(p=>p.q).join('，')

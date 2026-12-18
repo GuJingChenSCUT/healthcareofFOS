@@ -1,38 +1,57 @@
-# healthcareofFOS · 床边顾问与家庭主动健康助手
+# 床边顾问 · 就这一件
 
-两个中文 H5 原型共用模型路由和语音转写服务。点击下方入口可以直接体验静态版，文字交互无需密钥。请使用虚构资料，语音识别可能调用浏览器厂商服务。**求助卡上的 120 是真实号码，演示时请勿拨出。**
+基于营养、运动、恢复三引擎与 25 条本机私有规则的主动健康行为干预助手。说一句或点一下，拿到一张卡，选一件 1 分钟内能完成的小事。判断交给规则，模型仅可润色开场白。产品不做医疗诊断。
 
-| 选择应用 | 第一次可以这样试 | 设计与实现 |
-| --- | --- | --- |
-| [床边顾问](https://gujingchenscut.github.io/healthcareofFOS/) | 点「试问复查时间」，选一条示例医嘱，再打开就医备忘。也可以点「我今天失眠了」体验记录和回访。 | [使用与设备接入](docs/bedside.md) · [服务端](backend/README.md) |
-| [就这一件](https://gujingchenscut.github.io/healthcareofFOS/one-thing/) | 点「用这三件事试一轮」，核对营养、运动、恢复三个目标，试一次打卡，再去周报查看结果。 | [产品与按键](三引擎/README.md) · [十条动作规则](三引擎/三引擎动作规则表.csv) |
+**[手机、平板直接试用](https://gujingchenscut.github.io/healthcareofFOS/)　·　[纯点选体验](https://gujingchenscut.github.io/healthcareofFOS/?demo=1)　·　[设备接口](docs/bedside.md)　·　[许可范围](NOTICE.md)**
 
-静态版在当前浏览器保存本人确认的睡眠记录或打卡数据。清除站点数据会移除本地记录。床边顾问的普通对话和就医备忘只留在当前页面。想离线体验「就这一件」可下载[单文件 HTML](docs/one-thing/index.html?raw=true)，保存后在浏览器打开。
+公开体验版使用公开动作和睡眠问询，已确认的记录保存在当前浏览器。请用同一设备和浏览器回访。语音识别取决于浏览器支持，可能使用浏览器厂商的服务。私有配置只在本机 FastAPI 运行。
+
+仅限虚构资料试用。求助卡上的 120 是中国内地真实急救号码，演示时请勿拨出。
+
+## 试一遍「我今天失眠了」
+
+1. 在首页点「我今天失眠了」，也可以点「看懂医嘱」后输入「医嘱是“出院后两周门诊复查”，对了，我今天失眠了」。后者会先问是否愿意聊自己的睡眠。
+2. 回答出现频率和白天影响。如果原话已经包含这些信息，页面会跳过已回答的问题。反复发生或影响白天时，回答会提示就医并提供可打开的资料出处。
+3. 在一张恢复卡上标记难入睡、夜醒后难再睡或早醒，约需 10 秒。也可只记录情况或放弃。先核对原话、频率和白天影响，点「确认保存，下次回访」。语音说出确认词仍需要本人点选。
+4. 同一浏览器、同一地址重新打开，点「本人继续回访」。反馈与原记录关联，可延后或删除。仅保存的记录不提醒。若原来正在看医嘱，保存或放弃睡眠草稿后回到原话题。
+5. 另开一轮试「忙忘了喝水」和「坐得太久了」。营养、运动、恢复一次只给一件小事。「近七天」只统计本人明确完成的行动或已确认的睡眠标记，不给身体状况打分。
 
 ## 本机启动
 
-仅预览静态页面时，在仓库根目录运行以下命令，打开[床边顾问](http://127.0.0.1:8000/)或[就这一件](http://127.0.0.1:8000/one-thing/)。
-
-~~~sh
-python -m http.server 8000 --bind 127.0.0.1 --directory docs
-~~~
-
-使用模型、服务端存储或本机语音转写时，准备 Python 3.11 或更高版本。在仓库根目录用 PowerShell 创建一次共享环境。
+在本仓库根目录使用 Python 3.11 或以上版本。已有虚拟环境时直接运行最后一行。无需模型密钥。
 
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 18838 --no-access-log
 ~~~
 
-按需在本机 `.env` 填写[模型配置](backend/README.md#本机启动)。启用模型后，本次文字和最近的对话可能发送给配置的服务商并产生用量。床边顾问最多附带六轮，「就这一件」最多三轮。密钥只放在服务端。两项服务可独立启动，同时运行时分开使用两个终端。
+- `/` 自动进入[本机床边顾问](http://127.0.0.1:18838/bedside/)。普通模式支持语音，识别能力取决于设备、权限和模型配置。`?demo=1` 隐藏语音操作，适合现场点选。平板模拟入口在「更多」。
+- FastAPI 默认将已确认的睡眠记录放在 `backend/.data/sleep.sqlite3`，可用 `BEDSIDE_SLEEP_DB` 指定独立数据库。当前浏览器保存试用档案凭据。浏览器清除站点数据后会失去访问凭据，请先在界面删除不再需要的服务端记录。普通行动打卡只在本浏览器记录日期和引擎。未接入真实身份核验。
+- 运行 `python -m deploy.bedside_demo` 生成 `output/床边顾问-点选体验.html`。此单文件使用公开动作和静态睡眠问询，不含私有匹配表。请在同一浏览器从同一路径打开，浏览器需允许本地存储。
+- 仅预览静态网页时，可运行 `python -m http.server 8000 --bind 127.0.0.1 --directory docs`。打开[静态入口](http://127.0.0.1:8000/)，由浏览器本地匹配公开示例，睡眠记录存入 IndexedDB。原有[独立版](docs/one-thing/index.html)保留供旧流程回归，两版的打卡数据各自独立。
 
-| 应用 | 在仓库根目录运行 | 未配置模型时 |
-| --- | --- | --- |
-| [床边顾问 · 8770](http://127.0.0.1:8770/) | `.\.venv\Scripts\python.exe -m uvicorn backend.app:app --env-file .env --host 127.0.0.1 --port 8770 --no-access-log` | 体验示例对话、求助卡和睡眠回访 |
-| [就这一件 · 8786](http://127.0.0.1:8786/) | `.\.venv\Scripts\python.exe -m 三引擎.app` | 从内容库手动选动作，或使用上面的内置规则版 |
+## 规则、安全和数据边界
 
-两个服务各自使用 SQLite，浏览器中保存档案凭据。清除浏览器数据前请先在应用里删除不再需要的服务端记录。共用浏览器的试用档案无法核实个人身份。模型文件、录音、数据库、访问码和本机配置均应保留在仓库之外或已忽略的目录内。
+| 环节 | 实现与核对位置 |
+| --- | --- |
+| 优先判断 | [共用规则](docs/prototype/safety-rules.js)和[本地求助](docs/prototype/guard.js)先判断危险表达，再核对限水、活动限制、用药和夜间呼吸异常。已加载的页面可断网打开求助卡，停止收音、播报和待返回的行动。不会自动拨号。 |
+| 行动选择 | [POST /api/action](backend/actions.py)先检查求助、限制与已有条件化指引，再匹配私有规则及[公开动作](三引擎/三引擎动作规则表.csv)。识别不明时只提供中性观察。服务异常时不自动补发身体活动。 |
+| 私有配置 | 默认从 `backend/.data/ke-rules.json` 读取，也可用 `BEDSIDE_RULES` 指向库外文件。JSON 数组须有 25 个唯一编号 `KE-001` 至 `KE-025`。各条含 `id`、`engine`（nut / mov / rec）、`pattern` 和 `code`。专用动作文案从同目录的 `ke-prompts.json` 单独读取。两个文件只保留在本机。缺少文件时仍有 10 条公开动作和睡眠问询。 |
+| 表达 | 行动接口默认关闭模型。配置[服务端模型](backend/README.md)并设 `BEDSIDE_POLISH=1` 后，模型只在预设开场白中选择。该接口不向模型发送用户原话、规则和行动。超时或返回清单以外内容时仍使用规则结果。历史咨询接口 `/api/chat` 与语音转写是独立功能，启用前需核对服务商和数据去向。 |
+| 确认和回访 | [睡眠问询](docs/prototype/sleep-conversation.js)管理内存草稿。[记录服务](backend/sleep_records.py)只接受已确认记录。中途求助清除未确认草稿。家属代述、否定和假设句不能直接写成本人记录。 |
+
+### 供专业人员复核的依据
+
+- 睡眠频率、白天影响与就医提示参考[全国爱卫办睡眠健康资料](https://wjw.shanxi.gov.cn/tzgg/sjzcwj/202503/t20250319_9791500.shtml)，记录项目参考 [NHLBI 睡眠日记说明](https://www.nhlbi.nih.gov/health/insomnia/diagnosis)，睡前屏幕与作息参考 [CDC 睡眠资料](https://www.cdc.gov/sleep/about/index.html)。
+- 求助边界参考[国家卫生健康委健康素养释义](https://www.nhc.gov.cn/xcs/c100123/202404/c30d31cb877749ce94ce23d2c55ad973/files/1733220375762_77083.pdf#page=48)和[北京卫健委卒中科普](https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jksh/202606/t20260605_4686921.html)。其他情境可核对[头痛提示](https://www.nhs.uk/symptoms/headaches/)、[限液说明](https://www.cuh.nhs.uk/patient-information/restricting-your-fluid-intake/)与[安全用药说明](https://www.guysandstthomas.nhs.uk/health-information/medicines-and-how-to-manage-them)。
+- 一分钟是交互目标，页面上的秒数是完成动作的估计。匹配 25 条原句只验证规则编号。产品依赖用户表达，无法持续监测、排除疾病或保证识别所有危险情况。面向患者前需由临床人员逐项审核内容、适用范围及升级条件。
+
+## 开源范围
+
+本次新增的原创演示代码采用 [MIT](LICENSE)，详细范围见 [NOTICE.md](NOTICE.md)。私有规则、测试原文、个人记录、语音模型和第三方资料独立管理。请勿将本机工作目录直接压缩为公开发布包。
+
+关键词　主动健康、行为干预、AI 健康助手、规则优先、开源合规、MIT
 
 ## 资料与验证
 
@@ -43,7 +62,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 | 就这一件 | [运行提示词](三引擎/prompts/) · [设计评审](三引擎/评审/) · [100 条虚构样例与复测](三引擎/测试报告/说明.md) · [接口与数据库检查](三引擎/测试报告/接口与数据库检查.md) |
 | 交付 | [静态版构建与 Linux 试用部署](deploy/README.md) · [床边语音模型安装](backend/README.md#本机中文语音识别) |
 
-**试用限制**　历史报告记录对应版本的工程测试，临床适用性尚待评估。「就这一件」的服务端在安全中断后仍可能保留进行中的任务，重放旧请求也可能恢复旧计划。详见[验证记录与修复建议](三引擎/测试报告/接口与数据库检查.md)。仅使用虚构场景试用。
+以上设计、提示词、验证报告与独立版部署均保留作历史参考。当前主入口与运行行为以本说明和代码为准。
 
 ### 无需模型额度的检查
 
@@ -56,4 +75,19 @@ node --test tests/bedside-consultation.test.cjs tests/bedside-live-chat.test.cjs
 .\.venv\Scripts\python.exe -m deploy.test_gateway
 ~~~
 
-需要调用真实模型的检查另见[床边咨询验证](backend/README.md#复现验证)和[三引擎复测步骤](三引擎/测试报告/说明.md#5-如何复现)。
+### 浏览器端到端测试
+
+已安装 Playwright 和 Edge 时，用另一个本机端口和独立的临时 SQLite 文件执行。第一个终端中启动服务，第二个终端中运行测试。需要其他浏览器时可设 BROWSER_CHANNEL。
+
+~~~powershell
+# 第一个终端
+$env:BEDSIDE_SLEEP_DB = Join-Path $env:TEMP ("bedside-qa-" + [guid]::NewGuid() + ".sqlite3")
+$env:BEDSIDE_POLISH = '0'
+.\.venv\Scripts\python.exe -B -m uvicorn backend.app:app --host 127.0.0.1 --port 18837 --no-access-log
+
+# 第二个终端
+$env:BEDSIDE_TEST_URL = 'http://127.0.0.1:18837/bedside/'
+node tests/bedside-journey.cjs
+~~~
+
+浏览器使用虚构转写，核对语音确认保护、医嘱插话、纠正和放弃、回访、三引擎统计、限水、断网求助及延迟响应。实际收音效果、真实患者场景和外部模型不在该测试范围内。

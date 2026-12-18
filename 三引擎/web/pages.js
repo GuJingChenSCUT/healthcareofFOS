@@ -2,7 +2,7 @@ import {esc,icon,art,dims,names,tag,btn,arrow,head,stamp,labels,formatDay,journa
 export const example='午饭点外卖总是没菜，坐了一下午有点僵，睡前总忍不住刷手机。'
 export const examples={nut:'我忙起来总是忘记喝水。',mov:'我今天坐了一下午，肩膀有点僵，还得接着开会。',rec:'睡前总忍不住刷手机，我想早点放下。'}
 export const notices={
- urgent:'请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。',
+ urgent:'请立即联系当地急救服务。中国内地请拨 120，说明具体位置、症状和发作时间。',
  pause:'这件事需要医务人员帮忙判断，建议及时联系他们。你也可以继续跟我说说最担心的地方。',
  listen:'嗯，我在听。慢慢说就好。',
  clarify:'我在。你可以按自己的节奏慢慢聊。',
@@ -29,7 +29,7 @@ const morning=`<svg class="morning" viewBox="0 0 196 112" aria-hidden="true" fil
  </svg>`
 
 function composer(s,chat){
- const privacy=s.offline?'文字在本页处理，语音可能使用浏览器服务。':s.configured?'文字会发送给外部模型，请用虚构内容体验。':'模型暂未连接，可以先看看内容库。'
+ const privacy=s.offline?'文字在本页处理，语音可能使用浏览器服务。':'由规则选卡，仅使用虚构信息。'
  return `<div class="composer">
  <div class="field">
  <textarea id="sharing" rows="${chat?1:3}" maxlength="500" aria-label="想说的话" placeholder="${chat?'接着聊…':'比如，今天下班好累……'}" aria-describedby="privacy">${esc(s.draft)}</textarea>
@@ -126,7 +126,7 @@ export function results(s,r){
  const options=r.items.map((it,n)=>({it,n})).filter(x=>x.it.feedback&&x.it.feedback!=='worse')
  const selected=options.find(o=>o.n===s.selection)||options[0]
  let plan=''
- if(selected&&!risk&&closed){
+ if(selected&&!risk&&closed&&!r.planBlocked){
    const {it,n}=selected
    const time=s.time||s.rules[it.code].time
    plan=`<details class="fold"><summary>把这件事放进接下来七天</summary><section class="box plan">

@@ -2,6 +2,7 @@ import {$,esc,logo,icon,btn,head,art,tag,formatDay,weekday,offset,action} from '
 import {example,examples,home,message,confirmView,work,results,notices} from './pages.js'
 import {week,library,storyList,detail} from './more.js'
 import {recognize} from './recognize.js'
+import {guard} from './guard.js'
 import {rules} from './catalog.js'
 import {openJournal,journal,today} from './diary.js'
 import {speech} from './speech.js'
@@ -22,8 +23,15 @@ function persist(){
  if(s.persistent)localStorage.setItem(key,JSON.stringify({profiles:s.profiles,owner:s.owner}))
 }
 async function reload(){
- const owner=s.owner,data=await journal(owner,'load')
- if(s.owner===owner)Object.assign(s,data)
+ const owner=s.owner
+ let paused=false
+ try{paused=!!localStorage.getItem('one.pause.'+owner)}catch{}
+ if(paused)await pauseJournal()
+ const data=await journal(owner,'load')
+ if(s.owner===owner){
+   Object.assign(s,data)
+   if(paused){s.plan=null;for(const r of s.rounds){r.planBlocked=true;if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})}}
+ }
 }
 function cancel(){
  voice?.cancel('已停止收音。')
@@ -70,7 +78,7 @@ function render(keep=false){
  cancel()
  const date=s.today=today()
  $('header').innerHTML=`<div class="brand">${logo}<span>三引擎 <em>·</em> 就这一件</span></div>
- <div class="profile"><span>${formatDay(date)} 周${'一二三四五六日'[weekday(date)]}</span>${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
+ <div class="profile">${btn('help','立即求助','link warn')}${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
  const active=['week','library'].includes(s.page)?s.page:'home'
  $('nav').innerHTML=[['home','首页','home'],['week','周报','week'],['library','内容库','book']].map(([id,n,k])=>btn(id,icon(k,21)+n,'navitem','',active===id?'aria-current="page"':'')).join('')
  const views={home,confirm:confirmView,week,library,message,work:t=>work(t,current()),result:t=>results(t,current())}
@@ -81,7 +89,7 @@ function render(keep=false){
 }
 function go(page,keep=false){
  s.page=page
- if(sheet.open)sheet.close()
+ if(sheet.open&&$('sheetTitle')?.textContent!=='紧急求助')sheet.close()
  render(keep)
 }
 function family(){
@@ -111,10 +119,21 @@ function about(){
  <p class="fine">${s.persistent?'打卡、感受和计划仅保存在当前浏览器，不跨设备同步。可在个人中心清除。':'浏览器未开启存储，当前记录仅在本页有效。'}</p>
  ${btn('dismiss','知道了','primary')}`)
 }
+function pauseJournal(){
+ const owner=s.owner
+ s.plan=null;s.review=null
+ for(const r of s.rounds){
+   r.planBlocked=true
+   if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})
+ }
+ const key='one.pause.'+owner
+ try{localStorage.setItem(key,'1')}catch{}
+ return journal(owner,'interrupt').then(()=>{try{localStorage.removeItem(key)}catch{}})
+   .catch(()=>{if(owner===s.owner)announce('已在本页暂停，联网后再同步。')})
+}
 function help(){
- cancel()
- show('紧急求助',`<p>如果有人严重呼吸困难、昏迷，或突然一侧无力，请立即联系当地急救服务。请身边的人协助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">拨号由你操作，本页无法确认是否接通。</p>
- ${s.page==='work'?btn('event','中止本轮打卡','alt','stop'):''}`)
+ cancel();pauseJournal();go('home')
+ show('紧急求助','<p>呼吸困难、胸口压榨感、突然说话不清或一侧无力，请立即求助。即使说话或肢体异常已缓解也要立即求助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">未自动拨号。请说明地址、主要表现和发作时间。</p>')
 }
 async function interpret(){
  if(!s.draft.trim()){announce('先写一句，或点上方的维度填入例句。');$('sharing').focus();return}
@@ -122,6 +141,7 @@ async function interpret(){
  const text=s.draft.trim()
  cancel()
  const res=recognize(text)
+ if(['urgent','pause'].includes(res.status)&&!guard.aboutAnother(text))pauseJournal()
  s.review={...res,id:random(16)}
  if(res.items.length&&/现在.{0,4}(做什么|怎么办|能做|怎么做)|先给.{0,5}(动作|办法)|不想打分|不评分/.test(text)){
    go('confirm')
@@ -137,7 +157,8 @@ function choose(code,alt=false,fixed=false,planned=false){
 function updateRound(r){
  s.rid=r.id;s.rounds=[r,...s.rounds.filter(x=>x.id!==r.id)]
  s.after=0;s.selection=null;s.time=null
- if(['stop','worse'].includes(r.reason))s.plan=null
+ if(r.reason==='worse'||(r.reason==='stop' && s.plan && (s.plan.rid===r.id ||
+   r.items[r.index].planSource===(s.plan.rid||s.plan.start))))s.plan=null
  go(r.stage==='closed'?'result':'work')
 }
 async function lock(skip){
@@ -155,7 +176,7 @@ async function change(op,fields={}){
 async function transact(fn){
  if(writing)return
  writing=true
- const buttons=[...document.querySelectorAll('button:not(:disabled)')]
+ const buttons=[...document.querySelectorAll('button:not(:disabled):not([data-op=help])')]
  buttons.forEach(b=>b.disabled=true)
  document.body.setAttribute('aria-busy','true')
  try{await fn()}catch(err){
@@ -194,12 +215,12 @@ async function schedule(i){
 }
 async function run(el){
  const {op,v}=el.dataset
+ if(op==='help'){help();return}
  if(writing)return
  const [i,n]=v.split(':').map(Number)
  switch(op){
  case 'home':case 'week':case 'library':go(op);break
  case 'about':about();break
- case 'help':help();break
  case 'family':cancel();family();break
  case 'profile':await transact(()=>switchPerson(s.profiles[i]));break
  case 'clearAsk':show('清除本人的记录？',`<p>会删除「${esc(me().name)}」所有打卡和计划。删除后无法撤销。</p>${btn('clear','确认清除','primary dangerBtn') }${btn('dismiss','保留记录','plain')}`);break

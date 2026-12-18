@@ -13,7 +13,7 @@ function page(response, endpoint = '/api/chat') {
       return {ok:true, json:async () => response};
     }
   };
-  for (const file of ['safety-rules', 'sleep-conversation', 'consultation', 'live-chat']) {
+  for (const file of ['safety-rules', 'guard', 'sleep-conversation', 'consultation', 'live-chat']) {
     vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype', file + '.js'), 'utf8'), browser);
   }
   return {live:browser.window.BedsideLiveChat, calls};

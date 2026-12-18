@@ -42,6 +42,10 @@ function start(data,{id,items}) {
       const p=data.plan
       check(items.length===1&&p&&p.start<=today()&&today()<=p.end&&
         ['code','alt','fixed'].every(k=>p[k]===item[k]),'计划已变更或到期，请重新选择。')
+      item.planSource=p.rid||p.start
+      check(!data.rounds.some(r=>r.items.some(it=>it.planned && it.code===code &&
+        (it.planSource||item.planSource)===item.planSource && (r.stage!=='closed'||it.doneAt?.startsWith(today())))),
+        '该计划已在进行或今天已完成，请查看原记录。')
     }
     return {...item,card:card(item)}
   })
@@ -61,7 +65,7 @@ function update(data,rid,{version,op,rating,feeling}) {
   check(r.version===version&&stage!=='closed')
   switch(op) {
     case 'swap':
-      check(stage==='card'&&!it.fixed)
+      check(stage==='card'&&!it.fixed&&!it.planned)
       it.alt=!it.alt
       it.card=card(it)
       break
@@ -107,14 +111,27 @@ function update(data,rid,{version,op,rating,feeling}) {
       break
     default: check(false)
   }
-  if(['stop','worse'].includes(r.reason))data.plan=null
+  if(r.reason==='worse')interrupt(data)
+  if(r.reason==='stop'){
+    r.planBlocked=true
+    if(data.plan && (data.plan.rid===rid || (it.planSource && it.planSource===(data.plan.rid||data.plan.start))))data.plan=null
+  }
   r.version++
   r.updated=stamp()
   data.rounds.splice(data.rounds.indexOf(r),1)
   data.rounds.unshift(r)
   return r
 }
+function interrupt(data) {
+  data.plan=null
+  for (const r of data.rounds) {
+    if (!r.planBlocked) r.version++
+    r.planBlocked=true
+    if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})
+  }
+}
 function operate(data,op,body) {
+  if(op==='interrupt'){interrupt(data);return data}
   if(op==='load')return {...data,today:today()}
   if(op==='start')return start(data,body)
   if(op==='update')return update(data,body.rid,body)
@@ -123,10 +140,17 @@ function operate(data,op,body) {
   check(op==='plan')
   const {rid,index,time}=body
   const r=find(data,rid),it=r.items[index]
-  check(r.stage==='closed'&&!['worse','stop'].includes(r.reason)&&['same','better'].includes(it?.feedback))
+  check(!r.planBlocked&&r.stage==='closed'&&!['worse','stop'].includes(r.reason)&&['same','better'].includes(it?.feedback))
   check(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time),'请选择有效时间。',422)
   const startDate=today()
-  data.plan={code:it.code,alt:it.alt,fixed:it.fixed,time,start:startDate,end:offset(startDate,6)}
+  const request=index+'/'+time
+  r.usedSchedules??=[]
+  if(r.usedSchedules.includes(request)){
+    check(data.plan?.rid===rid&&data.plan?.request===request)
+    return data.plan
+  }
+  r.usedSchedules.push(request)
+  data.plan={rid,request,code:it.code,alt:it.alt,fixed:it.fixed,time,start:startDate,end:offset(startDate,6)}
   return data.plan
 }
 export async function journal(owner,op,body) {

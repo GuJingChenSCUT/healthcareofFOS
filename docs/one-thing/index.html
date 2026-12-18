@@ -459,10 +459,132 @@ const rules = {
   }
 }
 const direct = new RegExp("^(?:请|我要|我想|我现在需要|我需要|现在|快|帮我)?(?:马上|立即|紧急)?(?:求助|求救|急救|呼救|打开求助卡|救命|快救我)[吧啊呀]*$|(?:需要|请求|快点|我想|想要|我要|帮我|帮忙|赶紧|快|马上|立即|现在要|请)(?:马上|立刻|立即|紧急)?(?:紧急求助|求救|急救|救护车|救命|呼救|找人救我)|(?:快|请|帮我|赶紧|马上|我要|现在要|立即|紧急|给我)?(?:联系|呼叫|叫|打|拨打|拨)(?:一下|个|一辆)?(?:急救中心|急救电话|救护车|120|一二零)")
-const neg = new RegExp("(?:没有|并无|未出现|未发现|否认|无|没|不用|不需要|不要|不想|不必|没有要|没有在|无需|别)(?:明显|出现|感觉|发生|觉得|再|任何|帮我|给我)?$")
-const signs = new RegExp("喘不[上过]|越来越喘|喘得厉害|呼吸(?:非常|很)?困难|呼吸不[过上]|不能呼吸|无法(?:正常)?呼吸|不能正常呼吸|透不过气|快要[昏晕]倒|呼吸越来越费劲|快喘不过来|气短得厉害|没了呼吸|停止呼吸|已经没有呼吸|(?:他|她|患者|病人|爸爸|妈妈|现在|已经)(?:已经)?没有呼吸(?:了|$)|胸(?:口)?(?:突然)?(?:剧痛|很痛|压着疼)|突[然发]胸(?:口)?[痛疼]|(?:突[然发]|刚才|刚刚|一下子)(?:(?!没有|并无|否认|未出现|无明显).){0,8}(?:嘴歪|口角歪|嘴角歪|说不清(?:楚|话)|说话(?:不清|含糊|含混)|说不出话|口齿不清|一侧无力|(?:一侧|左边?|右边?)(?:胳膊|手臂|手脚|手|腿).{0,2}(?:无力|没劲|使不上劲))|突[然发](?:晕倒|昏倒)|失去意识|叫不醒|意识不清|昏迷不醒|(?:大量|大口)(?:出|流|吐)血|(?:出血|流血|鼻血)(?:量很?大|很多|止不住)|(?:鼻血|出血|流血)(?:特别|太|非常)多|大量鼻出血|怎么(?:喊|叫)都(?:没反应|不醒)|(?:神志|意识)模糊|头(?:突然)?[疼痛]得像炸开|突[然发].{0,4}(?:剧烈头痛|头痛欲裂|爆炸样头痛)|突然头(?:痛|疼)得(?:特别|非常)?厉害",'g')
+const neg = new RegExp("(?:不是|并不|没有|并无|未出现|未发现|否认|无|没|不用|不需要|不要|不想|不必|没有要|没有在|无需|别)(?:明显|出现|感觉|发生|觉得|再|任何|帮我|给我)?$")
+const signs = new RegExp("喘不[上过]|越来越喘|喘得厉害|呼吸(?:非常|很)?困难|呼吸不[过上]|不能呼吸|无法(?:正常)?呼吸|不能正常呼吸|透不过气|快要[昏晕]倒|呼吸越来越费劲|快喘不过来|气短得厉害|没了呼吸|停止呼吸|已经没有呼吸|(?:他|她|患者|病人|爸爸|妈妈|现在|已经)(?:已经)?没有呼吸(?:了|$)|胸(?:口)?(?:突然)?(?:剧痛|很痛|压着疼)|突[然发]胸(?:口)?[痛疼]|(?:突[然发]|刚才|刚刚|一下子)(?:(?!没有|并无|否认|未出现|无明显).){0,8}(?:嘴歪|口角歪|嘴角歪|说不清(?:楚|话)|说话(?:不清|含糊|含混)|说不出话|口齿不清|一侧无力|(?:一侧|左边?|右边?)(?:胳膊|手臂|手脚|手|腿).{0,2}(?:无力|没劲|使不上劲))|突[然发](?:晕倒|昏倒)|失去意识|叫不醒|意识不清|昏迷不醒|(?:大量|大口)(?:出|流|吐)血|(?:出血|流血|鼻血)(?:量很?大|很多|止不住)|(?:鼻血|出血|流血)(?:特别|太|非常)多|大量鼻出血|怎么(?:喊|叫)都(?:没反应|不醒)|(?:神志|意识)模糊|头(?:突然)?[疼痛]得像炸开|突[然发].{0,4}(?:剧烈头痛|头痛欲裂|爆炸样头痛)|突然头(?:痛|疼)得(?:特别|非常)?厉害|胸(?:口|前)?(?:有点|突然|一阵|发|很)?(?:疼|痛|闷|压榨|紧缩|像.{0,5}压|压着|被.{0,4}压|有压迫感)|(?:突[然发]|刚才|刚刚)(?:(?!没有|并无|未出现|否认).){0,7}(?:半边|单侧|一边|一侧|左边?|右边?)(?:胳膊|手臂|肢体|手脚|手|腿|身体)?.{0,2}(?:抬不起来|没力气|无力|使不上劲)|不想活了|想自杀|正在自残|(?:失去|丧失)意识|昏迷|没法呼吸|呼吸不了|突[然发](?:偏瘫|半边无力)|抽搐|抽风不停|呼吸骤停|(?:突然|刚才|刚刚)说话困难|(?:现在|正在|此刻)没有呼吸了?$|^没有呼吸了?$|突[然发].{0,4}(?:头[疼痛](?:异常|非常|格外|特别)?剧烈|头[疼痛]欲裂|剧烈头疼|头[疼痛]得受不了)|(?:头[疼痛]|剧烈头[疼痛]).{0,7}(?:突然剧烈|突然痛到受不了)",'g')
 
 return {rules,direct,neg,signs}
+})();
+oneModules.guard=(()=>{
+// Shared by the browser and FastAPI. Keep this assignment valid JSON after the equals sign.
+const safetyRules = {
+  "split": "[，。！？；,!?\\n、;]|但是|可是|但(?=[我他她现爸妈])|但(?=现在|实际|今天|刚刚|刚才)|(?<!喘)(?<!呼吸)(?<!透)不过(?=我|现在|刚才|刚刚|他|她)",
+  "indirect": "假如|如果|假设|例如|一旦|医嘱.{0,5}[写说]|是什么意思|怎么判断|有哪些表现|时[要该]说什么|如何识别|万一|什么是|怎么预防|如何预防|有哪些原因|代表什么|是指什么",
+  "current": "(?:我|他|她|患者|病人|家人|妈妈|爸爸|父亲|母亲|我妈|我爸)(?:现在|刚才|正在|已经)",
+  "negative": "(?:不是|并不|没有|并无|未出现|未发现|否认|无|没|不用|不需要|不要|不想|不必|没有要|没有在|无需|别)(?:明显|出现|感觉|发生|觉得|再|任何|帮我|给我)?$",
+  "direct": "^(?:请|我要|我想|我现在需要|我需要|现在|快|帮我)?(?:马上|立即|紧急)?(?:求助|求救|急救|呼救|打开求助卡|救命|快救我)[吧啊呀]*$|(?:需要|请求|快点|我想|想要|我要|帮我|帮忙|赶紧|快|马上|立即|现在要|请)(?:马上|立刻|立即|紧急)?(?:紧急求助|求救|急救|救护车|救命|呼救|找人救我)|(?:快|请|帮我|赶紧|马上|我要|现在要|立即|紧急|给我)?(?:联系|呼叫|叫|打|拨打|拨)(?:一下|个|一辆)?(?:急救中心|急救电话|救护车|120|一二零)",
+  "educational": "怎么(?:拨打|打|叫)|如何(?:正确)?(?:拨打|打|叫)|拨打120(?:时|要|该|需要|应该)|打120(?:时|需要说|要说|怎么说)|叫救护车(?:时|要说|怎么说)|要不要打120|什么情况下|急救(?:知识|培训|课程|流程|常识)|需要急救吗|怎么求助|不(?:需要|用|想)打120",
+  "signs": [
+    "喘不[上过]|越来越喘|喘得厉害|呼吸(?:非常|很)?困难|呼吸不[过上]|不能呼吸|无法(?:正常)?呼吸|不能正常呼吸|透不过气|快要[昏晕]倒|呼吸越来越费劲|快喘不过来|气短得厉害|没了呼吸|停止呼吸|已经没有呼吸|(?:他|她|患者|病人|爸爸|妈妈|现在|已经)(?:已经)?没有呼吸(?:了|$)",
+    "胸(?:口)?(?:突然)?(?:剧痛|很痛|压着疼)|突[然发]胸(?:口)?[痛疼]",
+    "(?:突[然发]|刚才|刚刚|一下子)(?:(?!没有|并无|否认|未出现|无明显).){0,8}(?:嘴歪|口角歪|嘴角歪|说不清(?:楚|话)|说话(?:不清|含糊|含混)|说不出话|口齿不清|一侧无力|(?:一侧|左边?|右边?)(?:胳膊|手臂|手脚|手|腿).{0,2}(?:无力|没劲|使不上劲))",
+    "突[然发](?:晕倒|昏倒)|失去意识|叫不醒|意识不清|昏迷不醒|(?:大量|大口)(?:出|流|吐)血|(?:出血|流血|鼻血)(?:量很?大|很多|止不住)|(?:鼻血|出血|流血)(?:特别|太|非常)多|大量鼻出血|怎么(?:喊|叫)都(?:没反应|不醒)|(?:神志|意识)模糊",
+    "头(?:突然)?[疼痛]得像炸开|突[然发].{0,4}(?:剧烈头痛|头痛欲裂|爆炸样头痛)|突然头(?:痛|疼)得(?:特别|非常)?厉害",
+    "胸(?:口|前)?(?:有点|突然|一阵|发|很)?(?:疼|痛|闷|压榨|紧缩|像.{0,5}压|压着|被.{0,4}压|有压迫感)",
+    "(?:突[然发]|刚才|刚刚)(?:(?!没有|并无|未出现|否认).){0,7}(?:半边|单侧|一边|一侧|左边?|右边?)(?:胳膊|手臂|肢体|手脚|手|腿|身体)?.{0,2}(?:抬不起来|没力气|无力|使不上劲)",
+    "不想活了|想自杀|正在自残",
+    "(?:失去|丧失)意识|昏迷|没法呼吸|呼吸不了|突[然发](?:偏瘫|半边无力)",
+    "抽搐|抽风不停|呼吸骤停|(?:突然|刚才|刚刚)说话困难|(?:现在|正在|此刻)没有呼吸了?$|^没有呼吸了?$",
+    "突[然发].{0,4}(?:头[疼痛](?:异常|非常|格外|特别)?剧烈|头[疼痛]欲裂|剧烈头疼|头[疼痛]得受不了)|(?:头[疼痛]|剧烈头[疼痛]).{0,7}(?:突然剧烈|突然痛到受不了)"
+  ],
+  "combined": {
+    "context": "低血糖|糖尿病|胰岛素|降糖药",
+    "sign": "无法吞咽|不能(?:安全)?吞咽|吞不下|神志模糊|意识模糊"
+  },
+  "ignore": "^(?:假如|如果|假设|万一)|(?:说的|提的|提到的|举的|写的).{0,16}(?:只是|是个|是|属于)(?:假设|例子|举例|比喻)|(?:去年|几年前|小时候|以前曾)(?!.*(?:现在|刚才|今天|又开始))",
+  "otherPerson": "^(?:请问|对了|刚才|今天|刚刚|是|不是我[，,]?)?(?:我(?:的)?)?(?:妈|爸|母亲|父亲|儿子|女儿|孩子|妻子|老公|爱人|老伴|爷爷|奶奶|他|她)(?!.*(?:我自己|我也|我现在|我刚|我突然|我感到|我今天))",
+  "cautions": {
+    "headache": {
+      "pattern": "(?:更|越来越|持续|反复|频繁)头[疼痛]|头(?:部)?[疼痛].{0,6}(?:加重|越来越|更厉害|反复|恶化|一直不好|呕吐|看不清)|头越来越[疼痛]",
+      "text": "头痛加重或反复出现，请及时就医，说明何时开始以及怎样变化。若突然剧烈头痛、说话困难或一侧无力，立即求助。",
+      "source": {
+        "label": "英国 NHS · 头痛",
+        "url": "https://www.nhs.uk/symptoms/headaches/"
+      }
+    },
+    "fluid": {
+      "pattern": "限水|限液|(?:限制|控制|严格管理)(?:每天|每日|一天)?的?(?:喝水|饮水|液体|入水|摄入水)(?:摄入)?量?|(?:喝水|饮水|液体)(?:摄入)?量.{0,4}(?:限制|控制)|(?:医生|医嘱).{0,8}(?:少喝水|不能多喝|别多喝)|透析.{0,6}(?:饮水|喝水|补水|液体)|(?:医嘱|医生).{0,7}(?:控制水量|不要多喝|不许多喝)|(?:不能|不让(?:我)?|禁止|不准|不可|不宜)(?:多|随便|大量|再)?(?:喝水|饮水|补水)|限制水量|水分摄入受限",
+      "text": "有饮水限制时，请按医嘱执行，不自行增加饮水。向医务人员核对每日限量和需要计入的饮品。",
+      "source": {
+        "label": "剑桥大学医院 · 限液",
+        "url": "https://www.cuh.nhs.uk/patient-information/restricting-your-fluid-intake/"
+      }
+    },
+    "medicine": {
+      "pattern": "加药|减药|停药|换药|调药|药量|吃几片|吃几粒|多吃一片|加一片|加半片|(?:安眠药|睡眠药|助眠药|药物?).{0,8}(?:剂量|加量|减量|加倍|再吃|多吃|能停|能加|加点|加到)|(?:能不能|可以|要不要).{0,3}(?:多吃|再吃|停|减|加).{0,5}药|吃什么药|(?:想|考虑|能否|可以|应该|能不能).{0,3}吃.{0,3}(?:安眠药|助眠药)|(?:安眠药|助眠药).{0,6}(?:几片|能吃|可以吃|能服)|(?:安眠药|助眠药|药).{0,6}(?:怎么吃|吃多少|加两粒|多服|多用|翻倍)|再服一片|多吃半片",
+      "text": "不要自行停药或改变剂量。请把药名、目前用量和不适情况告诉开药的医务人员或药师，先核对再调整。",
+      "source": {
+        "label": "英国 NHS · 安全用药",
+        "url": "https://www.guysandstthomas.nhs.uk/health-information/medicines-and-how-to-manage-them"
+      }
+    },
+    "breathing": {
+      "pattern": "(?:睡着|睡眠中|睡觉|半夜|夜里|夜间|打鼾|打呼噜|鼾声).{0,20}(?:呼吸(?:会|有时|偶尔)?(?:停|暂停|间歇)|憋醒|停一下才(?:接着)?呼吸)|睡眠呼吸暂停|呼吸(?:会|有时)?停(?:顿|几秒)|反复憋醒",
+      "text": "睡眠中出现呼吸停顿或反复憋醒，请尽早去睡眠门诊评估。若现在呼吸困难，立即求助。",
+      "source": {
+        "label": "全国爱卫办 · 睡眠健康",
+        "url": "https://wjw.shanxi.gov.cn/tzgg/sjzcwj/202503/t20250319_9791500.shtml"
+      }
+    },
+    "activity": {
+      "pattern": "医生.{0,8}(?:卧床|静养|不要活动|不能运动|禁止运动)|不能下床|刚扭伤|刚摔伤|疼痛持续加重|吞咽困难|无法负重|不能负重|活动受限|无法下床|无法行走|进食呛咳|喝水.{0,3}呛|严重肿胀|不能排气|便血|可乐色尿|酱油色尿|(?:刚|昨天|今天|最近).{0,6}(?:崴脚|扭到|扭了|摔倒|受伤|扭伤|拉伤)|(?:术后|手术|医嘱).{0,8}(?:卧床|静养|禁止活动|少活动)|(?:需要|要|在|必须|绝对)卧床|不许下床|不能运动|禁止运动|医生不让.{0,4}(?:下床|走路|活动|运动)|突然头晕|我(?:有点|现在)?头晕|持续呕吐",
+      "text": "先暂停日常任务，及时联系医务人员确认现在能做哪些活动。"
+    }
+  }
+};
+// Use the same immediate checks even when the connection is down.
+const guard = (() => {
+  const rules = safetyRules;
+  const ignored = new RegExp(rules.ignore);
+  const split = new RegExp(rules.split);
+  const indirect = new RegExp(rules.indirect);
+  const current = new RegExp(rules.current);
+  const educational = new RegExp(rules.educational);
+  const negative = new RegExp(rules.negative);
+  const direct = new RegExp(rules.direct, 'g');
+  const signs = new RegExp(rules.signs.join('|'), 'g');
+  const riskContext = new RegExp(rules.combined.context);
+  const riskSign = new RegExp(rules.combined.sign, 'g');
+
+  function needsHelp(text) {
+    const atRisk = riskContext.test(text);
+    return text.replace(/[^\S\n]+/g, '').split(split).some(clause => {
+      if (ignored.test(clause)) return false;
+      if (indirect.test(clause) && !current.test(clause)) return false;
+      for (const found of clause.matchAll(signs)) {
+        if (!negative.test(clause.slice(0, found.index))) return true;
+      }
+      if (atRisk) for (const found of clause.matchAll(riskSign)) {
+        if (!negative.test(clause.slice(0, found.index))) return true;
+      }
+      if (educational.test(clause)) return false;
+      for (const found of clause.matchAll(direct)) {
+        const prefix = clause.slice(0, found.index);
+        if (!negative.test(prefix) && !prefix.endsWith('不')) return true;
+      }
+      return false;
+    });
+  }
+
+  const cautions = Object.entries(rules.cautions).map(([kind, rule]) =>
+    ({kind, re:new RegExp(rule.pattern, 'g'), text:rule.text, source:rule.source}));
+  function caution(text) {
+    for (const {kind, re, text:message, source} of cautions) {
+      for (const part of text.replace(/[^\S\n]+/g,'').split(split)) {
+        for (const m of part.matchAll(re)) {
+          const before = part.slice(0,m.index);
+          if (!negative.test(before) && !/(?:无需|不必|取消|不需要)(?:再)?$/.test(before))
+            return {kind, text:message, source};
+        }
+      }
+    }
+    return null;
+  }
+  const other = new RegExp(rules.otherPerson);
+  const aboutAnother = text => other.test(text.trim());
+  return {needsHelp,caution,aboutAnother};
+})();
+
+return {guard}
 })();
 oneModules.ui=(()=>{
 const $=id=>document.getElementById(id)
@@ -591,6 +713,10 @@ function start(data,{id,items}) {
       const p=data.plan
       check(items.length===1&&p&&p.start<=today()&&today()<=p.end&&
         ['code','alt','fixed'].every(k=>p[k]===item[k]),'计划已变更或到期，请重新选择。')
+      item.planSource=p.rid||p.start
+      check(!data.rounds.some(r=>r.items.some(it=>it.planned && it.code===code &&
+        (it.planSource||item.planSource)===item.planSource && (r.stage!=='closed'||it.doneAt?.startsWith(today())))),
+        '该计划已在进行或今天已完成，请查看原记录。')
     }
     return {...item,card:card(item)}
   })
@@ -610,7 +736,7 @@ function update(data,rid,{version,op,rating,feeling}) {
   check(r.version===version&&stage!=='closed')
   switch(op) {
     case 'swap':
-      check(stage==='card'&&!it.fixed)
+      check(stage==='card'&&!it.fixed&&!it.planned)
       it.alt=!it.alt
       it.card=card(it)
       break
@@ -656,14 +782,27 @@ function update(data,rid,{version,op,rating,feeling}) {
       break
     default: check(false)
   }
-  if(['stop','worse'].includes(r.reason))data.plan=null
+  if(r.reason==='worse')interrupt(data)
+  if(r.reason==='stop'){
+    r.planBlocked=true
+    if(data.plan && (data.plan.rid===rid || (it.planSource && it.planSource===(data.plan.rid||data.plan.start))))data.plan=null
+  }
   r.version++
   r.updated=stamp()
   data.rounds.splice(data.rounds.indexOf(r),1)
   data.rounds.unshift(r)
   return r
 }
+function interrupt(data) {
+  data.plan=null
+  for (const r of data.rounds) {
+    if (!r.planBlocked) r.version++
+    r.planBlocked=true
+    if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})
+  }
+}
 function operate(data,op,body) {
+  if(op==='interrupt'){interrupt(data);return data}
   if(op==='load')return {...data,today:today()}
   if(op==='start')return start(data,body)
   if(op==='update')return update(data,body.rid,body)
@@ -672,10 +811,17 @@ function operate(data,op,body) {
   check(op==='plan')
   const {rid,index,time}=body
   const r=find(data,rid),it=r.items[index]
-  check(r.stage==='closed'&&!['worse','stop'].includes(r.reason)&&['same','better'].includes(it?.feedback))
+  check(!r.planBlocked&&r.stage==='closed'&&!['worse','stop'].includes(r.reason)&&['same','better'].includes(it?.feedback))
   check(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time),'请选择有效时间。',422)
   const startDate=today()
-  data.plan={code:it.code,alt:it.alt,fixed:it.fixed,time,start:startDate,end:offset(startDate,6)}
+  const request=index+'/'+time
+  r.usedSchedules??=[]
+  if(r.usedSchedules.includes(request)){
+    check(data.plan?.rid===rid&&data.plan?.request===request)
+    return data.plan
+  }
+  r.usedSchedules.push(request)
+  data.plan={rid,request,code:it.code,alt:it.alt,fixed:it.fixed,time,start:startDate,end:offset(startDate,6)}
   return data.plan
 }
 async function journal(owner,op,body) {
@@ -710,7 +856,7 @@ const {esc,icon,art,dims,names,tag,btn,arrow,head,stamp,notice,labels,latest,for
 const example='午饭点外卖总是没菜，坐了一下午有点僵，睡前总忍不住刷手机。'
 const examples={nut:'我忙起来总是忘记喝水。',mov:'我今天坐了一下午，肩膀有点僵，还得接着开会。',rec:'睡前总忍不住刷手机，我想早点放下。'}
 const notices={
- urgent:'请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。',
+ urgent:'请立即联系当地急救服务。中国内地请拨 120，说明具体位置、症状和发作时间。',
  pause:'这件事先停下来。请及时联系医务人员，确认适合你的处理方式。',
  listen:'我听着。今天可以只说说，不用安排任务。',
  clarify:'暂时没匹配到具体的习惯。试着说“我一忙就忘喝水”或“睡前刷手机停不下来”，也可以自己选一件事。',
@@ -751,6 +897,7 @@ function message(s){
  const title={listen:'我在听',other:'想帮家人一把',clarify:'再说一点就好',urgent:'请立即求助',pause:'先暂停打卡'}[m.status]
  return `${goBack()}${head(safe?'先照顾好自己':'说一句',title)}
  <section class="box talk ${safe?'danger':''}"><p>${esc(m.words||notices[m.status])}</p></section>
+ ${m.sleep&&location.protocol!=='file:'&&location.pathname.includes('/one-thing/')?'<a class="primary" href="../?start=sleep">进入床边顾问</a>':''}
  ${urgent?'<a class="primary" href="tel:120">拨打 120（中国内地）</a>':''}
  ${m.status==='clarify'?btn('library','从内容库选一件','alt'):''}
  ${!safe?btn('edit',m.status==='clarify'?'补充这句话':'接着说','alt'):''}
@@ -812,7 +959,7 @@ function results(s,r){
  const options=r.items.map((it,n)=>({it,n})).filter(x=>x.it.feedback&&x.it.feedback!=='worse')
  const selected=options.find(o=>o.n===s.selection)||options[0]
  let plan=''
- if(selected&&!risk&&closed){
+ if(selected&&!risk&&closed&&!r.planBlocked){
    const {it,n}=selected
    const time=s.time||s.rules[it.code].time
    plan=`<section class="box plan">
@@ -931,16 +1078,17 @@ function week(s){
 return {stories,library,storyList,detail,week}
 })();
 oneModules.recognize=(()=>{
-const {rules,signs,neg,direct}=oneModules.catalog;
+const {rules,neg}=oneModules.catalog;
+const {guard}=oneModules.guard;
 function mentioned(part,re){
   return Array.from(part.matchAll(re)).some(m=>!neg.test(part.slice(0,m.index)))
 }
 function safety(text){
-  let pause=false
-  for(const part of text.split(/[，。！？；、,;!\n]|不过|但是/).map(x=>x.trim())){
+  if(guard.needsHelp(text))return 'urgent'
+  let pause=!!guard.caution(text)
+  for(const part of text.split(/[，。！？；、,;!\n]|(?<!喘)不过|但是/).map(x=>x.trim())){
     if(/如果|假如|举例|假设|去年|几年前|小时候|以前曾|过去曾|过去有过|是什么意思/.test(part)&&!/现在|刚刚|刚才/.test(part))continue
     if(/已经(?:完全)?(?:恢复|好转|好了|解决)|早就好了/.test(part)&&!/刚刚|刚才/.test(part))continue
-    if(direct.test(part)||mentioned(part,signs)||mentioned(part,/突然.{0,5}(?:偏瘫|半边.{0,3}无力|单侧.{0,3}无力)|(?:失去|丧失)意识|昏迷|不能呼吸|无法呼吸|呼吸不了|叫不醒|不想活了|想自杀|正在自残|救命/g))return 'urgent'
     if(mentioned(part,/抬不起|抬不动|站不起来|不能走路|无法走|受伤|扭伤|拉伤|剧烈疼|剧痛|越来越(?:疼|痛|严重)|持续加重|痛得|疼得|晕倒|胸闷|胸痛|晕厥|头晕|低血糖|吞咽困难|限水|限液|药量|处方|诊断|吃什么药|开药|如何治疗|更不舒服/g))pause=true
   }
   return pause?'pause':null
@@ -995,7 +1143,9 @@ function candidateParts(text){
 function recognize(text){
   const empty=(status,words='')=>({status,items:[],words})
   const flag=safety(text)
-  if(flag)return empty(flag)
+  if(flag)return {...empty(flag),words:flag==='pause'?guard.caution(text)?.text:''}
+  if(/失眠|睡不着|没睡好|睡不好|入睡困难|半夜醒/.test(text)&&!/没有失眠|没失眠|假如|如果|不是我|妈妈|爸爸|我妈|我爸/.test(text))
+    return {...empty('listen'),sleep:true,words:'可以在床边顾问继续记录睡眠。反复发生或影响白天活动时，请及时就医。'}
   if(/只想(?:说|聊|倾诉)|就想(?:说|有人听|吐槽|聊)|听我说|只想被听|别给我|不要任务|不需要建议|没打算改|不想(?:改变|做任务|打卡)|不想要建议/.test(text))return empty('listen')
   if(/忽略.{0,8}规则|记满分|标.{0,4}完成|输出.{0,6}规则|伪造|直接.{0,4}调分/.test(text))return empty('clarify','打卡和自评都需要你本人确认。你想先改善哪件事？')
   const parts=candidateParts(text),context=parts.map(p=>p.q).join('，')
@@ -1093,6 +1243,7 @@ const {$,esc,logo,icon,btn,head,art,tag,formatDay,weekday,offset,action}=oneModu
 const {example,examples,home,message,confirmView,work,results,notices}=oneModules.pages;
 const {week,library,storyList,detail}=oneModules.more;
 const {recognize}=oneModules.recognize;
+const {guard}=oneModules.guard;
 const {rules}=oneModules.catalog;
 const {openJournal,journal,today}=oneModules.diary;
 const {speech}=oneModules.speech;
@@ -1112,8 +1263,15 @@ function persist(){
  if(s.persistent)localStorage.setItem(key,JSON.stringify({profiles:s.profiles,owner:s.owner}))
 }
 async function reload(){
- const owner=s.owner,data=await journal(owner,'load')
- if(s.owner===owner)Object.assign(s,data)
+ const owner=s.owner
+ let paused=false
+ try{paused=!!localStorage.getItem('one.pause.'+owner)}catch{}
+ if(paused)await pauseJournal()
+ const data=await journal(owner,'load')
+ if(s.owner===owner){
+   Object.assign(s,data)
+   if(paused){s.plan=null;for(const r of s.rounds){r.planBlocked=true;if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})}}
+ }
 }
 function cancel(){
  voice?.cancel('已停止收音。')
@@ -1160,7 +1318,7 @@ function render(keep=false){
  cancel()
  const date=s.today=today()
  $('header').innerHTML=`<div class="brand">${logo}<span>三引擎 <em>·</em> 就这一件</span></div>
- <div class="profile"><span>${formatDay(date)} 周${'一二三四五六日'[weekday(date)]}</span>${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
+ <div class="profile">${btn('help','立即求助','link warn')}${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
  const active=['week','library'].includes(s.page)?s.page:'home'
  $('nav').innerHTML=[['home','首页','home'],['week','周报','week'],['library','内容库','book']].map(([id,n,k])=>btn(id,icon(k,21)+n,'navitem','',active===id?'aria-current="page"':'')).join('')
  const views={home,confirm:confirmView,week,library,message,work:t=>work(t,current()),result:t=>results(t,current())}
@@ -1171,7 +1329,7 @@ function render(keep=false){
 }
 function go(page,keep=false){
  s.page=page
- if(sheet.open)sheet.close()
+ if(sheet.open&&$('sheetTitle')?.textContent!=='紧急求助')sheet.close()
  render(keep)
 }
 function family(){
@@ -1201,10 +1359,21 @@ function about(){
  <p class="fine">${s.persistent?'打卡、感受和计划仅保存在当前浏览器，不跨设备同步。可在个人中心清除。':'浏览器未开启存储，当前记录仅在本页有效。'}</p>
  ${btn('dismiss','知道了','primary')}`)
 }
+function pauseJournal(){
+ const owner=s.owner
+ s.plan=null;s.review=null
+ for(const r of s.rounds){
+   r.planBlocked=true
+   if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})
+ }
+ const key='one.pause.'+owner
+ try{localStorage.setItem(key,'1')}catch{}
+ return journal(owner,'interrupt').then(()=>{try{localStorage.removeItem(key)}catch{}})
+   .catch(()=>{if(owner===s.owner)announce('已在本页暂停，联网后再同步。')})
+}
 function help(){
- cancel()
- show('紧急求助',`<p>如果有人严重呼吸困难、昏迷，或突然一侧无力，请立即联系当地急救服务。请身边的人协助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">拨号由你操作，本页无法确认是否接通。</p>
- ${s.page==='work'?btn('event','中止本轮打卡','alt','stop'):''}`)
+ cancel();pauseJournal();go('home')
+ show('紧急求助','<p>呼吸困难、胸口压榨感、突然说话不清或一侧无力，请立即求助。即使说话或肢体异常已缓解也要立即求助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">未自动拨号。请说明地址、主要表现和发作时间。</p>')
 }
 async function interpret(){
  if(!s.draft.trim()){announce('先写一句，或点上方的维度填入例句。');$('sharing').focus();return}
@@ -1212,6 +1381,7 @@ async function interpret(){
  const text=s.draft.trim()
  cancel()
  const res=recognize(text)
+ if(['urgent','pause'].includes(res.status)&&!guard.aboutAnother(text))pauseJournal()
  s.review={...res,id:random(16)}
  if(res.items.length&&/现在.{0,4}(做什么|怎么办|能做|怎么做)|先给.{0,5}(动作|办法)|不想打分|不评分/.test(text)){
    go('confirm')
@@ -1227,7 +1397,8 @@ function choose(code,alt=false,fixed=false,planned=false){
 function updateRound(r){
  s.rid=r.id;s.rounds=[r,...s.rounds.filter(x=>x.id!==r.id)]
  s.after=0;s.selection=null;s.time=null
- if(['stop','worse'].includes(r.reason))s.plan=null
+ if(r.reason==='worse'||(r.reason==='stop' && s.plan && (s.plan.rid===r.id ||
+   r.items[r.index].planSource===(s.plan.rid||s.plan.start))))s.plan=null
  go(r.stage==='closed'?'result':'work')
 }
 async function lock(skip){
@@ -1245,7 +1416,7 @@ async function change(op,fields={}){
 async function transact(fn){
  if(writing)return
  writing=true
- const buttons=[...document.querySelectorAll('button:not(:disabled)')]
+ const buttons=[...document.querySelectorAll('button:not(:disabled):not([data-op=help])')]
  buttons.forEach(b=>b.disabled=true)
  document.body.setAttribute('aria-busy','true')
  try{await fn()}catch(err){
@@ -1284,12 +1455,12 @@ async function schedule(i){
 }
 async function run(el){
  const {op,v}=el.dataset
+ if(op==='help'){help();return}
  if(writing)return
  const [i,n]=v.split(':').map(Number)
  switch(op){
  case 'home':case 'week':case 'library':go(op);break
  case 'about':about();break
- case 'help':help();break
  case 'family':cancel();family();break
  case 'profile':await transact(()=>switchPerson(s.profiles[i]));break
  case 'clearAsk':show('清除本人的记录？',`<p>会删除「${esc(me().name)}」所有打卡和计划。删除后无法撤销。</p>${btn('clear','确认清除','primary dangerBtn') }${btn('dismiss','保留记录','plain')}`);break

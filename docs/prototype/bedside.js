@@ -10,10 +10,13 @@
   const memoText = byId('memo-text');
   const hasSpeechOutput = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const live = window.BedsideLiveChat;
-  const welcome = live.active ? {
-    text:'您好，您想先聊什么？可以直接提问、贴一句医嘱，或告诉我想替家人了解的事。',
-    options:model.welcome.options
-  } : model.welcome;
+  const actions = window.BedsideActions;
+  const welcome = {text:'今天感觉怎么样？可以告诉我昨晚睡得好不好。'};
+  const params = new URLSearchParams(location.search);
+  const demo = document.documentElement.dataset.demo === '1' || params.get('demo') === '1';
+  // Only the explicit legacy consultation link can request a free-form model exchange.
+  const legacy = !demo && live.active && params.get('model') === 'live';
+  document.body.classList.toggle('demo', demo);
   let modelRequest = null;
   let session = model.newSession();
   let lastReply = welcome;
@@ -67,7 +70,8 @@
     if (!readAloud || !hasSpeechOutput || helpActive || memoDialog.open || resetDialog.open || sleepHistory.dialog.open || !reply) return;
     stopReading();
     const details = (reply.parts || []).map(([label, text]) => label + '。' + text);
-    const utterance = new SpeechSynthesisUtterance([reply.text, ...details].join('。'));
+    const spoken = reply.card ? [reply.card.title,reply.card.action] : [];
+    const utterance = new SpeechSynthesisUtterance([reply.text, ...spoken, ...details].filter(Boolean).join('。'));
     utterance.lang = 'zh-CN';
     const local = window.speechSynthesis.getVoices().find(v => v.localService && /^zh[-_]CN$/i.test(v.lang));
     if (local) utterance.voice = local;
@@ -107,11 +111,11 @@
   byId('voice-mode').textContent = voice.label;
   if (voice.mode === 'unavailable') draft.placeholder = '在这里打字或粘贴医嘱…';
   function canContinue() {
-    return live.active && !session.sleep && voice.mode === 'browser' && hasSpeechOutput &&
+    return legacy && !session.sleep && voice.mode === 'browser' && hasSpeechOutput &&
       (!readPreferenceChosen || readAloud);
   }
   function updatePrimary() {
-    let label = canContinue() ? '开始连续说话' : voice.mode === 'file' ? '录音提问' : '开始说话', symbol = 'mic';
+    let label = demo ? '发送' : canContinue() ? '开始连续说话' : voice.mode === 'file' ? '录音提问' : '开始说话', symbol = 'mic';
     if (continuous) {
       label = '结束连续对话'; symbol = 'stop';
     } else if (deviceVoice !== null) {
@@ -127,6 +131,7 @@
     } else if (voice.mode === 'unavailable') {
       label = '语音使用说明';
     }
+    if(demo){label='发送';symbol='send';}
     byId('main-label').textContent = label;
     byId('main-icon').setAttribute('href', '#i-' + symbol);
     document.body.classList.toggle('listening', voice.phase === 'listening');
@@ -169,22 +174,41 @@
     const bubble = element('div','bubble');
     if (reply.lines) live.render(bubble, reply);
     else bubble.append(document.createTextNode(reply.text));
+    if (reply.card) {
+      const card=reply.card;
+      row.classList.add('action-row');
+      const panel=element('div','one-card '+card.engine);
+      const meta=element('div','card-meta',actions.labels[card.engine]+' · 约 '+card.seconds+' 秒');
+      if(card.rule_id)meta.append(element('small','rule-id',card.rule_id));
+      panel.append(meta,element('h3','',card.title),element('p','',card.action));
+      bubble.append(panel);
+    }
     if (reply.parts) {
       const parts = element('dl','answer-parts');
       for (const [key, value] of reply.parts) parts.append(element('dt','',key), element('dd','',value));
       bubble.append(parts);
     }
     if (reply.source) {
-      const a = element('a','source-link','资料来源 · ' + reply.source.label);
-      a.href = reply.source.url; a.target = '_blank'; a.rel = 'noopener';
-      bubble.append(document.createElement('br'),a);
+      const a = element('a','source-link',reply.source.label + ' ↗');
+      a.href = reply.source.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      if (reply.card) bubble.append(a);
+      else bubble.append(document.createElement('br'),a);
     }
     body.append(bubble);
     if (reply.options?.length) {
       const box = element('div','options');
       for (const option of reply.options) {
-        const b = element('button','option',option.label); b.type = 'button';
+        const b = element('button','option',option.label); b.type = 'button'; b.dataset.choice=option.action||'say';
         b.addEventListener('click', () => {
+          if (!b.isConnected || helpActive) return;
+          if (option.action?.startsWith('activity-')) {
+            if (reply !== lastReply) return;
+            interruptTurn();
+            const done=option.action==='activity-done', stop=option.action==='activity-stop';
+            const result=stop ? model.respond(session,'我现在不舒服','symptom') :
+              {text:done ? actions.finish(reply.card) : '这次先跳过，没有记为完成。'};
+            displayTurn(option.label,result);return;
+          }
           if (option.action === 'memo') { openMemo(); return; }
           if (option.action === 'help') { openHelp(); return; }
           if (option.action === 'generate-memo') {
@@ -211,7 +235,8 @@
     // Start each answer at its first line. The user can scroll to longer content.
     log.scrollTop = row.offsetTop - log.offsetTop - 10;
   }
-  function clearChoices() { log.querySelectorAll('.options').forEach(node => node.remove()); }
+  function clearChoices() { log.querySelectorAll('.options').forEach(node => node.remove());
+    log.querySelectorAll('.one-card').forEach(node=>{ const row=node.closest('.message'); node.remove(); if(!row.querySelector('.bubble').textContent.trim())row.remove(); }); }
 
   async function sendLive(text, intent, fromVoice) {
     if (!fromVoice || !continuous) interruptTurn();
@@ -311,7 +336,9 @@
       await window.BedsideSleepStore.confirm(pending.recordId, {note, frequency, daytime, action, follow_up:followUp});
       sleepHistory.refresh();
       if (version !== turnVersion || session.sleep !== pending || helpActive) return;
-      const message = followUp ? '这条睡眠记录已保存。下次在同一浏览器打开时，点“本人继续回访”，可以接着聊这次睡眠。' : '这条睡眠记录已保存，您可以在本页打开查看。';
+      const actionDone = action && action!=='wake_time';
+      const message = (actionDone ? '已记下这次睡眠，今天的标记完成了。' : '已保存睡眠记录。') +
+        (followUp ? '下次打开时，点“本人继续回访”。' : '');
       displayTurn(text, window.BedsideSleepConversation.finish(session, message));
     } catch (error) {
       if (version === turnVersion && session.sleep === pending) {
@@ -323,26 +350,34 @@
   function send(input, intent = 'say', fromVoice = false) {
     const text = String(input || '').trim().slice(0,1600);
     if (!text || helpActive) return;
+    byId('tools').open=false;
     if (model.needsHelp(text)) { urgentInput(text); return; }
     if (session.sleep && savingSleep === session.sleep) { setHint('正在保存，请稍候。'); return; }
     if (fromVoice && !navigator.onLine) { draft.value = text; updatePrimary(); }
     if (intent === 'say' && /^(?:请|帮我|我想|请帮我)?(?:打开备忘|查看就医备忘)[。！]?$/.test(text)) {
       draft.value = ''; updatePrimary(); openMemo(); return;
     }
-    if (live.active && Object.hasOwn(model.topics, intent)) session.sleep = null;
-    if (live.active && !session.sleep && !intent.startsWith('sleep-')) {
-      if (!navigator.onLine) {
-        setHint('当前离线，已保留草稿。需要帮助可直接点“立即求助”。');
-        return;
-      }
-      sendLive(text, intent, fromVoice);
-      return;
-    }
-    if (intent === 'say' && /^(?:请|帮我|我想|请帮我)?(?:整理给医生|整理就医备忘)[。！]?$/.test(text)) {
+    if (intent==='say' && /^(?:请|帮我|我想|请帮我)?(?:整理给医生|整理就医备忘)[。！]?$/.test(text)) {
       draft.value = ''; updatePrimary(); openMemo(); return;
     }
-    if (!navigator.onLine && !session.sleep && !intent.startsWith('sleep-') && !window.BedsideSleepConversation.mention(text)) {
-      setHint('当前离线，已保留草稿。需要帮助可直接点“立即求助”。'); return;
+    const sleep = intent==='say' && window.BedsideSleepConversation.mention(text);
+    const caution = window.BedsideGuard.caution(text);
+    if (caution?.kind==='fluid') session.fluid=caution;
+    if (caution?.kind==='activity') session.restricted=caution;
+    const prior = (session.fluid && /喝水|补水|饮水|水杯/.test(text) && session.fluid) ||
+        (session.restricted && /坐|运动|锻炼|散步|活动|踏步/.test(text) && session.restricted);
+    if (!caution && prior && intent==='say') {
+      interruptTurn();session.sleep=null;displayTurn(text,{...prior,pause:true});return;
+    }
+    const clinical = /医嘱|出院单|复查|复诊|看医生|健康知识|科普|鼻血|鼻出血|不舒服|说不清哪里|呼叫|120|急救|就医|更正原句|原文|头晕|头疼|头痛|呕吐|用药|处方|吃什么药|诊断|怎么治疗/.test(text);
+    if (!session.sleep && !caution && intent==='say' && (sleep?.kind==='self' ||
+          ((!sleep || sleep.kind==='unsure') && !clinical && ['start','symptom-done','visit-done'].includes(session.stage)))) {
+      requestCard(text, Boolean(sleep));
+      return;
+    }
+    if (legacy && !session.sleep && !caution && !sleep && !intent.startsWith('sleep-') &&
+          (intent==='knowledge' || intent==='generate-memo' || session.stage==='knowledge')) {
+      sendLive(text,intent,fromVoice);return;
     }
     interruptTurn(); showConsult();
     const reply = model.respond(session,text,intent);
@@ -356,12 +391,37 @@
     }
     displayTurn(text, reply);
   }
+  async function requestCard(text,isSleep) {
+    interruptTurn();showConsult();clearChoices();
+    const job=modelRequest=new AbortController();
+    const version=turnVersion;
+    updatePrimary();setHint('正在核对规则…');
+    try {
+      const result=await actions.decide(text,job.signal);
+      if(job.signal.aborted || modelRequest!==job || version!==turnVersion || helpActive)return;
+      modelRequest=null;
+      if(result.status==='urgent'){urgentInput(text);return;}
+      const decline = result.status==='listen' && (!isSleep || new RegExp(window.BedsideActivityList.deny).test(text));
+      const dreamOnly = result.status==='card' && result.engine==='rec' && /做梦|多梦|梦多/.test(text) &&
+        !/失眠|睡不着|医嘱|复查/.test(text) && !session.orderReply;
+      if(result.status==='pause' || decline || dreamOnly){
+        displayTurn(text,actions.reply(result));return;
+      }
+      if(isSleep || result.status==='sleep'){
+        session.sleepRule=result.status==='sleep'?result.rule_id:null;
+        displayTurn(text,model.respond(session,text,'say'));
+      } else displayTurn(text,actions.reply(result));
+    } catch {
+      if(modelRequest!==job || job.signal.aborted)return;
+      modelRequest=null;draft.value=text;updatePrimary();setHint('未能核对，原话已保留。');
+    }
+  }
   function displayTurn(text, reply) {
     document.body.classList.add('in-session');
     clearChoices(); addMessage('patient',{text});
     lastReply = reply;
     addMessage('assistant',reply);
-    draft.value = reply.draft ?? '';
+    draft.placeholder='接着说…';draft.value = reply.draft ?? '';
     updatePrimary(); updateMemoPreview();
     setHint(reply.draft !== undefined ? '请更正原句，再发送。' : voice.prompt);
     if (reply.draft !== undefined) draft.focus({preventScroll:true});
@@ -369,6 +429,7 @@
   }
   function mainPress() {
     if (!canCompose()) return;
+    if(demo&&!draft.value.trim()&&!modelRequest){draft.focus();return;}
     if (draft.value.trim() && model.needsHelp(draft.value)) { urgentInput(draft.value.trim()); return; }
     if (continuous) {
       interruptTurn();
@@ -387,7 +448,7 @@
     startCapture();
   }
   function canCompose() {
-    return !helpActive && !memoDialog.open && !resetDialog.open && !sleepHistory.dialog.open && !byId('consult-view').hidden;
+    return !helpActive && !memoDialog.open && !resetDialog.open && !sleepHistory.dialog.open && !byId('week-dialog').open && !byId('consult-view').hidden;
   }
 
   // Native hosts call the same controls as the tablet simulator. A final transcript is still a draft.
@@ -427,7 +488,9 @@
   }
   function openHelp() {
     if (helpActive) return;
-    helpActive = true; interruptTurn();
+    helpActive = true; interruptTurn();clearChoices();
+    session.sleep=null;session.sleepRule=null;lastReply=null;
+    if(byId('week-dialog').open)byId('week-dialog').close();
     if (memoDialog.open) memoDialog.close();
     if (resetDialog.open) resetDialog.close();
     if (sleepHistory.dialog.open) sleepHistory.dialog.close();
@@ -444,7 +507,7 @@
 
   function currentMemo() { return editedMemo ?? session.suggestedMemo; }
   function updateMemoPreview() {
-    byId('memo-preview').textContent = currentMemo().trim() || '有想问医生的事，可以在这里整理成一段话。';
+    byId('memo-open').classList.toggle('has-memo',Boolean(currentMemo().trim()));
   }
   function openMemo() {
     interruptTurn(); dialogReturnFocus = document.activeElement;
@@ -473,7 +536,7 @@
     readAloud = false; readPreferenceChosen = false; updateReadToggle();
     draft.value = ''; memoText.value = ''; byId('memo-status').textContent = ''; byId('refresh-memo').hidden = true;
     document.body.classList.remove('in-session');
-    log.replaceChildren(); addMessage('assistant',welcome);
+    log.replaceChildren(); byId('tools').open=false; draft.placeholder='例如，我今天失眠了…';
     updateMemoPreview(); updatePrimary(); showConsult();
     setHint('本次咨询已清空，可以重新开始。'); window.scrollTo(0,0);
   }
@@ -491,7 +554,13 @@
     const bar = element('i'); bar.style.setProperty('--bar',height + '%'); bar.style.setProperty('--delay',(-i/17) + 's');
     bars.append(bar);
   }
-  document.querySelectorAll('[data-topic]').forEach(b => b.addEventListener('click', () => send(model.topics[b.dataset.topic], b.dataset.topic)));
+  const examples={sleep:'我今天失眠了',water:'我忙起来总忘了喝水',sit:'我今天坐得太久了'};
+  document.querySelectorAll('[data-topic]').forEach(b=>b.addEventListener('click',()=>{
+    const topic=b.dataset.topic;
+    if(examples[topic])send(examples[topic]);
+    else send(model.topics[topic],topic);
+  }));
+  byId('week-open').onclick=()=>{interruptTurn();actions.week();};
   document.querySelectorAll('[data-action="help"]').forEach(b => b.addEventListener('click', openHelp));
   document.querySelectorAll('[data-action="memo"]').forEach(b => b.addEventListener('click', openMemo));
   document.querySelector('[data-action="reset"]').addEventListener('click', () => {
@@ -525,7 +594,8 @@
   draft.addEventListener('input', () => {
     if (continuous) interruptTurn();
     else if (voice.phase || deviceVoice !== null) abortCapture();
-    if (live.active && !modelRequest) setHint(composerPrompt());
+    if (modelRequest) interruptTurn();
+    setHint(composerPrompt());updatePrimary();
     updatePrimary();
   });
   draft.addEventListener('keydown',event => {
@@ -550,23 +620,30 @@
   window.addEventListener('pagehide', interruptTurn);
   window.addEventListener('hashchange',route);
   window.addEventListener('pageshow', event => { if (event.persisted) sleepHistory.refresh(); });
-  byId('simulate-talk').addEventListener('click', () => device.pressButton('talk'));
+  byId('simulate-talk').addEventListener('click', () => {showConsult();device.pressButton('talk');});
   byId('simulate-help').addEventListener('click', () => device.pressButton('help'));
   byId('simulate-voice').addEventListener('click', () => {
+    showConsult();
     const token = device.beginVoice();
     if (token !== null) device.transcript(token, '我今天失眠了');
   });
-  if (live.active) {
+  if (legacy) {
     byId('consult-mode').textContent = '实时模型';
     const description = byId('mode-description');
     const provider = window.BedsideHasPrimary ? '当前模型' : 'DeepSeek';
     description.textContent = provider + ' 会收到您的问题和最近 6 轮对话。语音识别后自动发送文字，请隐去姓名、证件号等信息。';
-    byId('local-consult').hidden = true;
+    description.hidden=false;
     byId('session-note').textContent = '模型回答仅供参考。结束后会清空本页对话和备忘。';
   }
   setHint(voice.prompt);
-  addMessage('assistant',welcome); updateReadToggle(); updatePrimary(); route();
+  if(!legacy)byId('consult-mode').textContent='就做这一件';
+  if(document.documentElement.dataset.demo==='1'){
+    byId('session-note').textContent='公开示例 · 仅保存在此浏览器，不做诊断。';
+  }
+  byId('voice-mode').textContent += window.BedsideRuleCount ? ' · 本机 '+window.BedsideRuleCount+' 条规则' : ' · 公开示例';
+  updateReadToggle(); updatePrimary(); route();
   sleepHistory.refresh();
   if (!navigator.onLine) networkChange();
+  if(params.get('start')==='sleep') send(examples.sleep);
 })();
 

@@ -29,7 +29,7 @@ class ConfirmedRecord(BaseModel):
     note: Text
     frequency: Text
     daytime: Text
-    action: Literal["wake_time"] | None
+    action: Literal["wake_time", "sleep_onset", "night_waking", "early_waking"] | None
     follow_up: StrictBool
 
 
@@ -114,7 +114,7 @@ def save_feedback(record_id: UUID, body: FollowUp, owner: Owner):
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         row = read_one(db, owner, record_id)
-        if not row["follow_up"] or bool(row["action"]) != bool(body.action_result):
+        if not row["follow_up"] or (row["action"] == "wake_time") != bool(body.action_result):
             raise HTTPException(409, "请按这条记录约定的回访项目填写。")
         if row["outcome"] is None:
             db.execute("""UPDATE sleep_records SET outcome = ?, action_result = ?, feedback_at = ?

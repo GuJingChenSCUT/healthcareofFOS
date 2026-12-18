@@ -10,7 +10,7 @@ html=(web/"index.html").read_text(encoding="utf8")
 css=(web/"web/paper.css").read_text(encoding="utf8")
 html=html.replace('<link rel="stylesheet" href="/web/paper.css">','<style>\n'+css+'</style>')
 parts=["'use strict';\nconst oneModules=Object.create(null);"]
-for name in ("catalog","ui","diary","pages","more","recognize","speech","app"):
+for name in ("catalog","guard","ui","diary","pages","more","recognize","speech","app"):
     js=(web/"web"/(name+".js")).read_text(encoding="utf8")
     js=re.sub(r"^import (\{[^}]+\}) from '\./(\w+)\.js'\s*$",
               r"const \1=oneModules.\2;", js, flags=re.M)

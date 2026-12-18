@@ -25,35 +25,7 @@ window.BedsideConsultation = (() => {
     return {stage: 'start', quote: '', symptom: '', suggestedMemo: '', sleep: null, orderReply: null};
   }
 
-  const rules = window.BedsideSafetyRules;
-  const split = new RegExp(rules.split);
-  const indirect = new RegExp(rules.indirect);
-  const current = new RegExp(rules.current);
-  const educational = new RegExp(rules.educational);
-  const negative = new RegExp(rules.negative);
-  const direct = new RegExp(rules.direct, 'g');
-  const signs = new RegExp(rules.signs.join('|'), 'g');
-  const riskContext = new RegExp(rules.combined.context);
-  const riskSign = new RegExp(rules.combined.sign, 'g');
-
-  function needsHelp(text) {
-    const atRisk = riskContext.test(text);
-    return text.replace(/[^\S\n]+/g, '').split(split).some(clause => {
-      if (indirect.test(clause) && !current.test(clause)) return false;
-      for (const found of clause.matchAll(signs)) {
-        if (!negative.test(clause.slice(0, found.index))) return true;
-      }
-      if (atRisk) for (const found of clause.matchAll(riskSign)) {
-        if (!negative.test(clause.slice(0, found.index))) return true;
-      }
-      if (educational.test(clause)) return false;
-      for (const found of clause.matchAll(direct)) {
-        const prefix = clause.slice(0, found.index);
-        if (!negative.test(prefix) && !prefix.endsWith('不')) return true;
-      }
-      return false;
-    });
-  }
+  const {needsHelp, caution} = window.BedsideGuard;
 
   function beginTopic(session, key) {
     session.stage = key;
@@ -66,7 +38,7 @@ window.BedsideConsultation = (() => {
         return {text: '您想了解哪件事？这些示例都可以查看资料出处。', options: [choice('睡前怎样安排手机使用？'), choice('拨打 120 时要说什么？'), choice('成人少量鼻出血怎么处理？')]};
       case 'symptom':
         session.symptom = '';
-        return {text: '如果您需要马上找人帮忙，可以直接求助。您现在最明显的不适是什么？', options: [helpButton, choice('说不清哪里不舒服'), choice('少量流鼻血')]};
+        return {text: '若呼吸困难、胸口有压榨感或突发一侧无力，请立即求助。您现在哪里最不舒服？', options: [helpButton, choice('说不清哪里不舒服'), choice('少量流鼻血')]};
     }
   }
 
@@ -122,18 +94,32 @@ window.BedsideConsultation = (() => {
 
   function respond(session, text, intent = 'say') {
     if (needsHelp(text)) return {urgent: true};
-    if (session.sleep && intent === 'say' && /我(?:现在|突然|有点)?(?:不舒服|头晕|恶心|疼|痛|难受)/.test(text)) {
+    const advice = intent === 'say' && caution(text);
+    if (advice) {
+      session.sleep = null;
+      session.suggestedMemo = '请帮我核对：' + text;
+      return {...advice, pause:true, options:[memoButton]};
+    }
+    if (session.sleep && intent === 'say' && /(?:我(?:现在|突然|有点)?(?:不舒服|头晕|恶心|疼|痛|难受)|头晕|一直吐|低血糖|越来越[疼痛]|严重不适|不适加重|站不起来)/.test(text)) {
       session.sleep = null; session.orderReply = null;
       return beginTopic(session, 'symptom');
+    }
+    if (session.sleep && intent === 'say' && window.BedsideActivityList && new RegExp(window.BedsideActivityList.stop).test(text)) {
+      session.sleep = null;
+      return {pause:true, text:window.BedsideActivityList.stopText, options:[helpButton]};
+    }
+    if (session.sleep && intent === 'say' && window.BedsideActivityList && new RegExp(window.BedsideActivityList.deny).test(text)) {
+      return window.BedsideSleepConversation.finish(session, '今天不安排任务，未保存这次睡眠草稿。');
     }
     const sleepMention = intent === 'say' ? window.BedsideSleepConversation.mention(text) : null;
     if ((session.sleep || sleepMention) && /加药|减药|停药|换药|加量|剂量|药量|吃几片|吃几粒|多吃一片/.test(text)) {
       session.sleep = null;
       return medicationReply(session, text);
     }
-    if (!session.sleep && session.stage === 'order' && sleepMention?.kind === 'self') {
+    if (!session.sleep && sleepMention?.kind === 'self') {
       const order = text.match(/(?:医嘱(?:原文)?|原句|原文)(?:上|里)?(?:写着|是)?[：:\s]*[“「"]([^”」"]+)[”」"]/);
       if (order) session.orderReply = readOrder(session, order[1]);
+      else if (!session.orderReply && /医嘱|出院单|复查/.test(text)) session.orderReply=beginTopic(session,'order');
     }
     const sleepReply = window.BedsideSleepConversation.turn(session, text, intent, sleepMention);
     if (sleepReply) return sleepReply;
@@ -231,7 +217,7 @@ window.BedsideConsultation = (() => {
       return {text: '我记下了您描述的不适。大约什么时候开始的？如需紧急帮助，可以马上求助。', options: [choice('刚刚开始'), choice('开始时间不确定'), helpButton]};
     }
     session.suggestedMemo = '我想向医务人员确认：' + text;
-    return {text: '这条问题目前没有匹配的演示资料。我可以保留您的原话，整理成给医生的问题，也可以陪您核对一条具体医嘱。', options: [memoButton, choice('看懂医嘱', topics.order, 'order'), helpButton]};
+    return {text: '目前缺少可靠依据。可以把这句话整理给医生，或发来医嘱原文。', options: [memoButton, choice('看懂医嘱', topics.order, 'order'), helpButton]};
   }
 
   return {topics, welcome, newSession, respond, needsHelp};

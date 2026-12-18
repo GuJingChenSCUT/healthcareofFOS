@@ -104,14 +104,21 @@ async def probe(c, db_file):
     stale = await schedule(h, r, "15:00")
     result["earlier_save_replayed"] = [stale.status_code, (await state(h))["plan"]["time"]]
     planned = task(planned=True)
-    for _ in range(2):
-        await scored(h, (await new(h, planned)).raise_for_status().json())
+    first = (await new(h, planned)).raise_for_status().json()
+    assert (await new(h, planned)).status_code == 409
+    await scored(h, first)
+    assert (await new(h, planned)).status_code == 409
     result["same_plan_completed_today"] = sum(
         bool(i["doneAt"]) and i["planned"] for row in (await state(h))["rounds"] for i in row["items"])
-    active = (await new(h, planned)).raise_for_status().json()
+    assert result["same_plan_completed_today"] == 1
+    active = (await new(h, task())).raise_for_status().json()
     running = await step(h, active, "accept")
     for phrase in ("下班刚扭伤脚，现在站不起来了。", "我现在突然一侧手脚无力。"):
-        signal = (await c.post("/api/signals", json={"text": phrase})).raise_for_status().json()
+        if phrase.startswith("我现在"):
+            fresh = await scored(h, (await new(h, task())).raise_for_status().json())
+            (await schedule(h, fresh)).raise_for_status()
+            running = await step(h, (await new(h, planned)).raise_for_status().json(), "accept")
+        signal = (await c.post("/api/signals", headers=h, json={"text": phrase})).raise_for_status().json()
         assert signal["source"] == "safety" and not signal["cards"]
         after = await state(h)
         result["after_" + signal["status"]] = {
@@ -119,9 +126,14 @@ async def probe(c, db_file):
             "round_stage": next(row["stage"] for row in after["rounds"] if row["id"] == running["id"])}
     result["finish_existing_after_urgent"] = (await event(h, running, "finish")).status_code
     pending = next(row for row in (await state(h))["rounds"] if row["id"] == running["id"])
-    stopped = await step(h, pending, "worse")
+    assert result["finish_existing_after_urgent"] == 409
+    assert all(result["after_"+s]=={"plan_available":False,"round_stage":"closed"} for s in ("pause","urgent"))
+    assert pending["reason"] == "stop"
+    stopped = await step(h, (await new(h, task())).raise_for_status().json(), "worse")
     assert stopped["stage"] == "closed" and (await state(h))["plan"] is None
     result["old_schedule_after_worse"] = (await schedule(h, r)).status_code
+    assert result["old_schedule_after_worse"] == 409
+    assert result["earlier_save_replayed"] == [409,"17:00"]
 
     h = member()
     old = (await new(h, task("WATER_CUE"))).raise_for_status().json()
@@ -129,6 +141,7 @@ async def probe(c, db_file):
     (await schedule(h, later)).raise_for_status()
     await step(h, old, "stop")
     result["unrelated_plan_after_stop"] = (await state(h))["plan"] is not None
+    assert result["unrelated_plan_after_stop"]
 
     # Capacity example with independent synthetic IDs and a fixed-size, 3-goal snapshot.
     h = member()

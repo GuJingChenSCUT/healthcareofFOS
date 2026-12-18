@@ -115,7 +115,7 @@ window.BedsideSleepStore = (() => {
       read.onsuccess = () => {
         const record = read.result;
         if (!record) return fail('这条记录已删除。');
-        if (!record.follow_up || Boolean(record.action) !== Boolean(actionResult)) return fail('请核对这条记录约定的回访项目。');
+        if (!record.follow_up || (record.action === 'wake_time') !== Boolean(actionResult)) return fail('请核对这条记录约定的回访项目。');
         if (record.outcome) {
           if (record.outcome !== outcome || record.action_result !== actionResult) return fail('这条回访已经保存，请重新打开查看。');
           done(record); return;

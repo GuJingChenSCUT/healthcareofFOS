@@ -6,8 +6,10 @@ const vm = require('node:vm');
 
 const browser = {window: {}};
 vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/safety-rules.js'), 'utf8'), browser);
+vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/guard.js'), 'utf8'), browser);
 vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/sleep-conversation.js'), 'utf8'), browser);
 vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/consultation.js'), 'utf8'), browser);
+vm.runInNewContext(readFileSync(path.join(__dirname, '../docs/prototype/activity-list.js'), 'utf8'), browser);
 const {newSession, respond, needsHelp} = browser.window.BedsideConsultation;
 
 test('a direct request or sudden symptom interrupts any open consultation', () => {
@@ -133,10 +135,53 @@ test('a single turn can supply the original order, sleep frequency and daytime i
   const s = newSession(); respond(s, '', 'order');
   respond(s, '医嘱是“出院后两周门诊复查”，对了，我连续三晚睡不着，白天很困。');
   assert.equal(s.quote, '出院后两周门诊复查');
-  assert.match(respond(s, '先聊我的睡眠', 'sleep-start').text, /醒来的时间/);
+  const suggestion = respond(s, '先聊我的睡眠', 'sleep-start');
+  assert.equal(suggestion.card.engine,'rec');
+  assert.match(suggestion.text,/就医/);
   const preview = respond(s, '只记录这次情况');
   assert.equal(preview.parts[1][1], '连续三晚');
   assert.equal(preview.parts[2][1], '白天很困');
   assert.doesNotMatch(preview.parts[0][1], /医嘱/);
 });
 
+test('sleep advice changes with impact and only the selected observation appears in review', () => {
+  for (const [daytime, expected] of [['影响了日常活动', /尽早就医/], ['没感觉到影响', /规律起床/]]) {
+    const s = newSession();
+    respond(s, '我今天失眠了');
+    respond(s, '就这一晚');
+    const advice = respond(s, daytime);
+    assert.match(advice.text, expected);
+    assert.equal(advice.card.engine, 'rec');
+    assert.ok(advice.card.seconds <= 60);
+    assert.match(advice.source.url, /^https:/);
+    const preview = respond(s, '夜里醒后难再睡', 'sleep-pattern');
+    assert.match(preview.parts.at(-1)[1], /夜里醒后难再睡/);
+    assert.equal(s.sleep.action, 'night_waking');
+    assert.equal(preview.saveSleep, undefined);
+    assert.equal(respond(s, '这次不记录').saveSleep, undefined);
+    assert.equal(s.sleep, null);
+  }
+});
+
+test('a current danger interrupts even after a denial or an educational aside', () => {
+  for (const phrase of ['我没有胸痛，不过我现在呼吸困难', '刚才突然左手抬不起来，现在好了',
+    '胸口像压了块石头', '我今天失眠了，手脚抽搐', '没有呼吸了']) {
+    assert.ok(needsHelp(phrase), phrase);
+  }
+  for (const phrase of ['小时候抽搐过', '没有呼吸困难', '医嘱写着如果胸痛要打120', '什么是胸痛']) {
+    assert.equal(needsHelp(phrase), false, phrase);
+  }
+});
+
+test('restrictions and declining tasks stop an active sleep draft before the next question', () => {
+  for (const phrase of ['医生不让我喝水', '刚崴脚，今天想运动', '夜里反复憋醒', '安眠药能不能多吃半片',
+    '医生说要卧床', '起床后头痛加重了', '膝盖变形不能着地', '我有点头晕', '不想做任务']) {
+    const s = newSession();
+    respond(s, '我今天失眠了');
+    respond(s, '就这一晚');
+    const reply = respond(s, phrase);
+    assert.equal(reply.card, undefined, phrase);
+    assert.equal(s.sleep, null, phrase);
+    assert.equal(reply.saveSleep, undefined);
+  }
+});

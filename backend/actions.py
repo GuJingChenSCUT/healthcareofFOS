@@ -1,0 +1,126 @@
+"""Deterministic routing. Never serve the private matcher table or send it to a provider."""
+import asyncio
+import json
+import os
+import re
+from pathlib import Path
+
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from 三引擎.rules import RULES, alternative
+from . import model_router
+from .consultation import emergency_now, caution
+from .safety import screen
+
+router = APIRouter()
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = json.loads((ROOT/"docs/prototype/activity-list.js").read_text("utf8").split(" = ", 1)[1].strip().removesuffix(";"))
+def rule_path():
+    return Path(os.getenv("BEDSIDE_RULES") or ROOT / "backend/.data/ke-rules.json")
+
+
+def load_prompts():
+    # Local-only copy. The public checkout has neither the private mappings nor their actions.
+    path = rule_path().with_name("ke-prompts.json")
+    if not path.is_file():
+        return {}
+    prompts = json.loads(path.read_text("utf8"))
+    if not isinstance(prompts, dict) or any(
+        not isinstance(pair, list) or len(pair) != 2
+        or not all(isinstance(value, str) and value.strip() for value in pair)
+        for pair in prompts.values()
+    ):
+        raise ValueError("本机动作文案格式错误")
+    return prompts
+
+
+NOTES = load_prompts()
+
+
+def load_private():
+    path = rule_path()
+    if not path.is_file():
+        return ()
+    rows = json.loads(path.read_text("utf8"))
+    if len(rows) != 25 or {row["id"] for row in rows} != {f"KE-{n:03d}" for n in range(1,26)}:
+        raise ValueError("私有规则编号缺少或重复")
+    checked = []
+    for row in rows:
+        code = row["code"]
+        if code not in {*RULES, *NOTES, "SLEEP_LOG"} or row["engine"] not in {"nut","rec","mov"}:
+            raise ValueError("规则的动作或引擎无效")
+        pattern = re.compile(row["pattern"])
+        if pattern.search("") or (code in RULES and RULES[code]["engine"] != row["engine"]):
+            raise ValueError("规则与动作不匹配")
+        checked.append((pattern, row["id"], row["engine"], code))
+    return tuple(checked)
+
+PRIVATE = load_private()
+OPENINGS = ("先从这一件小事开始。", "选一件现在方便做的事吧。", "按自己的节奏来就好。")
+DENY = re.compile(PUBLIC["deny"])
+def decide(text):
+    if emergency_now(text):
+        return dict(status="urgent", text="请立即求助，中国内地请拨打 120。")
+    if advice := caution(text):
+        return dict(status="pause", text=advice["text"], source=advice["source"])
+    if plan := screen(text):
+        # Preserve the existing conditional clinical safeguards ahead of any lifestyle action.
+        facts = [fact for _,fact in plan.cards]
+        parts = [plan.message, *(f.text for f in facts), plan.question]
+        source = {"label":facts[0].institution, "url":facts[0].url} if facts else None
+        return dict(status="pause", text=" ".join(filter(None,parts)), source=source)
+    if re.search(PUBLIC["stop"], text):
+        return dict(status="pause", text=PUBLIC["stopText"])
+    if DENY.search(text):
+        return dict(status="listen", text="我在听，今天先不安排任务。")
+    if re.search(PUBLIC["indirect"], text):
+        return dict(status="listen", text="我不会把这句话记作您的个人任务。")
+    for pattern, rid, engine, code in PRIVATE:
+        if pattern.search(text):
+            break
+    else:
+        code = next((k for k,v in PUBLIC["matches"].items() if re.search(v,text)), None)
+        if not code:
+            return dict(status="fallback", **PUBLIC["fallback"])
+        if code == "SLEEP_LOG":
+            return dict(status="sleep",engine="rec",code=code,rule_id=None)
+        rid,engine = RULES[code]["id"],RULES[code]["engine"]
+    info = dict(engine=engine, code=code, rule_id=rid)
+    if code == "SLEEP_LOG":
+        return dict(status="sleep", **info)
+    if code in RULES:
+        alt = alternative(code,text)
+        if engine == "mov" and re.search(r"疼|痛|受限|难受|不适|膝盖|轮椅",text):
+            alt = True
+        card = RULES[code]["choices"][int(alt)]
+        action = {k:card[k] for k in ("title","action","seconds")}
+    else:
+        title, detail = NOTES[code]
+        alt = False
+        action = dict(title=title, action=detail, seconds=30)
+    return dict(status="card", **info, **action, alternate=alt)
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid",str_strip_whitespace=True)
+    text: str = Field(min_length=1,max_length=1600)
+
+async def opening(client):
+    """Only optional phrasing, after the decision. No patient, rule, or action data."""
+    if os.getenv("BEDSIDE_POLISH") != "1":
+        return ""
+    try:
+        reply = await asyncio.wait_for(model_router.complete(client, [
+            {"role":"system","content":"请只选一句鼓励语，逐字返回。不添加任何其他内容。"},
+            {"role":"user","content":"\n".join(OPENINGS)}], max_tokens=45,temperature=0), 1.2)
+        return reply.text.strip() if reply.text.strip() in OPENINGS else ""
+    except (model_router.ModelError, TimeoutError):
+        return ""
+
+@router.post("/api/action")
+async def action(body: Input,request: Request,response: Response):
+    response.headers["Cache-Control"]="no-store"
+    result=decide(body.text)
+    if result["status"]=="card":
+        result["intro"]=await opening(request.app.state.model_client)
+    return result

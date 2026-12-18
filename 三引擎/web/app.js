@@ -1,3 +1,4 @@
+import {guard} from './guard.js'
 import {$,esc,logo,icon,btn,head,art,tag,formatDay,weekday,offset,action} from './ui.js'
 import {example,examples,home,confirmView,work,results,notices} from './pages.js'
 import {week,library,storyList,detail} from './more.js'
@@ -20,7 +21,7 @@ function persist(){
 async function api(path,method='GET',body,signal){
  const headers={}
  if(body)headers['Content-Type']='application/json'
- if(['/state','/rounds','/plan'].some(p=>path.startsWith(p)))headers['X-Profile']=s.owner
+ if(['/state','/rounds','/plan','/signals','/interrupt','/words'].some(p=>path.startsWith(p)))headers['X-Profile']=s.owner
  const response=await fetch('/api'+path,{method,headers,body:body?JSON.stringify(body):undefined,signal,cache:'no-store'})
  if(response.status===401){location.replace('/');throw new Error('请重新进入。')}
  const data=await response.json()
@@ -32,8 +33,15 @@ async function api(path,method='GET',body,signal){
  return data
 }
 async function reload(){
- const owner=s.owner,data=await api('/state')
- if(s.owner===owner)Object.assign(s,data)
+ const owner=s.owner
+ let paused=false
+ try{paused=!!localStorage.getItem('one.pause.'+owner)}catch{}
+ if(paused)await pauseJournal()
+ const data=await api('/state')
+ if(s.owner===owner){
+   Object.assign(s,data)
+   if(paused){s.plan=null;for(const r of s.rounds){r.planBlocked=true;if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})}}
+ }
 }
 function cancel(){
  if(pending){pending.abort();pending=null;s.sending=false}
@@ -88,7 +96,7 @@ function render(keep=false){
  cancel()
  const date=s.today
  $('header').innerHTML=`<div class="brand">${logo}<span>就这一件</span></div>
- <div class="profile"><span>${formatDay(date)} 周${'一二三四五六日'[weekday(date)]}</span>${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
+ <div class="profile">${btn('help','立即求助','link warn')}${btn('family',esc(Array.from(me().name)[0]),'avatar','','aria-label="个人中心与家庭组"')}</div>`
  const active=['week','library'].includes(s.page)?s.page:'home'
  $('nav').innerHTML=[['home','首页','home'],['week','周报','week'],['library','内容库','book']].map(([id,n,k])=>btn(id,icon(k,21)+n,'navitem','',active===id?'aria-current="page"':'')).join('')
  const views={home,confirm:confirmView,week,library,work:t=>work(t,current()),result:t=>results(t,current())}
@@ -103,7 +111,7 @@ function render(keep=false){
 function go(page,keep=false){
  if(s.page==='confirm'&&page!=='confirm')resetOffer()
  s.page=page
- if(sheet.open)sheet.close()
+ if(sheet.open&&$('sheetTitle')?.textContent!=='紧急求助')sheet.close()
  render(keep)
 }
 function family(){
@@ -125,19 +133,29 @@ async function switchPerson(profile){
  try{await reload();go('home')}catch(e){show('暂时打不开',btn('reload','重新连接','primary'));throw e}
 }
 function about(){
- show('模型与记录',`<p>家庭主动健康伙伴 · 就这一件</p><p>${s.configured?'已配置模型。':'模型未配置，可从内容库手动选择。'}</p>
+ show('模型与记录',`<p>家庭主动健康伙伴 · 就这一件</p><p>${s.configured?'已配置模型。':'使用规则匹配，无需模型。'}</p>
  <p>${s.lastModel?'最近一次理解由 '+esc(s.lastModel)+' 完成。':''}有合适的做法就给你看一件。点“收下，去做”才建记录，点“做完了”才算完成。</p>
  <h2>离你想要的状态有多近？</h2>
  <p>1 分还差挺远，2 分有点差距，3 分基本满意。自评由你选择，未选不计分。</p>
  <p>只有本人确认完成才记一件。每个维度只看本轮目标，不能用来判断体质或诊断疾病。</p>
- <p class="fine">${s.hosted?'服务器':'本机'}保存动作、感受、时间与计划，可在个人中心清除。对话只在当前页面内存中。点“新话题”、切换成员或刷新会清空对话。应用不保存原文和录音。${window.BedsideVoiceApi?(s.hosted?'录音会上传到服务器转写。':'语音由本机转写。'):'语音可能使用浏览器厂商服务。'}发送时会把这句话和最近三轮对话发给外部模型，请只用虚构内容。</p>
+ <p class="fine">${s.hosted?'服务器':'本机'}保存动作、感受、时间与计划，可在个人中心清除。对话只在当前页面内存中。点“新话题”、切换成员或刷新会清空对话。应用不保存原文和录音。${window.BedsideVoiceApi?(s.hosted?'录音会上传到服务器转写。':'语音由本机转写。'):'语音可能使用浏览器厂商服务。'}规则在服务端匹配，选用表达模型时仅传候选开场白。</p>
  ${btn('dismiss','知道了','primary')}`)
 }
+function pauseJournal(){
+ const owner=s.owner
+ s.plan=null;s.review=null
+ for(const r of s.rounds){
+   r.planBlocked=true
+   if(r.stage!=='closed')Object.assign(r,{stage:'closed',reason:'stop'})
+ }
+ const key='one.pause.'+owner
+ try{localStorage.setItem(key,'1')}catch{}
+ return api('/interrupt','POST').then(()=>{try{localStorage.removeItem(key)}catch{}})
+   .catch(()=>{if(owner===s.owner)announce('已在本页暂停，联网后再同步。')})
+}
 function help(){
- if(pending){cancel();go('home')}
- cancel()
- show('紧急求助',`<p>如果有人严重呼吸困难、昏迷，或突然一侧无力，请立即联系当地急救服务。请身边的人协助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">拨号由你操作，本页无法确认是否接通。</p>
- ${s.page==='work'?btn('event','中止本轮打卡','alt','stop'):''}`)
+ cancel();pauseJournal();go('home')
+ show('紧急求助','<p>呼吸困难、胸口压榨感、突然说话不清或一侧无力，请立即求助。即使说话或肢体异常已缓解也要立即求助。</p><a class="primary" href="tel:120">在中国内地拨打 120</a><p class="fine">未自动拨号。请说明地址、主要表现和发作时间。</p>')
 }
 function recent(){
  return s.chat.slice(-3).map(turn=>{
@@ -159,6 +177,13 @@ async function interpret(){
  if(!s.draft.trim()){ $('sharing').focus();return }
  if(s.draft.trim().length>500){announce('一次可以发 500 字。');return}
  const text=s.draft.trim(),history=recent()
+ const immediate=guard.needsHelp(text), advice=guard.caution(text)
+ if(immediate||advice){
+   s.review=null
+   if(!guard.aboutAnother(text))pauseJournal()
+   s.chat.push({user:text,status:immediate?'urgent':'pause',reply:immediate?notices.urgent:advice.text})
+   s.draft='';go('home');return
+ }
  s.sending=true
  go('home')
  const job=pending=new AbortController()
@@ -166,10 +191,11 @@ async function interpret(){
  try{
    const res=await api('/signals','POST',{text,history},job.signal)
    if(pending!==job)return
+   if(['urgent','pause'].includes(res.status)&&!guard.aboutAnother(text))pauseJournal()
    const items=res.signals.map((a,i)=>({code:a.code,quote:a.quote,hint:a.level_hint,initial:null,alt:res.cards[i].alternate,fixed:res.cards[i].alternate}))
    const event=items.length?'present':res.status
    let words=res.words
-   if(!['urgent','pause'].includes(event)){
+   if(!words&&!['urgent','pause'].includes(event)){
      const first=items[0]
      try{
        const w=await api('/words','POST',{event,text,history,code:first?.code,focus:first?.quote},job.signal)
@@ -212,7 +238,8 @@ function updateRound(r){
     else if(r.stage==='closed')turn.offer='这次先到这里。'
  }
  s.selection=null;s.time=null
- if(['stop','worse'].includes(r.reason))s.plan=null
+ if(r.reason==='worse'||(r.reason==='stop' && s.plan && (s.plan.rid===r.id ||
+   r.items[r.index].planSource===(s.plan.rid||s.plan.start))))s.plan=null
  go(r.stage==='closed'?'result':'work')
 }
 async function lock(){
@@ -234,7 +261,7 @@ async function change(op,fields={}){
 async function transact(fn){
  if(writing)return
  writing=true
- const buttons=[...document.querySelectorAll('button:not(:disabled)')]
+ const buttons=[...document.querySelectorAll('button:not(:disabled):not([data-op=help])')]
  buttons.forEach(b=>b.disabled=true)
  document.body.setAttribute('aria-busy','true')
  try{await fn()}catch(err){
@@ -271,12 +298,12 @@ async function schedule(i){
 }
 async function run(el){
  const {op,v}=el.dataset
+ if(op==='help'){help();return}
  if(writing)return
  const [i,n]=v.split(':').map(Number)
  switch(op){
  case 'home':case 'week':case 'library':go(op);break
  case 'about':about();break
- case 'help':help();break
  case 'family':if(pending){cancel();go('home')}cancel();family();break
  case 'logout':cancel();await api('/logout','POST');location.replace('/');break
  case 'profile':await transact(()=>switchPerson(s.profiles[i]));break

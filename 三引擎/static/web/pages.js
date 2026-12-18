@@ -2,7 +2,7 @@ import {esc,icon,art,dims,names,tag,btn,arrow,head,stamp,notice,labels,latest,fo
 export const example='午饭点外卖总是没菜，坐了一下午有点僵，睡前总忍不住刷手机。'
 export const examples={nut:'我忙起来总是忘记喝水。',mov:'我今天坐了一下午，肩膀有点僵，还得接着开会。',rec:'睡前总忍不住刷手机，我想早点放下。'}
 export const notices={
- urgent:'请现在联系当地急救服务。在中国内地请拨打 120，请身边的人帮忙。',
+ urgent:'请立即联系当地急救服务。中国内地请拨 120，说明具体位置、症状和发作时间。',
  pause:'这件事先停下来。请及时联系医务人员，确认适合你的处理方式。',
  listen:'我听着。今天可以只说说，不用安排任务。',
  clarify:'暂时没匹配到具体的习惯。试着说“我一忙就忘喝水”或“睡前刷手机停不下来”，也可以自己选一件事。',
@@ -43,6 +43,7 @@ export function message(s){
  const title={listen:'我在听',other:'想帮家人一把',clarify:'再说一点就好',urgent:'请立即求助',pause:'先暂停打卡'}[m.status]
  return `${goBack()}${head(safe?'先照顾好自己':'说一句',title)}
  <section class="box talk ${safe?'danger':''}"><p>${esc(m.words||notices[m.status])}</p></section>
+ ${m.sleep&&location.protocol!=='file:'&&location.pathname.includes('/one-thing/')?'<a class="primary" href="../?start=sleep">进入床边顾问</a>':''}
  ${urgent?'<a class="primary" href="tel:120">拨打 120（中国内地）</a>':''}
  ${m.status==='clarify'?btn('library','从内容库选一件','alt'):''}
  ${!safe?btn('edit',m.status==='clarify'?'补充这句话':'接着说','alt'):''}
@@ -104,7 +105,7 @@ export function results(s,r){
  const options=r.items.map((it,n)=>({it,n})).filter(x=>x.it.feedback&&x.it.feedback!=='worse')
  const selected=options.find(o=>o.n===s.selection)||options[0]
  let plan=''
- if(selected&&!risk&&closed){
+ if(selected&&!risk&&closed&&!r.planBlocked){
    const {it,n}=selected
    const time=s.time||s.rules[it.code].time
    plan=`<section class="box plan">

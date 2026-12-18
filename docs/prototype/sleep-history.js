@@ -38,13 +38,14 @@ window.createSleepHistory = function (interrupt) {
     byId('sleep-delete-check').hidden = true;
     if (!row) return;
     addFact('本人原话', row.note); addFact('出现频率', row.frequency); addFact('白天影响', row.daytime);
-    addFact('自选行动', row.action ? '明早记下醒来时间' : '本次只观察');
+    addFact('自选行动', window.BedsideSleepConversation.actionName(row.action));
     form.hidden = !row.follow_up || Boolean(row.outcome);
-    byId('sleep-action-question').hidden = !row.action;
-    actionResult.required = Boolean(row.action);
+    byId('sleep-action-question').hidden = row.action !== 'wake_time';
+    actionResult.required = row.action === 'wake_time';
     if (row.outcome) {
       outcome.value = row.outcome;
       addFact('本人回访', outcome.selectedOptions[0]?.textContent || '说不清');
+      if (row.outcome === 'worse') addFact('就医建议','睡眠比上次更差，建议带着记录尽早咨询医生。');
       if (row.action_result) {
         actionResult.value = row.action_result;
         addFact('行动反馈', actionResult.selectedOptions[0]?.textContent || '记不清');

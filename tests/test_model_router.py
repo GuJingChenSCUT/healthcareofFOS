@@ -125,7 +125,8 @@ class PreviewTests(unittest.IsolatedAsyncioTestCase):
             ) as client:
                 page = await client.get("/")
                 self.assertEqual(page.status_code, 200)
-                self.assertEqual(page.url.params["model"], "live")
+                self.assertEqual(page.url.path, "/bedside/")
+                self.assertNotIn("model", page.url.params)
                 self.assertIn("咨询对话", page.text)
                 for body in ({"json": {"example": "follow_up", "text": "其他内容"}},
                              {"data": {"example": "follow_up"}}):

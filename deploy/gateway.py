@@ -16,10 +16,10 @@ LOGIN = Path(__file__).with_name("entry.html").read_text(encoding="utf-8")
 COOKIE = "__Host-partner"
 TTL = 12 * 3600
 STATIC = {"/", "/voice.js", "/bedside/prototype/voice-config.js",
-          *("/web/" + name for name in ("app.js", "ui.js", "pages.js", "more.js", "paper.css"))}
+          *("/web/" + name for name in ("app.js", "ui.js", "guard.js", "pages.js", "more.js", "paper.css"))}
 ROUTES = {
     "/enter": {"POST"}, "/api/logout": {"POST"}, "/api/catalog": {"GET"},
-    "/api/voice/transcribe": {"POST"}, "/api/signals": {"POST"}, "/api/words": {"POST"},
+    "/api/voice/transcribe": {"POST"}, "/api/interrupt": {"POST"}, "/api/signals": {"POST"}, "/api/words": {"POST"},
     "/api/rounds": {"POST"}, "/api/state": {"GET", "DELETE"}, "/api/plan": {"PUT", "DELETE"},
 }
 HEADERS = {
