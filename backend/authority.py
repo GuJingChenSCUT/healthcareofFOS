@@ -5,6 +5,7 @@ from threading import Event, Lock
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+import os
 import secrets
 import sqlite3
 import time
@@ -95,9 +96,54 @@ class Store:
         self.path, self.clock, self.timeout = Path(filename), clock, timeout
         self._waiting = deque()
         self._mutex = Lock()
+        self._publish = Lock()
+        self._halted = Event()
+        self._marker = self.path.with_name(self.path.name + ".suspended")
         with closing(self.connect()) as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+
+    def suspended(self):
+        if self._halted.is_set():
+            return True
+        try:
+            self._marker.stat()
+        except FileNotFoundError:
+            return False
+        except OSError:
+            pass
+        self._halted.set()
+        return True
+
+    def suspend(self):
+        """Terminal for this isolated instance. No web or automatic resume."""
+        with self._publish:
+            self._halted.set()
+            # No session id, subject or text. Independent of SQLite writer admission.
+            with self._marker.open("ab") as flag:
+                flag.flush()
+                os.fsync(flag.fileno())
+
+    def stop_on_failed_revoke(self, token, device):
+        # A read-only WAL snapshot can authenticate even while a writer is busy.
+        # Unknown credentials must not be able to take an operating host offline.
+        try:
+            with closing(self.connect(0)) as db:
+                db.execute("PRAGMA query_only=ON")
+                row = db.execute("""SELECT deadline,touched FROM sessions
+                              WHERE sid=? AND device=? AND revoked=0""",
+                              (digest(token), digest(device))).fetchone()
+                if not row or self.now() >= min(row["deadline"], row["touched"] + 300):
+                    return False
+        except sqlite3.Error:
+            # Authority is unverifiable. No ordinary actions can be trusted.
+            pass
+        self.suspend()
+        return True
+
+    def ensure_active(self):
+        if self.suspended():
+            fail(503)
 
     def connect(self, remaining=None):
         wait = self.timeout if remaining is None else remaining
@@ -136,7 +182,10 @@ class Store:
             db.execute("BEGIN IMMEDIATE")
             try:
                 yield db
-                db.commit()
+                with self._publish:
+                    if db.total_changes:
+                        self.ensure_active()
+                    db.commit()
             except BaseException:
                 db.rollback()
                 raise
@@ -153,6 +202,7 @@ class Store:
         self.record(db, owner, "logout")
 
     def bind(self, verified: Verified):
+        self.ensure_active()
         # Internal adapter API only. No self-registration, login or test grant route.
         if not isinstance(verified, Verified) or verified.expires <= self.now():
             fail(401)
@@ -173,6 +223,7 @@ class Store:
         return token
 
     def auth(self, db, token, device):
+        self.ensure_active()
         if not isinstance(token, str) or not isinstance(device, str) or not token or not device:
             fail(401)
         sid, now = digest(token), self.now()

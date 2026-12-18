@@ -2,6 +2,7 @@
 import json
 import sqlite3
 from typing import Annotated
+from uuid import uuid4
 from fastapi import Depends, FastAPI, Header, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
@@ -15,7 +16,8 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     """Requires a host-authenticated device. Unknown or missing rule profile fails closed."""
     if not examples or actions.PRIVATE:
         registry.verify(expected_rules)
-        store.index_rules(actions.VERSION, actions.PRIVATE)
+        if not store.suspended():
+            store.index_rules(actions.VERSION, actions.PRIVATE)
     app = FastAPI(title="Bedside isolated QA", docs_url=None, redoc_url=None, openapi_url=None)
     contracts.install(app)
 
@@ -26,6 +28,12 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
                 or request.url.hostname not in {"127.0.0.1", "localhost", "testserver"}
                 or (origin and origin != str(request.base_url).rstrip("/"))):
             return JSONResponse({"status":"denied"}, 403, headers={"Cache-Control":"no-store"})
+        if store.suspended() and request.url.path != "/live":
+            headers = {"Cache-Control":"no-store", "X-Request-ID":uuid4().hex,
+                       "X-Content-Type-Options":"nosniff", "Referrer-Policy":"no-referrer"}
+            if request.url.path == "/" and request.method in {"GET", "HEAD"}:
+                return HTMLResponse(HELP, 503, headers=headers)
+            return JSONResponse({"status":"suspended"}, 503, headers=headers)
         return await call_next(request)
 
     @app.exception_handler(sqlite3.Error)
@@ -38,13 +46,22 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
             request.state.outcome = "database_busy"
         else:
             request.state.outcome = "storage_error"
+        if request.url.path in {"/turn", "/interrupt", "/logout", "/decision"}:
+            caller = getattr(request.state, "caller", None)
+            if caller:
+                try:
+                    if await run_in_threadpool(store.stop_on_failed_revoke, *caller):
+                        request.state.outcome += "_suspended"
+                except OSError:
+                    request.state.outcome += "_volatile_stop"
         return JSONResponse({"status":"unavailable"}, 503)
 
-    def principal(authorization: Annotated[str, Header()] = "",
+    def principal(request: Request, authorization: Annotated[str, Header()] = "",
                   device: Annotated[str, Header(alias="X-Device")] = ""):
         prefix, space, token = authorization.partition(" ")
         if prefix != "Bearer" or not space or not token or not device:
             fail(401)
+        request.state.caller = (token, device)
         return token, device
 
     Caller = Annotated[tuple, Depends(principal)]
