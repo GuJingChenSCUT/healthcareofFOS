@@ -363,6 +363,34 @@ class Store:
                 fail(503)
             return dict(count=n, cells=n//3, today=today, curve=curve, zone="UTC+08:00")
 
+    def _apply_safety(self, accepted, turn, candidate):
+        """A validated safety report belongs to the subject who submitted it.
+
+        An ordinary answer must still match the current session and turn. A
+        safety report can only revoke. It cannot transfer to a replacement
+        occupant or undo a later reviewed clearance.
+        """
+        from .wire import Block
+        with self.transaction() as db:
+            self.ensure_active()
+            owner = accepted["owner"]
+            if db.execute("SELECT 1 FROM clearances WHERE owner=? AND turn>=?",
+                          (owner, turn)).fetchone():
+                fail()
+            current = db.execute("SELECT owner, blocked FROM people WHERE owner=?", (owner,)).fetchone()
+            if not current:
+                fail()
+            outcome = self._block(db, current, candidate["status"], candidate["scope"])
+            session = db.execute("""SELECT deadline,touched FROM sessions
+                        WHERE sid=? AND owner=? AND device=? AND revoked=0""",
+                        (accepted["sid"], owner, accepted["device"])).fetchone()
+            now = self.now()
+            valid = session and session["touched"] <= now < min(session["deadline"], session["touched"] + 300)
+        # Do not roll back the veto on logout. No reply data to a departed user.
+        if not valid:
+            fail(401)
+        return Block(turn=turn, status=outcome)
+
     def decide(self, token, device, request, wording, *, evaluate=None):
         from . import actions, policy, wire
         # First authenticate without holding a write lock during rule evaluation.
@@ -373,18 +401,17 @@ class Store:
             return s
 
         with self.transaction() as db:
-            check(db)
+            accepted = check(db)
         if evaluate is None:
             candidate = policy.select(request.original, request.edited, self_confirmed=request.self_confirmed)
         else:
             candidate = evaluate(request.original, request.edited)
         turn, status = request.turn, candidate["status"]
+        if status in ("urgent", "pause"):
+            return self._apply_safety(accepted, turn, candidate)
         with self.transaction() as db:
             s = check(db)
             owner = s["owner"]
-            if status in ("urgent", "pause"):
-                outcome = self._block(db, s, status, candidate["scope"])
-                return wire.Block(turn=turn, status=outcome)
             db.execute("UPDATE people SET phase='answered' WHERE owner=?", (owner,))
             if s["blocked"] or status != "card":
                 return wire.Block(turn=turn, status=s["blocked"] or status)
