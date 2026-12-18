@@ -59,6 +59,10 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     def principal(request: Request, authorization: Annotated[str, Header()] = "",
                   device: Annotated[str, Header(alias="X-Device")] = ""):
         prefix, space, token = authorization.partition(" ")
+        if (prefix == "Leave" and request.url.path == "/logout" and request.method == "POST"
+                and space and token and device):
+            request.state.caller = (token, device, True)
+            return request.state.caller
         if prefix != "Bearer" or not space or not token or not device:
             fail(401)
         request.state.caller = (token, device)
@@ -116,8 +120,10 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
         return store.finish(*caller, data)
 
     @app.get("/progress", response_model=wire.Progress)
-    def progress(caller: Caller):
-        return store.progress(*caller)
+    def progress(caller: Caller, response: Response):
+        snapshot = store.progress(*caller)
+        response.headers["X-Departure"] = store.departure_ticket(*caller)
+        return snapshot
 
     @app.get("/ledger")
     def ledger(caller: Caller):
@@ -132,8 +138,8 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
                                  headers={"X-Accel-Buffering":"no"})
 
     @app.post("/logout", status_code=204)
-    def logout(caller: Caller):
-        store.logout(*caller)
+    def logout(caller: Caller, data: wire.Departure | None = None):
+        store.logout(*caller, safety=data.safety if data else None)
         return Response(status_code=204)
 
     return app

@@ -153,7 +153,7 @@
       freeze('closed');
       paint({status:'closed'});
       // Drain pending safety reports before logging out.
-      barrier = barrier.then(() => api.logout()).catch(() => paint({status:'offline-closed'}));
+      barrier = barrier.then(() => api.logout(latched)).catch(() => paint({status:'offline-closed'}));
       return barrier;
     }
     return {interrupt, edit, review, submit, cancel, complete, close, settled: () => barrier,

@@ -28,6 +28,10 @@ class Signal(Wire):
     text: str = Field(max_length=1600)
 
 
+class Departure(Wire):
+    safety: Literal["urgent", "pause"] | None = None
+
+
 class Input(Wire):
     turn: Number
     original: Text

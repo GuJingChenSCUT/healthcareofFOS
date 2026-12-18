@@ -5,6 +5,7 @@ from threading import Event, Lock
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+import hmac
 import os
 import secrets
 import sqlite3
@@ -97,6 +98,7 @@ class Store:
         self._waiting = deque()
         self._mutex = Lock()
         self._publish = Lock()
+        self._departure_key = secrets.token_bytes(32)
         self._halted = Event()
         self._marker = self.path.with_name(self.path.name + ".suspended")
         with closing(self.connect()) as db:
@@ -124,15 +126,34 @@ class Store:
                 flag.flush()
                 os.fsync(flag.fileno())
 
-    def stop_on_failed_revoke(self, token, device):
+    def _proof(self, sid, device_hash):
+        message = ("logout/" + sid + "/" + device_hash).encode("ascii")
+        return hmac.digest(self._departure_key, message, "sha256").hex()
+
+    def departure_ticket(self, token, device):
+        # Return only after authenticated progress. Never accepted for ordinary operations.
+        return self._proof(digest(token), digest(device))
+
+    def _departing(self, db, proof, device):
+        row = db.execute("""SELECT s.*,p.blocked FROM sessions s JOIN people p ON p.owner=s.owner
+                            WHERE s.device=? AND s.revoked=0""", (digest(device),)).fetchone()
+        if (not row or not proof.isascii() or
+                not hmac.compare_digest(proof, self._proof(row["sid"], row["device"]))):
+            return None
+        return row
+
+    def stop_on_failed_revoke(self, token, device, departure_only=False):
         # A read-only WAL snapshot can authenticate even while a writer is busy.
         # Unknown credentials must not be able to take an operating host offline.
         try:
             with closing(self.connect(0)) as db:
                 db.execute("PRAGMA query_only=ON")
-                row = db.execute("""SELECT deadline,touched FROM sessions
-                              WHERE sid=? AND device=? AND revoked=0""",
-                              (digest(token), digest(device))).fetchone()
+                if departure_only:
+                    row = self._departing(db, token, device)
+                else:
+                    row = db.execute("""SELECT deadline,touched FROM sessions
+                                  WHERE sid=? AND device=? AND revoked=0""",
+                                  (digest(token), digest(device))).fetchone()
                 if not row or self.now() >= min(row["deadline"], row["touched"] + 300):
                     return False
         except sqlite3.Error:
@@ -235,9 +256,20 @@ class Store:
         db.execute("UPDATE sessions SET touched=? WHERE sid=?", (now, sid))
         return s
 
-    def logout(self, token, device):
+    def logout(self, token, device, departure_only=False, *, safety=None):
         with self.transaction() as db:
-            s = self.auth(db, token, device)
+            if departure_only:
+                s = self._departing(db, token, device)
+                now = self.now()
+                if not s or now < s["touched"] or now >= min(s["deadline"], s["touched"]+300):
+                    fail(401)
+            else:
+                s = self.auth(db, token, device)
+            if safety is not None:
+                if safety not in {"urgent", "pause"}:
+                    fail(422)
+                if not s["blocked"] or (safety == "urgent" and s["blocked"] != "urgent"):
+                    self._block(db, s, safety, "all")
             self.revoke(db, s["sid"], s["owner"])
 
     def _invalidate(self, db, owner):

@@ -36,6 +36,7 @@ function meter(data){
   if(!validateCount(data)) throw Error()
   progress.value={count:data.count,cells:data.cells}
 }
+let departure=''
 async function call(path,body){
   const r=await fetch(path,{method:body?'POST':'GET',cache:'no-store',credentials:'omit',redirect:'error',
     signal:AbortSignal.timeout(5000),keepalive:['/interrupt','/logout'].includes(path),
@@ -43,6 +44,7 @@ async function call(path,body){
       Accept:path==='/ledger'?'text/event-stream':'application/json'},
     body:body?JSON.stringify(body):undefined})
   if(!r.ok) throw Error()
+  if(path==='/progress'&&!closed.value)departure=r.headers.get('X-Departure')||''
   if(path==='/ledger'){
     const raw=await r.text()
     if(!r.headers.get('content-type')?.startsWith('text/event-stream') ||
@@ -70,10 +72,56 @@ const api={
     if(!validateCount(r)||r.event!==event)throw Error()
     return r
   },
-  logout:async()=>{
-    try{await call('/logout',{});el('status').textContent='已清屏，服务端已撤销会话。'}
-    finally{token=device='';events.clear()}
+  logout:async safety=>{
+    const data=safety?{safety}:{}
+    const first=call('/logout',data)
+    const unit=device, ticket=departure
+    token=device=departure=''
+    events.clear()
+    try{await first}
+    catch(error){
+      if(/^[a-f0-9]{64}$/.test(ticket))queueDeparture(unit,ticket,data)
+      throw error
+    }
+    el('status').textContent='已清屏，服务端已撤销会话。'
   }
+}
+// In-memory, logout-only retry. Never queue text, completion or the bearer token.
+function queueDeparture(unit,ticket,data){
+  const until=Date.now()+240000
+  let timer,attempts=0,sending=false,ended=false
+  const dispose=()=>{
+    ended=true
+    clearTimeout(timer)
+    removeEventListener('online',send)
+    unit=ticket=''
+  }
+  async function send(){
+    if(ended||sending)return
+    if(Date.now()>=until||attempts>=3){dispose();return}
+    if(!navigator.onLine)return
+    clearTimeout(timer)
+    sending=true
+    ++attempts
+    try{
+      const r=await fetch('/logout',{method:'POST',credentials:'omit',redirect:'error',
+        cache:'no-store',keepalive:true,signal:AbortSignal.timeout(5000),
+        headers:{Authorization:'Leave '+ticket,'X-Device':unit,'Content-Type':'application/json'},
+        body:JSON.stringify(data)})
+      if(r.status===204){
+        dispose()
+        el('status').textContent='已清屏，服务端已撤销会话。'
+        return
+      }
+      if(r.status===401||r.status===403){dispose();return}
+    }catch{/* Keep the unconfirmed warning until a real server receipt. */}
+    finally{sending=false}
+    if(attempts>=3){dispose();return}
+    timer=setTimeout(send,attempts*1500)
+  }
+  addEventListener('online',send)
+  timer=setTimeout(send,500)
+  setTimeout(dispose,240000)
 }
 async function refresh(){
   const key=++reading, rev=epoch
