@@ -79,7 +79,7 @@
       generation.raw ||= text;
       return true;
     }
-    async function submit(text, kind = 'text') {
+    async function submit(text, kind = 'text', personal = false) {
       if (closed || inspect(text) || latched || !text.trim()) return false;
       let t = generation;
       if (!t || !['waiting','editing'].includes(t.phase) || kind !== 'text') t = interrupt(kind);
@@ -87,7 +87,7 @@
       t.phase = 'sending';
       freeze('sending');
       try {
-        const reply = await api.decide(t.turn, t.raw || text, text);
+        const reply = await api.decide(t.turn, t.raw || text, text, personal === true && t.raw === text);
         if (!fresh(t) || reply.turn !== t.turn) return false;
         t.phase = 'answered';
         if (['urgent','pause'].includes(reply.status)) latched = reply.status;

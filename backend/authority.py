@@ -275,7 +275,10 @@ class Store:
 
         with self.transaction() as db:
             check(db)
-        candidate = (evaluate or policy.select)(request.original, request.edited)
+        if evaluate is None:
+            candidate = policy.select(request.original, request.edited, self_confirmed=request.self_confirmed)
+        else:
+            candidate = evaluate(request.original, request.edited)
         turn, status = request.turn, candidate["status"]
         with self.transaction() as db:
             s = check(db)

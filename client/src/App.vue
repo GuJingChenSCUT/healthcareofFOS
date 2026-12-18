@@ -21,6 +21,7 @@ const el=id=>document.getElementById(id)
 const draft=ref(''), step=ref(1), state=ref('initial'), card=ref(null)
 const closed=ref(false), progress=ref(null), ledger=ref(null), issue=ref(false)
 const barrier=computed(()=>['urgent','pause','unavailable'].includes(state.value))
+const personalReview=computed(()=>step.value===2 && /午[睡休]/.test(draft.value))
 const busy=computed(()=>['sending','confirming','capturing','partial'].includes(state.value))
 const locked=computed(()=>closed.value||barrier.value||busy.value)
 const trace=computed(()=>{
@@ -60,7 +61,7 @@ function valid(r){
 }
 const api={
   start:kind=>call('/turn',{kind}),valid,
-  decide:(turn,original,edited)=>call('/decision',{turn,original,edited}),
+  decide:(turn,original,edited,self_confirmed)=>call('/decision',{turn,original,edited,self_confirmed}),
   restrict:(status,text)=>call('/interrupt',{status,text:text.slice(0,1600)}),
   finish:async decision=>{
     if(!events.has(decision))events.set(decision,crypto.randomUUID().replaceAll('-',''))
@@ -148,7 +149,7 @@ function review(){
   heading()
 }
 function confirmText(){
-  if(step.value===2&&!locked.value&&draft.value.trim())control.submit(draft.value)
+  if(step.value===2&&!locked.value&&draft.value.trim())control.submit(draft.value,'text',personalReview.value)
 }
 function again(){
   const prior=step.value
@@ -204,7 +205,7 @@ defineExpose({help:()=>control.help()})
   </div>
   <div class="actions">
    <v-button v-show="step===1" type="primary" id="review" @click="review" :disabled="locked||!draft.trim()">先听懂 <span aria-hidden="true">→</span></v-button>
-   <v-button v-show="step===2" type="primary" id="send" :disabled="step!==2||locked||!draft.trim()" @click="confirmText">确认这句话 <span aria-hidden="true">→</span></v-button>
+   <v-button v-show="step===2" type="primary" id="send" :disabled="step!==2||locked||!draft.trim()" @click="confirmText">{{personalReview?'确认是我本人的感受':'确认这句话'}} <span aria-hidden="true">→</span></v-button>
   </div>
   <div v-if="step===1 && !busy" class="examples">
    <p>点例句直接填入 · 也可自己写一句</p>

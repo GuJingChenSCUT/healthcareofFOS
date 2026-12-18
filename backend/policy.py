@@ -1,12 +1,24 @@
 """Single pre-grant policy for every channel. Never persist the input."""
+from hashlib import sha256
 import re
 import unicodedata
 from . import actions
 
 
-def classify(text: str):
-    value = unicodedata.normalize("NFKC", text)
-    value = re.sub(r"[\u200b-\u200f\ufeff]", "", value).strip()
+# K04A/B are the only approved consent scopes. These fingerprints can only
+# narrow a decision already made by the controlled registry, never select a card.
+REVIEWED_NAPS = frozenset({
+    "50ee48c7278e034d81b955d777394897439e2513b87806f81380f3c7ef5a9117",
+    "2f7501aa095425207a22b8f40e9026f79d64e469dce34e3fbbce5eaf3ac05787",
+})
+
+
+def normalized(text):
+    return re.sub(r"[\u200b-\u200f\ufeff]", "", unicodedata.normalize("NFKC", text)).strip()
+
+
+def classify(text: str, *, reviewed_nap=False):
+    value = normalized(text)
     decision = actions.decide(value)
     status = decision["status"]
     if status == "urgent":
@@ -18,8 +30,11 @@ def classify(text: str):
         return {"status": "pause", "scope": (signal or {}).get("kind") or "all"}
     if re.search(actions.PUBLIC["deny"], value):
         return {"status": "refused"}
-    # Nap intent has two competing historical labels. Preserve the raw result for QA.
     if re.search(r"午(?:睡|休)", value):
+        if (reviewed_nap is True and status == "card" and
+                decision.get("namespace") == "private" and decision.get("rule_id") == "KE-004"
+                and decision.get("code") == "NAP" and sha256(value.encode()).hexdigest() in REVIEWED_NAPS):
+            return decision
         return {"status": "clarify"}
     # A confirmed general request has a safe, fixed one-card branch. Unknown
     # symptoms, unclear requests and unrelated text must never be forced into it.
@@ -32,12 +47,17 @@ def classify(text: str):
     return decision
 
 
-def select(original: str, edited: str | None = None):
-    checks = [classify(original)]
+def select(original: str, edited: str | None = None, *, self_confirmed=False):
+    same = edited is not None and normalized(original) == normalized(edited)
+    confirmed = same and self_confirmed is True
+    checks = [classify(original, reviewed_nap=confirmed)]
     if edited is not None:
-        checks.append(classify(edited))
+        checks.append(classify(edited, reviewed_nap=confirmed))
     for status in ("urgent", "pause", "refused"):
         for check in checks:
             if check["status"] == status:
                 return check
+    # Editing a nap report into another intent cannot erase its original scope.
+    if not same and re.search(r"午(?:睡|休)", normalized(original)):
+        return {"status": "clarify"}
     return checks[-1]

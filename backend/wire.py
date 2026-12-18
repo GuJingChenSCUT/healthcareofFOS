@@ -32,6 +32,7 @@ class Input(Wire):
     turn: Number
     original: Text
     edited: Text
+    self_confirmed: StrictBool = False
 
 
 class Block(Wire):
