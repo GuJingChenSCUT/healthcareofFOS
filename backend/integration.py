@@ -35,6 +35,7 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
         if store.suspended() and request.url.path != "/live":
             headers = {"Cache-Control":"no-store", "X-Request-ID":uuid4().hex,
                        "X-Content-Type-Options":"nosniff", "Referrer-Policy":"no-referrer"}
+            contracts.log_unavailable(headers["X-Request-ID"], request.url.path, "suspended")
             if request.url.path == "/" and request.method in {"GET", "HEAD"}:
                 return HTMLResponse(HELP, 503, headers=headers)
             return JSONResponse({"status":"suspended"}, 503, headers=headers)
@@ -43,7 +44,10 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     @app.exception_handler(sqlite3.Error)
     async def unavailable(request, exc):
         # This field is only recorded with the server-generated trace id.
-        code = getattr(exc, "sqlite_errorcode", 0) & 255
+        request.state.sqlite_code = getattr(exc, "sqlite_errorcode", 0)
+        request.state.storage_phase = getattr(exc, "store_phase", "other")
+        request.state.storage_ms = getattr(exc, "store_ms", 0)
+        code = request.state.sqlite_code & 255
         if isinstance(exc, QueueTimeout):
             request.state.outcome = "writer_queue_timeout"
         elif code in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
@@ -58,6 +62,7 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
                         request.state.outcome += "_suspended"
                 except OSError:
                     request.state.outcome += "_volatile_stop"
+        request.state.failure = request.state.outcome
         return JSONResponse({"status":"unavailable"}, 503)
 
     def principal(request: Request, authorization: Annotated[str, Header()] = "",

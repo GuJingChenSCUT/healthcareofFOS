@@ -79,6 +79,18 @@ AUDIO_SCHEMA = {"requestBody": {"required": True, "content": {
 LOG = logging.getLogger("uvicorn.error.bedside")
 
 
+AVAILABILITY = logging.getLogger("bedside.availability")
+_ROUTES = {"/", "/live", "/ready", "/progress", "/ledger", "/turn", "/decision",
+           "/interrupt", "/finish", "/logout"}
+
+
+def log_unavailable(trace, path, reason, *, phase="-", sqlite_code=0, storage_ms=0):
+    # One join key with the proxy. Do not copy request headers, URL, SQL or error text.
+    route = path if path in _ROUTES else "other"
+    AVAILABILITY.error("trace=%s route=%s http=503 reason=%s phase=%s sqlite=%d storage_ms=%.1f",
+                       trace, route, reason, phase, sqlite_code, storage_ms)
+
+
 def install(app):
     @app.exception_handler(RequestValidationError)
     async def bad_input(request, exc):
@@ -86,6 +98,7 @@ def install(app):
 
     @app.exception_handler(ResponseValidationError)
     async def bad_output(request, exc):
+        request.state.failure = "response_validation"
         return JSONResponse({"detail": "结果未通过校验，已暂停。"}, status_code=503)
 
     @app.middleware("http")
@@ -95,11 +108,17 @@ def install(app):
         try:
             response = await call_next(request)
         except Exception as exc:
+            request.state.failure = "application_error"
             LOG.error("trace=%s error=%s", trace, type(exc).__name__)
             response = JSONResponse({"detail": "服务暂不可用。"}, status_code=503)
         response.headers.update({"X-Request-ID": trace, "Cache-Control":"no-store",
                                  "X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"})
         route = getattr(request.scope.get("route"), "path", "other")
+        if response.status_code == 503:
+            log_unavailable(trace, route, getattr(request.state, "failure", "unavailable"),
+                            phase=getattr(request.state, "storage_phase", "-"),
+                            sqlite_code=getattr(request.state, "sqlite_code", 0),
+                            storage_ms=getattr(request.state, "storage_ms", 0))
         LOG.info("trace=%s route=%s http=%d ms=%.1f outcome=%s", trace, route, response.status_code,
                  1000*(perf_counter()-started), getattr(request.state, "outcome", "-"))
         return response

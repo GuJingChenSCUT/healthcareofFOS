@@ -199,17 +199,30 @@ class Store:
 
     @contextmanager
     def transaction(self):
-        with self._writer() as wait, closing(self.connect(wait)) as db:
-            db.execute("BEGIN IMMEDIATE")
-            try:
-                yield db
-                with self._publish:
-                    if db.total_changes:
-                        self.ensure_active()
-                    db.commit()
-            except BaseException:
-                db.rollback()
-                raise
+        started = time.monotonic()
+        phase = "writer_queue"
+        try:
+            with self._writer() as wait:
+                phase = "connect"
+                with closing(self.connect(wait)) as db:
+                    phase = "begin"
+                    db.execute("BEGIN IMMEDIATE")
+                    try:
+                        phase = "statement"
+                        yield db
+                        with self._publish:
+                            if db.total_changes:
+                                self.ensure_active()
+                            phase = "commit"
+                            db.commit()
+                    except BaseException:
+                        db.rollback()
+                        raise
+        except sqlite3.Error as exc:
+            # No SQL, filenames, caller tokens or user content in diagnostics.
+            exc.store_phase = phase
+            exc.store_ms = round((time.monotonic() - started) * 1000, 1)
+            raise
 
     def record(self, db, owner, kind):
         db.execute("INSERT INTO audit(owner,at,kind,turn) SELECT owner,?,?,turn FROM people WHERE owner=?",
