@@ -1,3 +1,36 @@
+# 床边顾问 · 隔离工程验收
+
+**生产 NO-GO。** 本分支验证床边健康行为助手的单次自愿行动、独立求助与服务端记账。限定营养、运动、恢复三个方向。请先阅读 [产品与事务边界](BC-BOUNDARY.md)。
+
+## 可达入口
+
+面向旧客户端的开发、公开试用、三引擎和网关默认入口只返回求助页或 410。历史处理器已分离至带 reference 后缀的模块，仅供原有测试比对，禁止部署。其他线上站点、原有发布包、离线文件、长期开启的旧标签不会自动变化。
+
+隔离应用位于 `backend.integration.build`。需要受控宿主提供身份。测试程序使用临时设备凭据和临时数据库，未提供网络发证端点。自带测试模式没有真实收音、供应商付费调用、正式身份、临床签核和生产写入权限。关闭页面或离席后请重启模拟会话。不能凭本分支移除生产阻断。
+
+## 回归与预览
+
+使用独立的干净副本，安装 Python 3.12 或 3.13 及 requirements.txt、pytest 9.2.0、Node.js 22 以上、playwright-core 1.62.1 与 Edge。也可将 S01_CHANNEL 设为 chrome。不要向测试进程注入真实业务环境或模型密钥。
+
+~~~text
+python -B -m deploy.offline
+python -B -m deploy.bedside_demo
+python -B -m pytest tests -q -p no:cacheprovider
+node --test tests/bedside-*.test.cjs tests/bc-*.test.cjs
+node tests/s01-help.cjs output/help
+python -B tests/bc_journey.py output/journey
+python -B tests/bc_capacity.py output/load
+python -B -m deploy.qa_bundle
+python -B tests/bc_preview.py --check
+~~~
+
+运行 `python -B tests/bc_preview.py` 可打开独立的临时模拟窗口。仅使用虚构示例。真实拨号在预览宿主中已阻止，关闭窗口后服务停止。
+
+[分支检查](.github/workflows/bc-qa.yml) 在推送时核对原始提交及停发版本祖先、主分支、构建摘要、拒写策略和浏览器旅程。检查无发布权限。生产安装脚本在本分支明确退出。压力测试与受控语料仅在本地使用。发布前仍需独立质量、产品、临床、隐私、数据和平台复核。
+
+<details>
+<summary>历史停发版本与旧产品对照说明</summary>
+
 # 床边顾问 · S01 隔离验证
 
 **仅提供求助指引，生产准入为 NO-GO。** 此分支用于验证暂停派卡的效果。主分支、现有对外站点、独立服务器及旧副本不会随此分支更新。请勿在此页面输入真实信息或试拨急救电话。
@@ -119,5 +152,7 @@ node tests/bedside-journey.cjs
 ~~~
 
 浏览器使用虚构转写，核对语音确认保护、医嘱插话、纠正和放弃、回访、三引擎统计、限水、断网求助及延迟响应。实际收音效果、真实患者场景和外部模型不在该测试范围内。
+
+</details>
 
 </details>

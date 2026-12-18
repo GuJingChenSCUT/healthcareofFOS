@@ -6,6 +6,11 @@ for (const name of ['safety-rules','activity-list','guard']) require('../docs/pr
 require('../backend/ui/gate.js');
 require('../backend/ui/controller.js');
 const regular='我总忘记喝水', urgent='我现在胸口发紧冒冷汗，想运动';
+function pending(){
+  let resolve;
+  const promise=new Promise(done=>{resolve=done;});
+  return {resolve,promise};
+}
 function rig(overrides={}) {
   let turn=0, events=0;
   const history=[];
@@ -70,13 +75,13 @@ test('cancel, empty, timeout, clipped and low confidence reject late callbacks',
   }
 });
 test('no voice before revocation and no stale render after departure',async()=>{
-  const r=Promise.withResolvers(), x=rig({start:()=>r.promise});
+  const r=pending(), x=rig({start:()=>r.promise});
   const v=x.device.beginVoice();
   assert(!x.device.transcript(v,regular));
   r.resolve({revoked:false,turn:1});
   assert(!await x.device.ready(v));
   assert.equal(x.view().status,'unavailable');
-  const slow=Promise.withResolvers(), begun=Promise.withResolvers();
+  const slow=pending(), begun=pending();
   const a=rig({decide:()=>{begun.resolve();return slow.promise;}});
   const result=a.c.submit(regular);
   await begun.promise;

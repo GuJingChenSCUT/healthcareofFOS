@@ -1,0 +1,70 @@
+name: BC QA isolated acceptance
+
+on:
+  push:
+    branches: [codex/bc-qa-001-isolated]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      BEDSIDE_AI: "0"
+      BEDSIDE_ASR: "0"
+      BEDSIDE_POLISH: "0"
+      S01_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check isolation and source ancestry
+        run: |
+          base=35b1f8051cdeae9e3cfd3265e1ae2a688157d1fd
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --check "$base" HEAD
+          git merge-base --is-ancestor 11f5d04af093fed5991fcb914b1471ee9fe58c5a HEAD
+          if [ "$(git rev-parse refs/remotes/origin/main)" != "$base" ]; then
+            echo "::error::The main branch changed. Review the new base before integration."
+            exit 1
+          fi
+      - name: Verify the checked-in files and rebuild both exports
+        run: |
+          python3 -B -m unittest discover -s tests -p 'test_s01*.py' -v
+          python3 -B -m deploy.offline
+          python3 -B -m deploy.bedside_demo
+          git diff --exit-code
+          sha256sum docs/index.html docs/one-thing/index.html output/*.html
+      - name: Run the original Node tests
+        run: node --test tests/bedside-*.test.cjs tests/bc-*.test.cjs
+      - name: Run the browser checks with Chrome
+        run: |
+          mkdir "$RUNNER_TEMP/s01"
+          (
+            cd "$RUNNER_TEMP/s01"
+            npm pack --silent --ignore-scripts playwright-core@1.62.1
+            file=playwright-core-1.62.1.tgz
+            test "$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" = "wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw=="
+            npm install --no-audit --no-fund --ignore-scripts "./$file"
+          )
+          NODE_PATH="$RUNNER_TEMP/s01/node_modules" node tests/s01-help.cjs
+      - name: Run all Python tests with temporary storage
+        run: |
+          python3 -m venv "$RUNNER_TEMP/s01-python"
+          py="$RUNNER_TEMP/s01-python/bin/python"
+          "$py" -m pip install --only-binary=:all: -r requirements.txt pytest==9.2.0
+          BEDSIDE_SLEEP_DB="$RUNNER_TEMP/test.sqlite3" "$py" -B -m pytest tests -q -p no:cacheprovider
+          git diff --exit-code
+      - name: Validate closed defaults, frozen bundle and session journeys
+        run: |
+          py="$RUNNER_TEMP/s01-python/bin/python"
+          echo "c12de4a0a7aaddc35dbf7d849695ee5194cf378fd62c77ef1b2052e59547f8bc  output/isolated-review.zip" > "$RUNNER_TEMP/expected.sha256"
+          "$py" -B -m deploy.qa_bundle
+          sha256sum --check "$RUNNER_TEMP/expected.sha256"
+          NODE_PATH="$RUNNER_TEMP/s01/node_modules" "$py" -B tests/bc_journey.py "$RUNNER_TEMP/cases"
+          git diff --exit-code
