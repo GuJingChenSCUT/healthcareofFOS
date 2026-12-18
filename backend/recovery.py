@@ -8,7 +8,7 @@ import sqlite3
 import tempfile
 import time
 
-from .authority import SCHEMA, Store
+from .authority import SCHEMA, Store, grant_catalog, verified_link
 
 
 def cut(db):
@@ -45,6 +45,19 @@ def verify_links(db):
     for query in checks:
         if db.execute(query).fetchone():
             raise ValueError("Ledger ownership or receipt mismatch")
+    # Do not infer an old version from today's index. Unrecognized historical
+    # grants need their own reviewed catalog before they can be restored.
+    catalog = grant_catalog()
+    bindings = db.execute("""SELECT DISTINCT g.version,g.rule_ref,i.engine FROM grants g
+                             LEFT JOIN grant_info i ON i.id=g.id""")
+    if any(not verified_link(catalog, *row) for row in bindings):
+        raise ValueError("Unverified version, rule source or engine")
+    mismatch = db.execute("""SELECT 1 FROM (
+        SELECT balance, SUM(CASE kind WHEN 'complete' THEN 1 WHEN 'reverse' THEN -1 ELSE 0 END)
+               OVER (PARTITION BY owner ORDER BY rowid ROWS UNBOUNDED PRECEDING) AS expected
+        FROM events) WHERE balance != expected LIMIT 1""").fetchone()
+    if mismatch:
+        raise ValueError("Event balance mismatch")
 
 
 def capture(store, destination, *, timeout=5.0):

@@ -147,3 +147,23 @@ test('formatting cannot conceal a stop on typed input or a low-quality partial',
     assert.notEqual(bedsideGate('没有胸'+mark+'痛'),'urgent');
   }
 });
+
+test('malformed active replies stop instead of leaving a pending or credited view',async()=>{
+  for(const decide of [
+    async n=>({turn:n+1,status:'card',decision:'late'}),
+    async n=>({turn:n,status:'credited',decision:'unexpected'}),
+    async n=>({turn:n,status:'other'}),
+  ]){
+    const x=rig({decide});
+    assert.equal(await x.c.submit(regular),false);
+    assert.equal(x.view().status,'unavailable');
+    assert.equal(x.events(),0);
+  }
+  for(const result of [{decision:'bad',status:'credited'},{decision:'D1',status:'card'}]){
+    const x=rig({finish:async()=>result});
+    assert(await x.c.submit(regular));
+    assert.equal(await x.c.complete('D1'),false);
+    assert.equal(x.view().status,'unavailable');
+    assert.equal(await x.c.complete('D1'),false);
+  }
+});

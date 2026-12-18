@@ -55,7 +55,11 @@ def run(binary, out):
                         except httpx.RequestError:
                             time.sleep(0.03)
                     else:raise RuntimeError('proxy did not become ready')
-                    assert c.get('/ready').json()['production'] is False
+                    ready = c.get('/ready')
+                    if ready.status_code != 200:
+                        raise RuntimeError("Isolated build not ready: HTTP %d, trace %s" % (
+                            ready.status_code, ready.headers.get('x-request-id','-')))
+                    assert ready.json()['production'] is False
                     assert c.get('/ledger').status_code==401
                     assert c.get('/progress',headers={'Origin':'https://different.invalid'}).status_code==403
                     assert c.get('/ledger',headers={'Authorization':'Bearer '+token,'X-Device':device}).text.startswith('event: ledger\n')

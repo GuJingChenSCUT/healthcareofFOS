@@ -10,7 +10,7 @@ FILES = (
     ("docs/prototype/activity-list.js", "b53aec00506f947bcc6afe3cd4ce7205b566d2d2428813c7cb7f065bbc8fdd50"),
     ("docs/prototype/guard.js", "aa418a05ebec22900ed997419f240f93aa00daa77ab5e41553e0e2e83d62a932"),
     ("backend/ui/gate.js", "ffa64a058b96d34a12768dd5c4e398597f2ff477ba8a60b2b0c34dc2c313218b"),
-    ("backend/ui/controller.js", "be7fe6ca0b2cf5942afc58b0a80d60927505190cd3160ea2bb82fbafb3938a61"),
+    ("backend/ui/controller.js", "1ca1cccb5eabdb166ce6ce4e6f880537f26ad1d217cc71ac8e451c04e2465d35"),
     ("backend/ui/generated/flow.js", "b2ab71140c0674b2212bd06d1c93eb498726ddc872ca8cf6d9dd7096fe07b908"),
     ("backend/ui/generated/flow.css", "b22181171fd3d560dafbd716225b4e23cac27bbd6695ae08f0f337543105bc40"),
 )

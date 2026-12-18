@@ -24,6 +24,14 @@ def main(out):
         store=Store(Path(tmp)/"stress.db")
         summary=[]
         with serve(build(store,examples=True)) as url, watching(url, out/"watch.jsonl") as watch:
+            # A source-only checkout lacks the compiled H5. Do not misclassify
+            # that release error as a capacity failure or submit test writes.
+            from deploy.qa_watch import observe
+            with httpx.Client(base_url=url, trust_env=False, timeout=5) as client:
+                initial = observe(client)
+            (out/"preflight.json").write_text(json.dumps(initial,indent=2),"utf8")
+            if initial["state"] != "ready":
+                raise RuntimeError("Unverified four-screen build or readiness check failed before load")
             for n in threshold["concurrency"]:
                 barrier=Barrier(n)
                 logs=[[] for _ in range(n)]

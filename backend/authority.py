@@ -88,6 +88,36 @@ def fail(status=409):
     raise HTTPException(status, "request not permitted")
 
 
+def grant_catalog():
+    """Use the verified local version, never a client-supplied engine or namespace."""
+    from . import actions
+    version = actions.VERSION
+    entries = {}
+    for code in actions.PUBLIC["matches"]:
+        if code in actions.RULES:
+            rule = actions.RULES[code]
+            rid = rule["id"]
+            entries[f"public/{version}/{rid}"] = (rule["engine"], "示例 · " + rid)
+    for _, rid, engine, code in actions.PRIVATE:
+        if code != "SLEEP_LOG":
+            entries[f"private/{version}/{rid}"] = (engine, "受控 · " + rid)
+    entries[f"general/{version}/CHECK_IN"] = (actions.PUBLIC["fallback"]["engine"], "通用")
+    return entries
+
+
+def verified_link(catalog, version, reference, engine):
+    from .actions import VERSION
+    expected = catalog.get(reference)
+    return version == VERSION and expected is not None and engine == expected[0]
+
+
+class ProfileUnavailable(HTTPException):
+    """Internal cause only. Every unverified profile has the same wire response."""
+    def __init__(self, reason):
+        super().__init__(status_code=503, detail="request not permitted")
+        self.reason = reason
+
+
 class QueueTimeout(sqlite3.OperationalError):
     pass
 
@@ -348,9 +378,14 @@ class Store:
         current = db.execute("""SELECT rid,engine,action_hash FROM ke_index
                            WHERE version=? ORDER BY rid""", (actions.VERSION,))
         if [tuple(r) for r in current] != expected or (expected and len(expected) != 25):
-            fail(503)
-        if actions.VERSION != actions.fingerprint() or not surface.available():
-            fail(503)
+            raise ProfileUnavailable("index_mismatch")
+        try:
+            if actions.VERSION != actions.fingerprint():
+                raise ProfileUnavailable("rules_mismatch")
+        except OSError:
+            raise ProfileUnavailable("rules_unavailable") from None
+        if not surface.available():
+            raise ProfileUnavailable("surface_unavailable")
 
     def ledger(self, token, device):
         # Fixed UTC+8 day boundary in this simulation. No invented past entries.
@@ -453,6 +488,17 @@ class Store:
             self.record(db, owner, "issued")
             return card
 
+    @staticmethod
+    def _require_grant_link(db, decision, card=None):
+        row = db.execute("""SELECT g.version,g.rule_ref,i.engine FROM grants g
+                            LEFT JOIN grant_info i ON i.id=g.id WHERE g.id=?""",
+                         (decision,)).fetchone()
+        catalog = grant_catalog()
+        if not row or not verified_link(catalog, *row):
+            raise ProfileUnavailable("invalid_rule_link")
+        if card is not None and (card.engine, card.reference) != catalog[row["rule_ref"]]:
+            raise ProfileUnavailable("card_link_mismatch")
+
     def can_render(self, token, device, card):
         from . import actions
         with self.transaction() as db:
@@ -463,6 +509,7 @@ class Store:
             if s["blocked"] or s["phase"] != "answered" or not active:
                 fail()
             self.require_profile(db)
+            self._require_grant_link(db, card.decision, card)
 
     @staticmethod
     def balance(db, owner):
@@ -492,6 +539,8 @@ class Store:
             if previous:
                 if previous["decision"] != decision or previous["kind"] != "complete":
                     fail()
+                self.require_profile(db)
+                self._require_grant_link(db, decision)
                 return receipt(previous["balance"])
             if s["blocked"] or s["active_session"] != s["sid"] or s["phase"] != "answered":
                 fail()
@@ -502,6 +551,7 @@ class Store:
                 (decision, owner, s["sid"], s["turn"], actions.VERSION, self.now())).rowcount
             if updated != 1:
                 fail()
+            self._require_grant_link(db, decision)
             n = self.balance(db, owner) + 1
             db.execute("INSERT INTO events VALUES(?,?,?,?,NULL,'complete',?)",
                        (owner, event, decision, self.now(), n))

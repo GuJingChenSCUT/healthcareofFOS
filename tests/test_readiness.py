@@ -81,3 +81,19 @@ def test_busy_causes_are_separate_and_retry_is_exactly_once(host, queue):
     assert receipt.json()["count"] == 1
     assert c.post("/finish", json=data).json() == receipt.json()
     assert c.get("/progress").json()["count"] == 1
+
+
+def test_unavailable_profile_classification_stays_internal(host,caplog):
+    db,c = host
+    with patch.object(surface,"available",return_value=None):
+        for probe in [lambda:c.get("/ready"),lambda:c.get("/"),lambda:ask(c)]:
+            r=probe()
+            assert r.status_code==503 and "surface_unavailable" not in r.text
+            assert any(r.headers["x-request-id"] in line and "reason=surface_unavailable" in line
+                       for line in caplog.messages)
+    with patch.object(actions,"fingerprint",return_value="changed"):
+        r=c.get("/ready")
+        assert r.status_code==503 and "rules_mismatch" not in r.text
+        assert any(r.headers["x-request-id"] in line and "reason=rules_mismatch" in line
+                   for line in caplog.messages)
+    assert c.get("/ready").status_code==200 and c.get("/progress").json()["count"]==0

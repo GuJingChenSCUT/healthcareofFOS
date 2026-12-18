@@ -107,7 +107,8 @@
       freeze('sending');
       try {
         const reply = await api.decide(t.turn, t.raw || text, text, personal === true && t.raw === text);
-        if (!fresh(t) || reply.turn !== t.turn) return false;
+        if (!fresh(t)) return false;
+        if (reply.turn !== t.turn || !['card','urgent','pause','refused','clarify','sleep','unavailable'].includes(reply.status)) throw Error();
         t.phase = 'answered';
         if (['urgent','pause'].includes(reply.status)) latched = reply.status;
         if (reply.status === 'card') {
@@ -137,7 +138,8 @@
       freeze('confirming');
       try {
         const receipt = await api.finish(decision);
-        if (!fresh(t) || receipt.decision !== decision || receipt.status !== 'credited') return false;
+        if (!fresh(t)) return false;
+        if (receipt.decision !== decision || receipt.status !== 'credited') throw Error();
         paint(receipt);
         return true;
       } catch {

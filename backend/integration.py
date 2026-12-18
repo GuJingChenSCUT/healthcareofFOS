@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from . import actions, contracts, local_help, registry, surface, wire
 from .containment import HELP, legacy_request, retired_response
-from .authority import QueueTimeout, Store, fail
+from .authority import ProfileUnavailable, QueueTimeout, Store, fail
 from .expression import expression
 
 
@@ -40,6 +40,11 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
                 return HTMLResponse(HELP, 503, headers=headers)
             return JSONResponse({"status":"suspended"}, 503, headers=headers)
         return await call_next(request)
+
+    @app.exception_handler(ProfileUnavailable)
+    async def profile_unavailable(request, exc):
+        request.state.failure = exc.reason
+        return JSONResponse({"detail":exc.detail}, status_code=503)
 
     @app.exception_handler(sqlite3.Error)
     async def unavailable(request, exc):
@@ -80,9 +85,10 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     Caller = Annotated[tuple, Depends(principal)]
 
     @app.get("/", response_class=HTMLResponse)
-    def page():
+    def page(request: Request):
         html = surface.available()
         if not html:
+            request.state.failure = "surface_unavailable"
             return HTMLResponse(HELP, status_code=503)
         return HTMLResponse(html,
                             headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
@@ -96,7 +102,7 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
     @app.get("/ready")
     def ready():
         if not local_help.explain("亮格") or not local_help.explain("曲线"):
-            fail(503)
+            raise ProfileUnavailable("local_help_unavailable")
         with store.transaction() as db:
             store.require_profile(db)
             db.execute("SELECT owner, balance FROM events LIMIT 0")
