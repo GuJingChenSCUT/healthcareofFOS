@@ -20,7 +20,9 @@ def run(binary, out):
         (root/'logs').mkdir()
         (root/'temp').mkdir()
         (root/'error').mkdir()
-        html=Path('docs/index.html').read_bytes()
+        from backend.containment import HELP, PATHS
+        from deploy.qa_stop import prepare
+        html=HELP
         (root/'error/stop.html').write_bytes(html)
         store=Store(root/'events.db')
         device=secrets.token_hex(16)
@@ -67,6 +69,44 @@ def run(binary, out):
                     result=c.request(method,path)
                     assert result.status_code==503 and result.content==html
                     assert result.headers['cache-control']=='no-store'
+            # While the candidate upstream is unreachable switch this exact socket
+            # to the pinned static target, then replay the old clients.
+            switch_started=time.monotonic()
+            config,pin=prepare(store,port,root)
+            (root/'lab.conf').write_text(config,'utf8')
+            nginx('-t')
+            nginx('-s','reload')
+            for attempt in range(120):
+                with httpx.Client(base_url=site,trust_env=False,timeout=3) as client:
+                    probe=client.get('/')
+                    if probe.status_code==200 and probe.content==html:break
+                    assert probe.status_code==503 and probe.content==html
+                time.sleep(.05)
+            else:raise RuntimeError('stop page never became ready')
+            elapsed=round(1000*(time.monotonic()-switch_started),1)
+            from test_retirement import DEV,PUBLIC,LEGACY
+            checks=[]
+            with httpx.Client(base_url=site,trust_env=False,timeout=3) as c:
+                for page in sorted(PATHS):
+                    for method in ['GET','HEAD']:
+                        r=c.request(method,page)
+                        assert r.status_code==200 and r.headers['cache-control']=='no-store'
+                        assert r.content==(html if method=='GET' else b'')
+                        checks.append([method,page,r.status_code])
+                for op in DEV+PUBLIC+LEGACY+['POST /','POST /turn','POST /decision','POST /finish',
+                                              'GET /progress','GET /ledger','POST /logout','GET /ready']:
+                    method,page=op.split()
+                    page=page.format(record_id='1',rid='1')
+                    r=c.request(method,page,headers={'Authorization':'Bearer '+token,'X-Device':device})
+                    assert r.status_code==410 and r.headers['cache-control']=='no-store', (method,page,r.status_code)
+                    checks.append([method,page,r.status_code])
+            with serve(build(Store(store.path), examples=True)) as origin:
+                with httpx.Client(base_url=origin,trust_env=False) as c:
+                    assert c.get('/').content==html
+                    assert c.post('/finish',json={}).status_code==503
+                    assert c.get('/ready').status_code==503
+            report=dict(switch_ms=elapsed, checks=checks, help_sha256=pin, restart_blocked=True)
+            (out/'rollback.json').write_text(json.dumps(report,indent=2),'utf8')
             with store.transaction() as db:
                 events=db.execute("SELECT COUNT(*),COUNT(DISTINCT decision) FROM events").fetchone()
                 valid=db.execute('pragma integrity_check').fetchone()[0]
