@@ -38,6 +38,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_s01*.py' -v
           python3 -B -m deploy.offline
           python3 -B -m deploy.bedside_demo
+          python3 -B -m deploy.qa_retirement
           git diff --exit-code
           sha256sum docs/index.html docs/one-thing/index.html output/*.html
       - name: Build the four-screen Vue application from the locked dependencies
