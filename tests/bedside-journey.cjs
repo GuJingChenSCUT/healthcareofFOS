@@ -48,14 +48,17 @@ if (!base || new URL(base).hostname !== '127.0.0.1') {
     });
 
     await page.goto(base);
-    await click('#main-action');
-    if (await page.isVisible('#audio-ok')) await click('#audio-ok');
+    assert.equal(await page.innerText('#main-label'), '发送');
+    assert.equal(await page.isDisabled('#main-action'), true);
+    assert.equal(await page.evaluate(() => window.BedsideDevice.beginVoice()), null);
+    await say('我今天失眠了');
     await button('就这一晚');
     await button('没感觉到影响');
     assert.equal(await page.locator('.one-card').count(),1);
     await button('难入睡');
     await page.evaluate(() => { window.nextSpeech='确认保存，下次回访'; });
     await click('#main-action');
+    if (await page.isVisible('#audio-ok')) await click('#audio-ok');
     await page.getByText(/还未保存。请本人核对/).first().waitFor({state:'attached'});
     assert.equal(writes.length,0);
     await button('修改记录');
@@ -136,8 +139,11 @@ if (!base || new URL(base).hostname !== '127.0.0.1') {
     await button('返回咨询');
     await page.waitForLoadState('networkidle');
     assert.equal(await page.locator('.one-card').count(),0);
+    await click('[data-topic=order]');
+    await visible('.assistant');
     const accepted = await page.evaluate(() => {
       const device=window.BedsideDevice, token=device.beginVoice();
+      if (token === null) throw Error('Expected an active in-session recording');
       device.pressButton('help');
       return device.transcript(token,'我今天失眠了');
     });

@@ -16,9 +16,9 @@ window.createBedsideVoice = function (callbacks) {
     unavailable: '此页面无法直接识别语音'
   };
   const prompts = {
-    local: '点一下说话，停顿后自动发送。',
+    local: '停顿后自动发送。',
     file: '此地址不能直接使用麦克风。录音或选音频后自动发送，限 30 秒。',
-    browser: '点一下说话，识别后自动发送。',
+    browser: '说完后自动发送。',
     unavailable: '可点选、输入文字，或查看语音设置。'
   };
   let active = null;
