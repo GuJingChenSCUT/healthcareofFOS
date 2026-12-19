@@ -64,6 +64,25 @@ CREATE TRIGGER IF NOT EXISTS immutable_updates BEFORE UPDATE ON events
 BEGIN SELECT RAISE(ABORT,'append only'); END;
 CREATE TRIGGER IF NOT EXISTS immutable_deletes BEFORE DELETE ON events
 BEGIN SELECT RAISE(ABORT,'append only'); END;
+
+CREATE TABLE IF NOT EXISTS ratings(
+    owner TEXT NOT NULL REFERENCES people(owner), key TEXT NOT NULL,
+    sid TEXT NOT NULL REFERENCES sessions(sid),
+    at INTEGER NOT NULL, form TEXT NOT NULL CHECK(form='state-1'),
+    nut INTEGER NOT NULL CHECK(nut BETWEEN 0 AND 10),
+    mov INTEGER NOT NULL CHECK(mov BETWEEN 0 AND 10),
+    rec INTEGER NOT NULL CHECK(rec BETWEEN 0 AND 10),
+    event TEXT, PRIMARY KEY(owner,key), UNIQUE(owner,event),
+    FOREIGN KEY(owner,event) REFERENCES events(owner,event)
+) STRICT;
+CREATE TABLE IF NOT EXISTS ratings_links(
+    decision TEXT PRIMARY KEY REFERENCES grants(id),
+    owner TEXT NOT NULL, prior TEXT NOT NULL, at INTEGER NOT NULL,
+    label TEXT NOT NULL CHECK(length(label) BETWEEN 1 AND 120),
+    method TEXT NOT NULL CHECK(length(method)=64),
+    UNIQUE(owner,prior), FOREIGN KEY(owner,prior) REFERENCES ratings(owner,key)
+) STRICT;
+CREATE INDEX IF NOT EXISTS ratings_by_time ON ratings(owner,at);
 CREATE TABLE IF NOT EXISTS audit(
     seq INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL,
     at INTEGER NOT NULL, kind TEXT NOT NULL, turn INTEGER NOT NULL
@@ -500,6 +519,8 @@ class Store:
                        (card.decision, owner, s["sid"], turn, actions.VERSION,
                         actions.identity(candidate), self.now()+90))
             db.execute("INSERT INTO grant_info VALUES(?,?)", (card.decision,card.engine))
+            from .checkin import link
+            link(self, db, s, request.assessment, card)
             self.record(db, owner, "issued")
             return card
 

@@ -6,7 +6,7 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, Header, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
-from . import actions, contracts, local_help, registry, surface, wire
+from . import actions, checkin, ratings, contracts, local_help, registry, surface, wire
 from .containment import HELP, legacy_request, retired_response
 from .authority import ProfileUnavailable, QueueTimeout, Store, fail
 from .expression import expression
@@ -106,6 +106,8 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
         with store.transaction() as db:
             store.require_profile(db)
             db.execute("SELECT owner, balance FROM events LIMIT 0")
+            db.execute("SELECT owner,key,sid,form,at,nut,mov,rec,event FROM ratings LIMIT 0")
+            db.execute("SELECT decision,owner,prior,at,label,method FROM ratings_links LIMIT 0")
             db.execute("SELECT sid, revoked, deadline FROM sessions LIMIT 0")
             db.execute("SELECT id, state, version FROM grants LIMIT 0")
         return {"profile":"isolated", "production":False, "identity":"adapter-required",
@@ -139,6 +141,14 @@ def build(store: Store, *, expected_rules=None, examples=False, transport=None):
         snapshot = store.progress(*caller)
         response.headers["X-Departure"] = store.departure_ticket(*caller)
         return snapshot
+
+    @app.get("/assessment", response_model=checkin.Summary)
+    def scores(caller: Caller):
+        return checkin.read(store, *caller)
+
+    @app.post("/assessment", response_model=checkin.Summary)
+    def submit(data: ratings.Survey, caller: Caller):
+        return checkin.save(store, *caller, data)
 
     @app.get("/ledger")
     def ledger(caller: Caller):

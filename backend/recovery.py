@@ -14,13 +14,15 @@ from .authority import SCHEMA, Store, grant_catalog, verified_link
 def cut(db):
     audit = list(db.execute("SELECT seq,kind,turn,owner,at FROM audit ORDER BY seq"))
     rows = {name:[list(row) for row in db.execute("SELECT * FROM "+name+" ORDER BY rowid")]
-            for name in ["people","sessions","grants","grant_info","ke_index","clearances","events"]}
+            for name in ["people","sessions","grants","grant_info","ke_index","clearances","events","ratings","ratings_links"]}
     rows["audit"]=[list(row) for row in audit]
     return len(audit),sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
 
 
 def verify_links(db):
     """Foreign keys alone do not enforce subject identity or receipt semantics."""
+    from .checkin import verify_records
+    verify_records(db)
     checks = (
         """SELECT 1 FROM grants g
            LEFT JOIN sessions s ON s.sid=g.sid
@@ -138,7 +140,7 @@ def recover(snapshot, authoritative, destination, mark):
 
 
 # Offline snapshots must be closed/stable. No SQL is read from the delta.
-_TABLES = ("people", "sessions", "grants", "grant_info", "ke_index", "clearances", "events", "audit")
+_TABLES = ("people", "sessions", "grants", "grant_info", "ke_index", "clearances", "events", "ratings", "ratings_links", "audit")
 _MUTABLE = {"people", "sessions", "grants"}
 
 

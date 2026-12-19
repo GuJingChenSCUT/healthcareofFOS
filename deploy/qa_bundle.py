@@ -12,7 +12,7 @@ FILES = (
     *(f"docs/prototype/{n}.js" for n in ["safety-rules", "activity-list", "guard"]),
     *(f"backend/{n}.py" for n in ["app","public_api","actions","authority","contracts","containment",
       "consultation","evidence","expression","integration","model_router","orders","policy",
-      "recovery","registry","safety","surface","wire","local_help"]),
+      "recovery","checkin","ratings","registry","safety","surface","wire","local_help"]),
     *(f"backend/ui/{n}" for n in ["controller.js","gate.js","review.html","generated/flow.js","generated/flow.css"]),
 )
 

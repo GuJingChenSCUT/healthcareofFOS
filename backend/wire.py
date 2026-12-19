@@ -37,6 +37,7 @@ class Input(Wire):
     original: Text
     edited: Text
     self_confirmed: StrictBool = False
+    assessment: Key | None = None
 
 
 class Block(Wire):

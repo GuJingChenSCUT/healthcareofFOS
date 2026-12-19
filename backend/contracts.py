@@ -81,7 +81,7 @@ LOG = logging.getLogger("uvicorn.error.bedside")
 
 AVAILABILITY = logging.getLogger("bedside.availability")
 _ROUTES = {"/", "/live", "/ready", "/progress", "/ledger", "/turn", "/decision",
-           "/interrupt", "/finish", "/logout"}
+           "/interrupt", "/finish", "/logout", "/assessment"}
 
 
 def log_unavailable(trace, path, reason, *, phase="-", sqlite_code=0, storage_ms=0):

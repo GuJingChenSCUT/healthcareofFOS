@@ -69,11 +69,15 @@ jobs:
       - name: Validate closed defaults, frozen bundle and session journeys
         run: |
           py="$RUNNER_TEMP/s01-python/bin/python"
-          echo "191aab2d58521faddfdd70268db86444c5690ac3dc56370041e29e4f7f202bf4  output/isolated-review.zip" > "$RUNNER_TEMP/expected.sha256"
+          echo "06cdff7ae0500e631a6e37b778199ba66464098d08bb887df320e13aac82641b  output/isolated-review.zip" > "$RUNNER_TEMP/expected.sha256"
           "$py" -B -m deploy.qa_bundle
           sha256sum --check "$RUNNER_TEMP/expected.sha256"
           NODE_PATH="$RUNNER_TEMP/s01/node_modules" "$py" -B tests/bc_journey.py "$RUNNER_TEMP/cases"
           NODE_PATH="$RUNNER_TEMP/s01/node_modules" "$py" -B tests/bc_reconnect.py "$RUNNER_TEMP/reconnect"
+          git diff --exit-code
+      - name: Verify paired self-ratings through authenticated local HTTP
+        run: |
+          "$RUNNER_TEMP/s01-python/bin/python" -B tests/bc_checkin_load.py "$RUNNER_TEMP/ratings"
           git diff --exit-code
       - name: Check 4, 8, 12 and 24 concurrent clients against a temporary ledger
         run: |

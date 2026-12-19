@@ -22,6 +22,7 @@ http {
         /live /live;
         /ready /ready;
         /ledger /ledger;
+        /assessment /assessment;
     }
     map $status $qa_failure {
         default 0;
