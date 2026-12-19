@@ -1,4 +1,8 @@
-# 床边顾问 · S01 隔离构建
+# 床边顾问 · 部署入口
+
+从 GitHub 拉取本版请使用[服务器接入、验收与回退手册](review/README.md)。本页以下内容只用于核对旧入口和独立求助页。
+
+## S01 隔离构建
 
 在仓库根目录运行 `python -B -m deploy.offline` 可重建 `docs/one-thing/index.html`。运行 `python -B -m deploy.bedside_demo` 仍生成 `output/床边顾问-点选体验.html`。沿用旧文件名方便查找，内容均为独立求助页。
 

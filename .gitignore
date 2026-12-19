@@ -1,6 +1,13 @@
-.env
-.env.*
-!.env.example
+*.env
+*.env.*
+!/.env.example
+!/deploy/trial/server.env.example
+*.p12
+*.pfx
+*.crt
+*.jks
+*.kdbx
+.secrets/
 .venv/
 __pycache__/
 .pytest_cache/

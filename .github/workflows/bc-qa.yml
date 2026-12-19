@@ -2,7 +2,7 @@ name: BC QA isolated acceptance
 
 on:
   push:
-    branches: [codex/bc-qa-001-isolated]
+    branches: [codex/bc-qa-001-isolated, codex/bedside-deploy-20261219]
 
 permissions:
   contents: read
@@ -78,6 +78,16 @@ jobs:
       - name: Verify the optional assessment in the existing four screens
         run: |
           NODE_PATH="$RUNNER_TEMP/s01/node_modules" "$RUNNER_TEMP/s01-python/bin/python" -B tests/bc_checkin.py "$RUNNER_TEMP/paired-ui"
+          git diff --exit-code
+      - name: Compare the delivered archive with the clean build and run the server checks
+        run: |
+          cmp output/isolated-review.zip deploy/review/isolated-review.zip
+          (cd deploy/review && sha256sum --check isolated-review.zip.sha256)
+          python3 -m venv "$RUNNER_TEMP/bedside-review"
+          py="$RUNNER_TEMP/bedside-review/bin/python"
+          "$py" -m pip install --only-binary=:all: -r deploy/review/requirements.txt
+          "$py" -m pip check
+          "$py" -I -B -X utf8 deploy/review/verify.py
           git diff --exit-code
       - name: Verify paired self-ratings through authenticated local HTTP
         run: |

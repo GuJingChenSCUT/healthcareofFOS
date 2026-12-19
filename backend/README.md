@@ -1,6 +1,6 @@
 # 床边顾问 FastAPI 服务
 
-> 当前[整合版启动说明](../README.md)使用 18838 端口。默认进入规则优先的床边顾问，POST /api/action 独立于 /api/chat。以下 8770 端口示例沿用历史配置。若需旧版在线知识问答，另行配置模型并在 /bedside/ 后加 ?model=live。
+> 本页以下为历史开发记录。本分支的 `backend.app:app` 只提供求助页或 HTTP 410。四屏验证请使用[服务器接入与部署手册](../deploy/review/README.md)。无需创建或上传含密钥的文件。
 
 ## 本机启动
 

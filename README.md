@@ -1,4 +1,20 @@
-# 床边顾问 · 隔离工程验收
+# 床边顾问 · 四屏版交付
+
+**[服务器接入、部署与回退手册](deploy/review/README.md)　·　[环境变量示例](.env.example)　·　[程序包校验值](deploy/review/isolated-review.zip.sha256)　·　[使用边界](BC-BOUNDARY.md)**
+
+交付分支为 `codex/bedside-deploy-20261219`。程序基于 [cad29cfc](https://github.com/GuJingChenSCUT/healthcareofFOS/commit/cad29cfc1059914f7c23bc6645da7b4a0120e8be)，包括六题自评、核对输入、单张行动卡、完成回执和可选复测。自评与打卡分开计算。
+
+服务器从本分支拉取后可在独立目录执行隔离验收。已附带编译后的前端，无需在服务器安装 Node.js、Edge、语音模型或填写 API key。使用公开虚构样例，数据库只在本轮检查期间存在。
+
+| 需要做的事 | 对应文件 |
+| --- | --- |
+| 初次拉取、检查、更新、回退 | [运维手册](deploy/review/README.md) |
+| 运行公开样例、检测本机端口 | [验收入口](deploy/review/verify.py) 与 [运行依赖](deploy/review/requirements.txt) |
+| 修改四屏与评分逻辑 | [前端](client/src/) · [服务入口](backend/integration.py) · [自评](backend/ratings.py) · [回执关联](backend/checkin.py) |
+| 核对来源与测试 | [制品清单](deploy/qa_bundle.py) · [测试](tests/) · [只读 CI](.github/workflows/bc-qa.yml) |
+| 查看开源范围 | [许可](LICENSE) · [说明](NOTICE.md) · [前端第三方声明](client/THIRD_PARTY.txt) |
+
+## 当前使用范围
 
 **生产 NO-GO。** 本分支验证床边健康行为助手的单次自愿行动、独立求助与服务端记账。限定营养、运动、恢复三个方向。请先阅读 [产品与事务边界](BC-BOUNDARY.md)。
 
