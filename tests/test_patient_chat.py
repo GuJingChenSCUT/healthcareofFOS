@@ -9,6 +9,7 @@ from fastapi import Response
 from pydantic import ValidationError
 
 from backend._dev_reference import app
+from backend._offline_fixture import in_process
 from backend.consultation import ChatRequest, chat, emergency_now
 from backend.evidence import FACTS
 from backend.model_router import ModelError, Reply
@@ -231,7 +232,7 @@ class ConsultationTests(unittest.IsolatedAsyncioTestCase):
                       "history":[{"question":"q","answer":"a"}] * 7}, {"question":"q","key":"bad"}]:
             with self.assertRaises(ValidationError):
                 ChatRequest.model_validate(body)
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=in_process(app)), base_url="http://test") as client:
             with patch.dict(os.environ, {}, clear=True):
                 local = await client.get("/bedside/prototype/chat-config.js")
                 self.assertIn("BedsideChatEndpoint = null", local.text)

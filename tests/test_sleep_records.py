@@ -8,6 +8,7 @@ from uuid import uuid4
 import httpx
 
 from backend._dev_reference import app
+from backend._offline_fixture import in_process
 
 
 class SleepRecordsTests(unittest.IsolatedAsyncioTestCase):
@@ -18,7 +19,7 @@ class SleepRecordsTests(unittest.IsolatedAsyncioTestCase):
         env.start()
         self.addCleanup(env.stop)
         self.client = await self.enterAsyncContext(httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test",
+            transport=httpx.ASGITransport(app=in_process(app)), base_url="http://test",
             headers={"X-Bedside-Profile": "a" * 64}))
         self.path = "/api/sleep/records"
         self.url = f"{self.path}/{uuid4()}"

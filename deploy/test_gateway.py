@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from ._gateway_reference import COOKIE, create_app
+from ._gateway_reference import COOKIE, attach_fixture
+from backend._offline_fixture import in_process
 
 ORIGIN = "https://192.0.2.1:9443"
 
@@ -18,14 +19,15 @@ def test_gateway(temp):
     digest = hashlib.sha256(secret.encode()).hexdigest()
     db = Path(temp) / "test.sqlite3"
     with patch.dict(os.environ, PARTNER_DB=str(db), PARTNER_ORIGIN=ORIGIN, PARTNER_CODE_SHA256=digest):
-        app = create_app()
+        from 三引擎._reference import app
+        attach_fixture(app)
         from 三引擎 import records
         from 三引擎.intelligence import model_router, safety
         for question in ("不用叫救护车", "拨打120时要说什么？", "怎么拨打120？"):
             assert safety(question) != "urgent", question
         assert records.DB == db
         with patch.object(model_router, "complete", side_effect=AssertionError("No paid requests")), \
-                TestClient(app, base_url=ORIGIN, headers={"Origin": ORIGIN}) as c:
+                TestClient(in_process(app), base_url=ORIGIN, headers={"Origin": ORIGIN}) as c:
             initial = c.get("/")
             assert initial.status_code == 200 and "试用访问码" in initial.text
             assert "frame-ancestors 'none'" in initial.headers["content-security-policy"]

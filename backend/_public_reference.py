@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 import httpx
+from backend._offline_fixture import ReferenceApp
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -72,7 +73,7 @@ async def lifespan(app):
         yield
 
 
-app = FastAPI(lifespan=lifespan, openapi_url=None, docs_url=None, redoc_url=None,
+app = ReferenceApp(lifespan=lifespan, openapi_url=None, docs_url=None, redoc_url=None,
               redirect_slashes=False)
 app.add_middleware(CORSMiddleware, allow_origins=sorted(ORIGINS), allow_methods=["GET","POST"],
                    allow_headers=["Content-Type","X-Bedside-Consent"], max_age=300)

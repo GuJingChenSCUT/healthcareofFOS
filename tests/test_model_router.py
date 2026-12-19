@@ -6,6 +6,7 @@ from unittest.mock import patch
 import httpx
 
 from backend._dev_reference import app
+from backend._offline_fixture import in_process
 from backend.model_router import ModelError, complete
 
 
@@ -118,7 +119,7 @@ class ModelRouterTests(unittest.IsolatedAsyncioTestCase):
 
 class PreviewTests(unittest.IsolatedAsyncioTestCase):
     async def test_only_the_fixed_example_can_trigger_the_preview(self):
-        transport = httpx.ASGITransport(app=app)
+        transport = httpx.ASGITransport(app=in_process(app))
         with patch.dict(os.environ, {}, clear=True):
             async with app.router.lifespan_context(app), httpx.AsyncClient(
                 transport=transport, base_url="http://test", follow_redirects=True

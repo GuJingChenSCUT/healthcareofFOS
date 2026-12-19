@@ -1,9 +1,9 @@
-"""From the workspace root run .venv/Scripts/python.exe -m 三引擎.app."""
+"""Historical regression fixture. Default requests receive only the retired surface."""
 import os
 import mimetypes
 from contextlib import asynccontextmanager
 import httpx
-from dotenv import load_dotenv
+from backend._offline_fixture import ReferenceApp
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -13,7 +13,6 @@ from . import intelligence, records
 from .rules import ROOT, RULES
 
 PROJECT = ROOT.parent
-load_dotenv(PROJECT / ".env")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -22,7 +21,7 @@ async def lifespan(app: FastAPI):
         app.state.client = client
         yield
 
-app = FastAPI(title="就这一件 · 家庭主动健康伙伴", lifespan=lifespan)
+app = ReferenceApp(title="就这一件 · 家庭主动健康伙伴", lifespan=lifespan)
 app.include_router(voice.router)
 app.include_router(intelligence.router)
 app.include_router(records.router)

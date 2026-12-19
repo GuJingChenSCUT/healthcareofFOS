@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 import httpx
+from backend._offline_fixture import ReferenceApp
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -24,7 +25,7 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="床边健康顾问", lifespan=lifespan)
+app = ReferenceApp(title="床边健康顾问", lifespan=lifespan)
 contracts.install(app)
 app.include_router(consultation)
 app.include_router(actions)

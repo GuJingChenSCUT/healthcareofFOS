@@ -11,6 +11,7 @@ import httpx
 
 from backend import actions
 from backend._dev_reference import app
+from backend._offline_fixture import in_process
 from 三引擎 import intelligence
 
 
@@ -72,7 +73,7 @@ class BedsideRules(unittest.IsolatedAsyncioTestCase):
     async def test_api_only_sends_allowed_openings_and_rejects_extra_text(self):
         complete = self.enterContext(patch.object(actions.model_router, "complete", new_callable=AsyncMock))
         async with app.router.lifespan_context(app), httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
+            transport=httpx.ASGITransport(app=in_process(app)), base_url="http://test"
         ) as client:
             async def ask(text):
                 response = await client.post("/api/action", json={"text": text})

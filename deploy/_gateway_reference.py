@@ -1,4 +1,4 @@
-"""HTTPS entry point for a single Uvicorn worker. Local launchers do not use it."""
+"""Retired gateway. The historical middleware is for explicit offline tests only."""
 from collections import Counter
 import hashlib
 import os
@@ -131,11 +131,17 @@ class Access:
 
 
 def create_app():
-    """Launch with python -m uvicorn deploy.gateway:create_app --factory."""
+    from backend.containment import app
+    return app
+
+
+def attach_fixture(app):
+    from backend._offline_fixture import ReferenceApp
+    if not isinstance(app, ReferenceApp):
+        raise TypeError("Historical fixture required")
     if not Path(os.getenv("PARTNER_DB", "")).is_absolute():
         raise ValueError("Use an absolute PARTNER_DB outside the release directory.")
     gate = Access(os.environ["PARTNER_ORIGIN"], os.environ["PARTNER_CODE_SHA256"])
-    from 三引擎._reference import app
     app.state.hosted = True
     app.state.gated = True
     app.middleware("http")(gate)

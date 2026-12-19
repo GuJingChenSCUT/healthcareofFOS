@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 
 from .._reference import app, lifespan
+from backend._offline_fixture import in_process
 from .. import records
 from ..rules import ROOT, RULES
 
@@ -124,7 +125,7 @@ async def main():
     with tempfile.TemporaryDirectory() as tmp:
         try:
             records.DB=Path(tmp)/"test.sqlite3"
-            async with lifespan(app), httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test") as client:
+            async with lifespan(app), httpx.AsyncClient(transport=httpx.ASGITransport(app=in_process(app)),base_url="http://test") as client:
                 await check(client)
         finally:
             records.DB=old
