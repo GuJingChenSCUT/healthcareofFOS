@@ -32,7 +32,7 @@ window.BedsideTrial = (() => {
     $('trial-data').textContent=development?'已确认的睡眠记录保存在试用服务中。删除记录后再清理浏览器数据。':
       root?'开启后，本次提问会发送到试用服务器匹配行动。仅将通用措辞选项交给模型，原话、语音、已存记录和规则均不发给模型。回访在本机完成。':
       '未连接在线规则服务，不向模型发送本次问询。';
-    $('trial-voice').textContent='使用语音需另行允许。浏览器识别可能使用厂商服务。在线转写仅处理主动录制或选取的音频。';
+    $('trial-voice').textContent='进入对话后，使用语音输入需另行允许。浏览器识别可能使用厂商服务。在线转写仅处理主动录制或选取的音频。';
     $('trial-storage').hidden=development;
     $('trial-enable').hidden=!root||active;
     $('trial-disable').hidden=!root;
@@ -101,7 +101,7 @@ window.BedsideTrial = (() => {
     $('mic-rescue').scrollIntoView({block:'nearest'});
   }
   $('mic-copy').onclick=async()=>{
-    const link='https://gujingchenscut.github.io/healthcareofFOS/';
+    const link=location.origin + location.pathname;
     try{await navigator.clipboard.writeText(link);$('mic-steps').textContent='链接已复制。请在系统浏览器中粘贴打开。'}
     catch{$('mic-steps').textContent='请长按复制 '+link}
   };

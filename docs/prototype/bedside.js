@@ -53,7 +53,11 @@
     return svg;
   }
   function setHint(message) { byId('input-hint').textContent = message; }
+  function onHome() {
+    return !document.body.classList.contains('in-session');
+  }
   function composerPrompt() {
+    if (onHome()) return draft.value.trim() ? '' : '也可以点选下方例句';
     return draft.value.trim() ? '回车发送，Shift + 回车换行。' : voice.prompt;
   }
   function stopReading() {
@@ -100,7 +104,7 @@
     toggle.disabled = !hasSpeechOutput;
     toggle.setAttribute('aria-pressed', String(readAloud));
     toggle.querySelector('span').textContent = hasSpeechOutput ? (readAloud ? '关闭朗读' : '开启朗读') : '朗读不可用';
-    toggle.setAttribute('aria-label', readAloud ? '关闭朗读' : '开启朗读');
+    toggle.setAttribute('aria-label', toggle.querySelector('span').textContent);
   }
 
   const makeVoice=()=>window.createBedsideVoice({
@@ -108,7 +112,7 @@
     hint:setHint, changed:updatePrimary, level:byId('mic-level'),
     cancelled() { continuous = false; },
     submit(text) {
-      if (!canCompose()) return;
+      if (onHome() || !canCompose()) return;
       if (!readPreferenceChosen && hasSpeechOutput) { readAloud = true; updateReadToggle(); }
       send(text, 'say', true);
     }
@@ -144,15 +148,21 @@
     } else if (voice.mode === 'unavailable') {
       label = '语音使用说明';
     }
-    if(demo){label='发送';symbol='send';}
+    const home = onHome();
+    const primary = byId('main-action');
+    if (demo || (home && !modelRequest)) { label = '发送'; symbol = 'send'; }
+    primary.disabled = home && !modelRequest && !draft.value.trim();
+    primary.setAttribute('aria-describedby', home ? 'input-hint' : 'input-hint voice-mode');
+    byId('voice-mode').hidden = home;
+    if (home) byId('mic-rescue').hidden = true;
     byId('main-label').textContent = label;
     byId('main-icon').setAttribute('href', '#i-' + symbol);
     document.body.classList.toggle('listening', voice.phase === 'listening');
     const busy = Boolean(continuous || modelRequest || voice.phase || deviceVoice !== null);
-    byId('mic-check').hidden = !voice.canCheck || busy;
-    byId('voice-file').hidden = !voice.canPick || busy || Boolean(draft.value.trim());
-    byId('voice-replace').hidden = busy || voice.mode === 'unavailable' || !draft.value.trim();
-    byId('voice-cancel').hidden = continuous || voice.phase !== 'listening';
+    byId('mic-check').hidden = home || !voice.canCheck || busy;
+    byId('voice-file').hidden = home || !voice.canPick || busy || Boolean(draft.value.trim());
+    byId('voice-replace').hidden = home || busy || voice.mode === 'unavailable' || !draft.value.trim();
+    byId('voice-cancel').hidden = home || continuous || voice.phase !== 'listening';
   }
   function abortCapture() {
     captureId++;
@@ -164,15 +174,15 @@
     updatePrimary();
   }
   function startCapture(kind) {
-    if (!canCompose()) return;
+    if (onHome() || !canCompose()) return;
     if (kind !== 'check' && !navigator.onLine && voice.mode === 'browser') {
-      setHint('当前离线，浏览器识别可能不可用。求助卡仍可打开。'); return;
+      setHint('当前离线，浏览器识别可能不可用。请用文字输入。'); return;
     }
     stopReading();
     continuous = !kind && canContinue();
     if (continuous && !readPreferenceChosen) { readAloud = true; updateReadToggle(); }
     byId('mic-rescue').hidden=true;
-    const begin=()=>{if(canCompose())voice.start(kind)};
+    const begin=()=>{if(!onHome() && canCompose())voice.start(kind)};
     if(kind==='check')begin();
     else trial.audioAccess(begin,voice.mode);
   }
@@ -183,12 +193,16 @@
       log.classList.toggle('reviewing-sleep', Boolean(reply.sleepReview));
       if (reply.sleepReview) row.classList.add('sleep-review');
       const avatar = element('span', 'avatar');
-      avatar.setAttribute('aria-hidden','true'); avatar.append(icon('wave')); row.append(avatar);
+      avatar.setAttribute('aria-hidden','true'); avatar.append(icon('brand')); row.append(avatar);
     }
     const body = element('div','message-body');
-    body.append(element('span','name',role === 'patient' ? '您' : '床边顾问'));
+    body.append(element('span','name',role === 'patient' ? '您' : '三引擎·就做这一件'));
     const bubble = element('div','bubble');
     if(reply.ai && !reply.summary)bubble.append(element('small','ai-tag',reply.ai));
+    if (reply.completed) {
+      const lion=element('span','spot lion');
+      lion.setAttribute('aria-hidden','true'); bubble.append(lion);
+    }
     if (reply.lines) live.render(bubble, reply);
     else bubble.append(document.createTextNode(reply.text));
     if (reply.card) {
@@ -196,6 +210,10 @@
       row.classList.add('action-row');
       const panel=element('div','one-card '+card.engine);
       const meta=element('div','card-meta',actions.labels[card.engine]+' · 约 '+card.seconds+' 秒');
+      if (['WATER_CUE','SIT_LONG'].includes(card.code)) {
+        const art=element('span','spot ' + (card.code==='WATER_CUE' ? 'water' : 'sit'));
+        art.setAttribute('aria-hidden','true'); panel.append(art);
+      }
       panel.append(meta,element('h3','',card.title),element('p','',card.action));
       bubble.append(panel);
     }
@@ -216,9 +234,10 @@
       else bubble.append(document.createElement('br'),a);
     }
     body.append(bubble);
-    if (reply.options?.length) {
+    const options = reply.options?.filter(option => option.action !== 'help');
+    if (options?.length) {
       const box = element('div','options');
-      for (const option of reply.options) {
+      for (const option of options) {
         const b = element('button','option',option.label); b.type = 'button'; b.dataset.choice=option.action||'say';
         b.addEventListener('click', () => {
           if (!b.isConnected || helpActive) return;
@@ -227,11 +246,10 @@
             interruptTurn();
             const done=option.action==='activity-done', stop=option.action==='activity-stop';
             const result=stop ? model.respond(session,'我现在不舒服','symptom') :
-              {text:done ? actions.finish(reply.card) : '这次先跳过，没有记为完成。'};
+              {completed:done,text:done ? actions.finish(reply.card) : '这次先跳过，没有记为完成。'};
             displayTurn(option.label,result);return;
           }
           if (option.action === 'memo') { openMemo(); return; }
-          if (option.action === 'help') { openHelp(); return; }
           if (option.action === 'generate-memo') {
             send('请根据刚才的对话，帮我整理一段可以直接问医生的话。', 'generate-memo');
             return;
@@ -327,19 +345,19 @@
     displayTurn('我想记录这次睡眠。', reply);
   }
   function showConsult() {
-    if (location.hash !== '#consult') history.replaceState(null,'','#consult');
+    if (location.hash !== '#consult') { try { history.replaceState(null,'','#consult'); } catch { /* Local preview. */ } }
     byId('consult-view').hidden = false; byId('workflow-view').hidden = true;
     byId('nav-consult').setAttribute('aria-current','page'); byId('nav-workflow').removeAttribute('aria-current');
   }
   function route() {
-    if (['#architecture','#interaction','#runtime'].includes(location.hash)) {
+    if (location.protocol !== 'file:' && ['#architecture','#interaction','#runtime'].includes(location.hash)) {
       location.replace('./design-handbook.html' + location.hash); return;
     }
     if (location.hash !== '#workflow' || helpActive) { showConsult(); return; }
     interruptTurn();
     byId('consult-view').hidden = true; byId('workflow-view').hidden = false;
     byId('nav-consult').removeAttribute('aria-current'); byId('nav-workflow').setAttribute('aria-current','page');
-    setHint(voice.prompt);
+    setHint(composerPrompt());
   }
   function focusTalk() {
     const panel = document.querySelector('.talk-panel');
@@ -371,7 +389,7 @@
   function send(input, intent = 'say', fromVoice = false) {
     const text = String(input || '').trim().slice(0,1600);
     if (!text || helpActive) return;
-    byId('tools').open=false;
+    setTools(false);
     if (model.needsHelp(text)) { urgentInput(text); return; }
     if (session.sleep && savingSleep === session.sleep) { setHint('正在保存，请稍候。'); return; }
     if (fromVoice && !navigator.onLine) { draft.value = text; updatePrimary(); }
@@ -406,7 +424,7 @@
     if (reply.saveSleep) {
       if (fromVoice) {
         const reminder = '还未保存。请本人核对上方记录，再点选保存方式。';
-        setHint(reminder); speak({text:reminder}); return;
+        speak({text:reminder}); setHint(reminder); return;
       }
       confirmSleep(text, reply.followUp); return;
     }
@@ -466,7 +484,7 @@
   }
   function mainPress() {
     if (!canCompose()) return;
-    if(demo&&!draft.value.trim()&&!modelRequest){draft.focus();return;}
+    if((demo || onHome()) && !draft.value.trim() && !modelRequest){draft.focus();return;}
     if (draft.value.trim() && model.needsHelp(draft.value)) { urgentInput(draft.value.trim()); return; }
     if (continuous) {
       interruptTurn();
@@ -487,7 +505,7 @@
     startCapture();
   }
   function canCompose() {
-    return !helpActive && !trial.modal && !memoDialog.open && !resetDialog.open && !sleepHistory.dialog.open && !byId('week-dialog').open && !byId('consult-view').hidden;
+    return !helpActive && !byId('scene-dialog').open && !trial.modal && !memoDialog.open && !resetDialog.open && !sleepHistory.dialog.open && !byId('week-dialog').open && !byId('consult-view').hidden;
   }
 
   // Native hosts call the same controls as the tablet simulator. A final transcript is still a draft.
@@ -498,7 +516,7 @@
       mainPress(); return true;
     },
     beginVoice() {
-      if (!canCompose()) return null;
+      if (onHome() || !canCompose()) return null;
       interruptTurn(); deviceVoice = captureId;
       updatePrimary(); setHint('正在接收设备语音…');
       return deviceVoice;
@@ -529,6 +547,7 @@
     if (helpActive) return;
     helpActive = true; trial.close();interruptTurn();clearChoices();
     session.sleep=null;session.sleepRule=null;lastReply=null;
+    if (byId('scene-dialog').open) byId('scene-dialog').close();
     if(byId('week-dialog').open)byId('week-dialog').close();
     if (memoDialog.open) memoDialog.close();
     if (resetDialog.open) resetDialog.close();
@@ -540,8 +559,8 @@
   function resume() {
     if (!helpActive) return;
     helpDialog.close(); helpActive = false; showConsult();
-    setHint('已返回咨询。' + voice.prompt);
-    byId('main-action').focus({preventScroll:true});
+    setHint('已返回咨询。' + composerPrompt());
+    draft.focus({preventScroll:true});
   }
 
   function currentMemo() { return editedMemo ?? session.suggestedMemo; }
@@ -575,32 +594,62 @@
     readAloud = false; readPreferenceChosen = false; updateReadToggle();
     draft.value = ''; memoText.value = ''; byId('memo-status').textContent = ''; byId('refresh-memo').hidden = true;
     document.body.classList.remove('in-session');
-    log.replaceChildren(); byId('tools').open=false; draft.placeholder='例如，我今天失眠了…';
+    log.replaceChildren(); setTools(false); draft.placeholder='输入问题或医嘱（仅限虚构示例）';
     updateMemoPreview(); updatePrimary(); showConsult();
     setHint('本次咨询已清空，可以重新开始。'); window.scrollTo(0,0);
   }
   function networkChange() {
     if (!navigator.onLine) interruptTurn();
-    setHint(navigator.onLine ? '网络已恢复，可以继续咨询。' : '当前离线，求助卡仍可打开。');
+    setHint(navigator.onLine ? '网络已恢复，可以继续咨询。' : '当前离线，可继续使用本机示例。');
     updatePrimary();
   }
 
-  const bars = byId('wave-bars');
-  for (let i=0; i<69; i++) {
-    const x = i/68;
-    const envelope = Math.exp(-Math.pow((x-.27)/.13,2))*0.75 + Math.exp(-Math.pow((x-.7)/.18,2));
-    const height = 9 + 82*envelope*(.23 + .77*Math.abs(Math.sin(x*24+.8)));
-    const bar = element('i'); bar.style.setProperty('--bar',height + '%'); bar.style.setProperty('--delay',(-i/17) + 's');
-    bars.append(bar);
+  // Personalisation is independent of clinical routing and emergency numbers.
+  const sceneDialog = byId('scene-dialog');
+  const sceneChoices = [...sceneDialog.querySelectorAll('[data-scene]')];
+  const fontToggle = byId('font-toggle');
+  function preference(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem('bedside.' + key);
+      localStorage.setItem('bedside.' + key, value);
+    } catch { /* Browser storage is optional. */ }
   }
-  const examples={sleep:'我今天失眠了',water:'我忙起来总忘了喝水',sit:'我今天坐得太久了'};
+  function setScene(id) {
+    const picked = sceneChoices.find(b => b.dataset.scene === id) || sceneChoices[0];
+    for (const choice of sceneChoices) choice.setAttribute('aria-pressed', String(choice === picked));
+    document.documentElement.dataset.scene = picked.dataset.scene;
+    byId('scenery').querySelector('span').textContent = picked.textContent;
+    byId('scenery').setAttribute('aria-label','切换风景，' + picked.textContent);
+  }
+  function setLarge(on) {
+    document.documentElement.classList.toggle('large',on);
+    fontToggle.setAttribute('aria-pressed',String(on));
+  }
+  function setTools(open) {
+    byId('tools').setAttribute('aria-expanded',String(open));
+    byId('tool-list').hidden = !open;
+  }
+  byId('tools').onclick = () => setTools(byId('tool-list').hidden);
+  setScene(preference('art'));
+  setLarge(preference('large') === 'true');
+  fontToggle.onclick = () => {
+    const on = fontToggle.getAttribute('aria-pressed') !== 'true';
+    setLarge(on); preference('large',String(on));
+  };
+  byId('scenery').onclick = () => { interruptTurn(); sceneDialog.showModal(); };
+  byId('scene-close').onclick = () => sceneDialog.close();
+  for (const choice of sceneChoices) choice.onclick = () => {
+    setScene(choice.dataset.scene);
+    preference('art',choice.dataset.scene);
+    sceneDialog.close();
+  };
+  const examples={sleep:'我昨晚没睡好',water:'我忙起来总忘了喝水',sit:'我今天坐得太久了'};
   document.querySelectorAll('[data-topic]').forEach(b=>b.addEventListener('click',()=>{
     const topic=b.dataset.topic;
     if(examples[topic])send(examples[topic]);
     else send(model.topics[topic],topic);
   }));
   byId('week-open').onclick=()=>{interruptTurn();actions.week();};
-  document.querySelectorAll('[data-action="help"]').forEach(b => b.addEventListener('click', openHelp));
   document.querySelectorAll('[data-action="memo"]').forEach(b => b.addEventListener('click', openMemo));
   document.querySelector('[data-action="reset"]').addEventListener('click', () => {
     interruptTurn(); dialogReturnFocus=document.activeElement; resetDialog.showModal();
@@ -634,8 +683,7 @@
     if (continuous) interruptTurn();
     else if (voice.phase || deviceVoice !== null) abortCapture();
     if (modelRequest) interruptTurn();
-    setHint(composerPrompt());updatePrimary();
-    updatePrimary();
+    setHint(composerPrompt()); updatePrimary();
   });
   draft.addEventListener('keydown',event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229 && draft.value.trim()) {
@@ -660,11 +708,16 @@
   window.addEventListener('hashchange',route);
   window.addEventListener('pageshow', event => { if (event.persisted) sleepHistory.refresh(); });
   byId('simulate-talk').addEventListener('click', () => {showConsult();device.pressButton('talk');});
-  byId('simulate-help').addEventListener('click', () => device.pressButton('help'));
   byId('simulate-voice').addEventListener('click', () => {
     showConsult();
+    if (onHome()) {
+      draft.value = '我昨晚没睡好';
+      draft.dispatchEvent(new Event('input'));
+      draft.focus();
+      return;
+    }
     const token = device.beginVoice();
-    if (token !== null) device.transcript(token, '我今天失眠了');
+    if (token !== null) device.transcript(token, '我昨晚没睡好');
   });
   if (legacy) {
     byId('consult-mode').textContent = '实时模型';
@@ -674,8 +727,8 @@
     description.hidden=false;
     byId('session-note').textContent = '模型回答仅供参考。结束后会清空本页对话和备忘。';
   }
-  setHint(voice.prompt);
-  if(!legacy)byId('consult-mode').textContent='就这一件 · 主动健康';
+  setHint(composerPrompt());
+  if(!legacy)byId('consult-mode').textContent='三引擎·就做这一件';
   if(document.documentElement.dataset.demo==='1'){
     byId('session-note').textContent='公开示例 · 仅保存在此浏览器，不做诊断。';
   }
