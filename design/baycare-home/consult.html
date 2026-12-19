@@ -1,0 +1,66 @@
+  <main class="shell">
+    <noscript>请启用 JavaScript 体验交互。中国内地紧急医疗求助电话为 120，可直接使用电话拨打。</noscript>
+    <section id="consult-view" aria-label="患者咨询">
+      <section class="talk-panel" aria-labelledby="talk-title">
+        <header class="hero">
+          <div class="hero-text">
+            <div class="day">@sun@<time id="bay-date"></time></div>
+            <h1 id="talk-title">今天感觉<wbr>怎么样？</h1>
+            <p><span class="long">说说你的状态，今天就做一件小事。</span><span class="short">今天就做一件小事。</span></p>
+            <span id="consult-mode" class="sr-only">就做这一件</span>
+          </div>
+        </header>
+        <div class="deck">
+          <div class="chat-heading">
+            <div class="companion" aria-hidden="true"></div>
+            <h2>今日咨询</h2>
+            <button data-action="reset" class="text-btn" type="button">@back@结束咨询</button>
+          </div>
+          <div id="mode-description" class="consult-access" hidden></div>
+          <div class="return-strip" id="sleep-return" hidden><span id="sleep-return-label"></span><button type="button" class="text-btn" id="sleep-return-open">本人打开记录</button></div>
+          <div class="chat-log" id="chat-log" role="log" aria-label="咨询对话记录" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+          @RECOVERY@
+          <form class="composer" id="composer" autocomplete="off">
+            <label class="sr-only" for="draft">问题或医嘱原句</label>
+            <textarea id="draft" rows="2" maxlength="1600" placeholder="写下你的感受，或粘贴医嘱原文…"></textarea>
+            <div class="compose-row">
+              <div class="utilities">
+                <button type="button" class="quiet" data-topic="order">@doc@看懂医嘱</button>
+                <button type="button" class="quiet" data-topic="symptom">@heart@我不舒服</button>
+              </div>
+              <div class="compose-hint">
+                <span id="input-hint" role="status"></span>
+                <progress id="mic-level" max="100" value="0" aria-label="麦克风音量" hidden></progress>
+              </div>
+              <button class="primary speak-btn" type="submit" id="main-action" aria-describedby="input-hint" disabled><svg class="ico" aria-hidden="true"><use id="main-icon" href="#i-send"/></svg><span id="main-label">发送</span></button>
+            </div>
+            <div class="capture-controls">
+              <button type="button" class="text-btn" id="voice-replace" hidden>改用语音提问</button>
+              <button type="button" class="text-btn" id="voice-cancel" hidden>取消录音</button>
+            </div>
+          </form>
+        </div>
+        <section class="first-topics" aria-labelledby="quick-title">
+          <div class="topics-heading">
+            <h2 id="quick-title">@sprout@快捷提问</h2>
+            <span>点一下，开始聊</span>
+          </div>
+          <div class="topics">
+            <button type="button" class="quick rec" data-topic="sleep">
+              <small>恢复</small><b>我今天失眠了</b>
+            </button>
+            <button type="button" class="quick nut" data-topic="water">
+              <small>营养</small><b>忙忘了喝水</b>
+            </button>
+            <button type="button" class="quick mov" data-topic="sit">
+              <small>运动</small><b>坐得太久了</b>
+            </button>
+          </div>
+        </section>
+      </section>
+      <footer class="session-foot">
+        <button type="button" id="trial-mode" aria-haspopup="dialog">本机示例</button>
+        <span id="session-note">仅限虚构示例 · 不做诊断或用药调整</span>
+        <button type="button" class="text-btn" id="privacy-open">@shield@数据与隐私</button>
+      </footer>
+    </section>

@@ -1,0 +1,44 @@
+    <symbol id="i-logo" viewBox="0 0 48 48">
+      <circle fill="#e8a550" cx="24" cy="9.8" r="6.1"/>
+      <path fill="#247c65" d="M24.1 44C14 40 1 31.5 1.7 15.8 12 14.3 23.8 21.7 24 34.3c-3-7.2-9-11.2-15.6-13.1 6.1 3.4 8.9 7.1 10.7 10.7 9.2-4.8 12-22 27.4-21.2C48 26.6 38.4 39 24.1 44Z"/>
+      <path fill="#75ac7e" d="M7.3 7.7c10.5.8 17.1 7.4 18.1 15.6-3.6-5.9-9.9-9.2-16.7-10.4z"/>
+      <path fill="#fffdf6" d="M11 31.1c13.7 8.2 18.8-10.1 29.4-12.4-9.6 5.4-14.6 23.1-29.4 12.4Z"/>
+    </symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.8 11.7a9 9 0 0 1-9.1 8.8 10.3 10.3 0 0 1-4.2-.8l-4.6 1 1.1-4.2a8.9 8.9 0 0 1-1.5-4.8 9.15 8.85 0 0 1 18.3 0Z"/><path d="M8 11v2m4-5v8m4-6v3.7"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 5q4-2.5 10 .5Q18 2.5 22 5v14q-4-2.5-10 .5-6-3-10-.5ZM12 6v13"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path fill="#508f6c" stroke="none" d="M4 21C4 10 11 2 22 2q.2 16-15 17c3-4 6-8 10-11-6 3-9 7-13 13Z"/><path fill="#cea260" stroke="none" d="M3 15C0 12 0 7 1 4q5 2 5 5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#efb860" stroke="none"/><path d="M12 1v2m8 1-1.6 1.6M23 12h-2m-1 8-1.6-1.6M12 23v-2m-8-1 1.6-1.6M1 12h2m1-8 1.6 1.6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5-3 8.6-8 11-5-2.4-8-6-8-11V5zM8.8 11.5l2.4 2.4 4.4-4.6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M4.2 13.6C-3 5.5 6-.8 12 6c6-6.8 15 .2 7.8 7.6L12 21z"/><path d="M2 12h6l2.1-3.4 3.2 6.7 2.1-3.3H22"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><circle cx="15.5" cy="4.4" r="2"/><path d="m4 11 3.3-3 5.2.5 3.8 4H21m-8.5-4-3 5L15 16l.7 5M3 20l4.4-.5 2.6-3"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 11h11a5 5 0 0 1 0 10H9M9 6l-5 5 5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L20 6"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="nav-inner">
+      <a class="brand" href="#consult" aria-label="床边顾问，患者咨询首页"><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>床边顾问</a>
+      <nav aria-label="主导航">
+        <a id="nav-consult" href="#consult" aria-current="page">@chat@<span>今日咨询</span></a>
+        <button type="button" id="week-open">@week@近七天</button>
+        <button type="button" data-action="memo" id="memo-open">@note@就医备忘</button>
+        <details id="tools">
+          <summary>@grid@更多</summary>
+          <div class="tool-list">
+            <button type="button" data-topic="visit">@note@准备就医</button>
+            <button type="button" data-topic="knowledge">@book@健康知识</button>
+            <button type="button" id="mic-check" hidden>@mic@检查麦克风</button>
+            <button type="button" id="voice-file" hidden>@wave@用已有录音</button>
+            <a href="#workflow" id="nav-workflow">@grid@平板模拟</a>
+            <span id="voice-mode" hidden></span>
+          </div>
+        </details>
+      </nav>
+      <div class="bar-actions">
+        <button id="read-toggle" type="button" aria-pressed="false" title="朗读回答">@volume@<span class="sr-only">开启朗读</span></button>
+        <button type="button" class="help-trigger" data-action="help">@phone@立即求助</button>
+      </div>
+    </div>
+  </header>
