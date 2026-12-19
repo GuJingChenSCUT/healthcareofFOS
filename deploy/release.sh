@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+echo "NO-GO: isolated QA branch. Deployment disabled." >&2
+exit 78
 # Install a verified build behind a TLS proxy. No firewall or web server edits.
 set -euo pipefail
 umask 027

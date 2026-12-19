@@ -111,7 +111,9 @@ def transcribe(data):
         recognition_lock.release()
 
 
-@router.post("/api/voice/transcribe")
+from .contracts import Transcript, AUDIO_SCHEMA
+
+@router.post("/api/voice/transcribe", response_model=Transcript, openapi_extra=AUDIO_SCHEMA)
 async def recognize(request: Request, response: Response):
     if not installed():
         raise HTTPException(503, "请先安装本机中文语音模型。")

@@ -1,34 +1,8 @@
 [Unit]
-Description=One Thing - family habit journal
-After=network-online.target
-Wants=network-online.target
+Description=Retired Bedside trial on the isolated review branch
+RefuseManualStart=yes
 
 [Service]
-Type=simple
-User=one-thing
-Group=one-thing
-WorkingDirectory=/opt/one-thing/current
-EnvironmentFile=/etc/one-thing/partner.env
-Environment=PYTHONUTF8=1
-Environment=PYTHONDONTWRITEBYTECODE=1
-Environment=PARTNER_DB=/var/lib/one-thing/journal.sqlite3
-ExecStart=/opt/one-thing/current/.venv/bin/python -m uvicorn deploy.gateway:create_app --factory --workers 1 --host 127.0.0.1 --port 18786 --proxy-headers --forwarded-allow-ips=127.0.0.1 --no-server-header --no-access-log --limit-concurrency 48
-StateDirectory=one-thing
-StateDirectoryMode=0700
-Restart=on-failure
-RestartSec=5s
-TimeoutStopSec=45s
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ProtectKernelModules=true
-ProtectKernelTunables=true
-ProtectControlGroups=true
-RestrictSUIDSGID=true
-CapabilityBoundingSet=
-UMask=0077
-LimitCORE=0
-
-[Install]
-WantedBy=multi-user.target
+Type=oneshot
+ExecStart=/usr/bin/false
+Restart=no

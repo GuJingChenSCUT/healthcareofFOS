@@ -1,20 +1,25 @@
-# 就这一件 · 公网试用部署
+# 床边顾问 · 部署入口
 
-> [床边顾问 1.1 公网服务和更新包](trial/README.md)使用独立进程。此处部署网关用于原独立版。[整合版](../README.md)由 backend.app:app 在 /bedside/ 提供，使用本机 FastAPI 即可试用。构建静态页时只导出公开动作与通用求助逻辑，不能复制 backend/.data 私有配置或试用记录。
+从 GitHub 拉取本版请使用[服务器接入、验收与回退手册](review/README.md)。本页以下内容只用于核对旧入口和独立求助页。
 
-## 内置规则版
+## S01 隔离构建
 
-网页静态版从 [三引擎静态源码](../三引擎/static/) 生成，不需要 Linux 主机、模型密钥或数据库。修改动作规则、共用求助表达式或页面后，在仓库根目录依次运行。第一条从 CSV 和床边求助规则导出目录，第二条打包成 [GitHub Pages 单文件](../docs/one-thing/index.html)。
+在仓库根目录运行 `python -B -m deploy.offline` 可重建 `docs/one-thing/index.html`。运行 `python -B -m deploy.bedside_demo` 仍生成 `output/床边顾问-点选体验.html`。沿用旧文件名方便查找，内容均为独立求助页。
 
-~~~powershell
-$py = '.\.venv\Scripts\python.exe'
-& $py -B -m deploy.export_sites
-& $py -B -m deploy.offline
-~~~
+两条路径只接受审核过的 `docs/index.html`，按 LF 换行校验 SHA-256。摘要不符时构建失败，已有文件不变。若构建失败，不得分发先前的输出。修改求助页时须一起复核内联脚本、内容安全策略和导出摘要。检查方法见[根目录说明](../README.md)。
 
-安装 Node.js、Playwright 和 Edge 后，可运行 `node deploy/check_site.cjs` 检查静态源码，再运行 `node deploy/check_site.cjs --offline` 检查单文件。测试截图在已忽略的输出目录中。
+### 外部旧站的停发准备
 
-## 部署范围
+运行 `python -B -m deploy.qa_retirement` 只在本机生成 `output/help-only-review.zip`。包中恰有七个路径，均为已核对的求助页。脚本不发布内容，不覆盖不同的现有包。不可将仓库、整个 docs、隔离四屏体验制品或测试文件作为旧站替代包。默认入口和历史测试模块的 ASGI 调用均停发，只有显式的进程内测试适配器用于历史回归。旧服务单元、代理片段和导出命令不会启动旧业务。
+
+已有站点、仓外程序、旧下载和缓存需按地址逐一确认。只有发布方批准后才能在独立发布目录演练替换。先列出版本和恢复求助页的方法，再确认所有旧路由都已停止接收业务。静态文件无法控制独立服务、转发规则或 CDN。不得用拷贝静态包代替服务下线验收。
+
+此分支不打包或部署服务器。旧的 `deploy.check_site` 浏览器旅程依赖已撤下的普通操作，保留作历史对照。以下内容仅供追溯旧版独立部署。
+
+<details>
+<summary>旧版公网试用部署与回退说明</summary>
+
+## 原版部署范围
 
 这份发布包适用于有 systemd 的 Linux 主机。应用由独立账户运行，只监听服务器的 `127.0.0.1:18786`。外部通过 HTTPS 反向代理访问。主机的 SSH 端口只用于管理。外部 HTTPS 端口、内部代理端口和证书均需按实际服务器配置核实。
 
@@ -75,3 +80,5 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -B -m deploy.check_release --browser --audio .\tmp\three-check\test.wav
 & $py -B -m deploy.bundle
 ~~~
+
+</details>

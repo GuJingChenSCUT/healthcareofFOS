@@ -1,609 +1,145 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>床边设计手册 · AI 健康科普助手</title>
-<meta name="description" content="家庭护理床旁的晚间科普、最小行动和次日回顾。点击体验虚构场景并查看三张设计图。">
-<style>:root{--ink:#193c34;--forest:#185849;--green:#1d6856;--teal:#246755;--sage:#e5eee3;--bg:#f4f5ee;--paper:#fffefa;--line:#cdd7cc;--muted:#516459;--amber:#865b1b;--clay:#943d33;--rose:#f9e9e3;--serif:"Noto Serif CJK SC","Songti SC",SimSun,serif;--sans:"DM Sans","Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}button,select{font:inherit}button,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button,a,summary,select,input{outline-offset:3px}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,div[tabindex]:focus-visible{outline:3px solid #bf790c}button,.button{cursor:pointer;color:inherit}button{border:0}button:disabled{opacity:.6;cursor:default}a{color:#17634e}svg.ico{width:1.19em;height:1.19em;vertical-align:-.17em;flex:0 0 auto;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}.skip{position:fixed;top:4px;left:4px;transform:translateY(-170%);background:#fff;padding:8px;z-index:10}.skip:focus{transform:none}
-.site-head{background:#fbfcf6;border-bottom:1px solid var(--line)}.head-inner{max-width:1510px;padding:0 clamp(18px,4.3vw,72px);margin:auto;display:flex;align-items:center;gap:26px;min-height:71px}.brand{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;letter-spacing:-.04em;white-space:nowrap}.brand-mark{display:grid;place-items:center;background:var(--forest);color:#e4f1ce;width:38px;height:38px;border-radius:11px}.brand-mark svg.ico{width:26px;height:26px}.nav{display:flex;align-self:stretch;align-items:stretch;margin-left:auto;gap:8px}.nav a{text-decoration:none;color:#54665a;position:relative;display:flex;align-items:center;font-size:15px;font-weight:600;padding:0 15px;white-space:nowrap}.nav a:hover{background:#eef3eb}.nav a[aria-current=page]{color:var(--forest)}.nav a[aria-current=page]:after{position:absolute;bottom:0;left:15px;right:15px;height:3px;border-radius:2px 2px 0 0;background:var(--green);content:""}.version{white-space:nowrap;border-left:1px solid var(--line);padding-left:24px;font-size:13px;color:var(--muted)}.version b{font-family:"DM Sans","Arial",sans-serif;font-weight:700}
-main{max-width:1510px;padding:0 clamp(18px,4.3vw,72px);margin:auto}.intro{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;padding:clamp(26px,3.1vw,46px) 0 26px}.section-marker{display:flex;align-items:center;gap:8px;color:var(--green);font-size:14px;letter-spacing:.08em;font-weight:650}.section-marker i{width:21px;height:2px;background:#73936f}.intro h1{font-size:clamp(34px,3.15vw,49px);margin:6px 0 5px;line-height:1.28;letter-spacing:-.04em;font-weight:700}.intro p{margin:0;color:var(--muted);font-size:clamp(15px,1.18vw,18px)}.intro-actions{display:flex;gap:8px;flex-wrap:wrap}.plain,.flat{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);font-weight:600;min-height:43px;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:8px 13px;font-size:14px}.plain:hover,.flat:hover,.scenario-grid button:hover{border-color:var(--green);background:#edf3e8}.plain[aria-pressed=true]{background:#dcebdc;border-color:#598571}.aa{font-family:Georgia,serif;font-size:18px;font-weight:600}
-.studio{display:grid;grid-template-columns:minmax(0,1.91fr) minmax(287px,.91fr);gap:clamp(16px,2.3vw,36px);align-items:start}.device-col{min-width:0}.device{background:linear-gradient(125deg,#34463e,#1f3029 50%,#3d4840);border:1px solid #26382e;border-radius:30px;padding:11px 11px 0;box-shadow:0 15px 28px -20px #1b3828a6,0 3px 0 #aeb4a6, inset 0 1px 1px #829585}.screen{border-radius:20px;overflow:hidden;background:var(--paper);--ui:1rem}.device-bar{min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px clamp(14px,2.15vw,33px);border-bottom:1px solid #dde4d8;background:#fbfcf6}.device-name{font-size:calc(var(--ui) * 1.14);font-weight:700;display:flex;gap:9px;align-items:center}.device-name svg{color:var(--green);width:25px;height:25px}.help{display:flex;align-items:center;justify-content:center;gap:7px;background:#faebe5;color:#8b3327;border:1px solid #dba798;border-radius:9px;padding:7px 13px;min-height:43px;font-size:calc(var(--ui) * .99);font-weight:700;white-space:nowrap}.help:hover{background:#f5d6cc}.under-bezel{display:flex;align-items:center;justify-content:center;height:15px;gap:8px}.under-bezel b{width:44px;height:3px;border-radius:4px;background:#849084}.under-bezel i{height:3px;width:3px;background:#77887a;border-radius:50%}.screen-base{min-height:41px;border-top:1px solid #dce2d7;background:#f3f6ed;color:#52655a;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px clamp(14px,2.15vw,32px);font-size:13px}.screen-base span{display:inline-flex;gap:6px;align-items:center}.screen-base .ico{width:16px;height:16px}.bench-caption{display:flex;gap:13px;align-items:center;justify-content:center;font-size:13px;color:#53685b;margin-top:16px}.caption-line{height:1px;width:36px;background:#b5c6b7}
-#deviceBody{min-height:425px}#deviceBody:focus{outline:none}.page-content{padding:clamp(17px,2vw,30px);animation:appear .19s ease-out}.home-area{padding:clamp(15px,1.8vw,26px)}.night-scene{position:relative;overflow:hidden;isolation:isolate;background:#224f44;border-radius:15px;padding:clamp(21px,2.3vw,37px);color:#f8f9e7;min-height:182px;display:flex;align-items:center}.night-copy{position:relative;z-index:1;width:64%}.night-copy .scene-label{font-size:calc(var(--ui) * .86);color:#d6e6c9;font-weight:550;display:flex;gap:8px;align-items:center;margin:0 0 8px}.night-copy h2{font-family:var(--serif);font-size:clamp(31px,2.65vw,45px);line-height:1.34;letter-spacing:.015em;margin:0;font-weight:700;color:#fbf8e8}.room-art{pointer-events:none;position:absolute;z-index:0;bottom:0;right:0;height:100%;width:45%;overflow:hidden}.room-art svg{height:100%;width:100%;display:block}
-.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px}.action-tile{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 15px;border:1px solid #c8d5c9;background:#f7f8f0;border-radius:12px;color:var(--ink);min-height:60px}.action-tile:hover{background:#eaf1e6;border-color:#7c9c86}.action-tile .tile-icon{display:grid;place-items:center;border-radius:9px;width:36px;height:36px;background:#e0ebd9;flex:0 0 auto;color:var(--green)}.tile-icon svg{width:22px;height:22px}.tile-label{display:flex;flex-direction:column;gap:1px;font-size:calc(var(--ui) * 1.11);font-weight:700}.tile-label small{font-size:calc(var(--ui) * .83);font-weight:450;color:var(--muted)}.voice-tile{grid-column:1/-1;background:var(--forest);color:#fff;padding:13px 17px;min-height:66px;border-color:var(--forest)}.voice-tile:hover{background:#12493d}.voice-tile .tile-icon{background:#ffffff1b;color:#f3f7db;width:39px;height:39px}.voice-tile small{color:#daebd8}.voice-tile .equalizer{margin-left:auto;display:flex;align-items:center;gap:3px;padding-right:5px}.equalizer i{width:3px;border-radius:4px;background:#d6e5b5;display:block}
-.large .screen{--ui:1.22rem}.large .night-copy h2{font-size:clamp(38px,3.4vw,54px)}.page-content h2{margin:8px 0 10px;font-size:calc(var(--ui) * 1.88);letter-spacing:-.045em;line-height:1.35}.page-content p{font-size:calc(var(--ui) * 1.08);margin:6px 0 13px;line-height:1.65;color:#3b5349}.page-kicker{font-size:calc(var(--ui) * .89);letter-spacing:.035em;font-weight:650;color:var(--green);display:flex;gap:7px;align-items:center}.quote{border-left:3px solid #97ad93;padding:5px 12px;margin:12px 0 13px;color:var(--muted);font-size:calc(var(--ui) * .97);background:#f3f6ef}.ui-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.ui-btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:47px;padding:9px 15px;border-radius:9px;border:1px solid #bacbbd;background:#f6f8ef;font-weight:650;font-size:calc(var(--ui) * 1.03);color:var(--ink);line-height:1.35}.ui-btn.primary{background:var(--forest);color:#fff;border-color:var(--forest)}.ui-btn.primary:hover{background:#104638}.ui-btn:hover{background:#e6efdf;border-color:#668d72}.ui-btn.tone{background:#f8e9e3;color:var(--clay);border-color:#dbb4a6}.text-act{display:inline-flex;align-items:center;gap:8px;min-height:40px;border:0;background:transparent;padding:5px 0;color:var(--green);font-size:calc(var(--ui)*.96);font-weight:650;text-decoration:underline;text-underline-offset:4px}.options{display:grid;gap:8px;grid-template-columns:1fr 1fr}.options .ui-btn{justify-content:flex-start;text-align:left;min-height:54px}.wordlist{display:grid;gap:8px}.wordlist .ui-btn{justify-content:flex-start;text-align:left}.choice-metric,.result-block{margin:10px 0;padding:14px 19px;border:1px solid #c7d7c6;border-radius:13px;background:#edf4e8}.choice-metric{display:flex;gap:17px;align-items:center}.choice-metric strong{font:650 clamp(56px,5vw,77px)/1.03 var(--sans);color:#235b47}.choice-metric .unit{color:var(--green);font-weight:650;font-size:calc(var(--ui)*1.1)}.choice-metric div{font-size:calc(var(--ui)*.96);color:var(--muted)}.result-block b{font-size:calc(var(--ui)*1.12)}.result-block p{margin:4px 0 0;font-size:calc(var(--ui)*.94)}.source-box{background:#f2f5eb;border-radius:10px;padding:0 13px;margin:12px 0}.source-box summary{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;font-size:calc(var(--ui)*.98);font-weight:650;color:var(--green)}.source-box summary:after{content:"＋";margin-left:auto}.source-box[open] summary:after{content:"－"}.source-box div{padding:0 0 12px}.source-box p,.source-box a{font-size:calc(var(--ui)*.9)}.source-box p{margin:0 0 6px}.source-box a{font-weight:650}.wavebox{display:flex;align-items:center;justify-content:center;gap:5px;height:72px;border-radius:11px;background:#eaf2e7;margin:13px 0;color:var(--green)}.wavebox i{width:5px;height:var(--h);background:#398167;border-radius:6px;animation:wave .85s ease-in-out infinite alternate;animation-delay:var(--d)}.loading-line{height:5px;border-radius:6px;background:#dce8db;overflow:hidden;margin:24px 0;width:min(100%,340px)}.loading-line:after{content:"";display:block;background:#569978;width:34%;height:5px;animation:scan .9s ease-in-out infinite alternate}.emergency{background:linear-gradient(125deg,#fff9f1,#fffcf5)}.emergency .page-kicker,.emergency h2{color:#8c392d}.number-card{display:flex;align-items:center;flex-wrap:wrap;gap:7px 20px;padding:9px 20px;border:1px solid #dbb4a2;background:#f9e8de;border-radius:13px;color:#8b3529;margin:13px 0}.number-card strong{font:700 clamp(54px,5.2vw,78px)/1.12 var(--sans);letter-spacing:-.045em}.number-card span{font-size:calc(var(--ui)*1.03);font-weight:650}.read-line{padding:4px 7px;border-radius:5px}.read-line.active{background:#e2edd7}.reading-control{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.play-state{font-size:.875rem;color:var(--muted)}
-.lab{border:1px solid #cad5c8;border-radius:17px;background:var(--paper);overflow:hidden}.lab-title{display:flex;gap:10px;align-items:center;padding:17px 19px 12px}.smallmark{border:1px solid #cad6c5;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:var(--green);background:#eef4e9}.lab h2{font-size:21px;margin:0;font-weight:700;letter-spacing:-.025em}.mode-label{margin-left:auto;color:var(--green);background:#e8f0e3;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:650;white-space:nowrap}.readout{margin:0 15px;background:#edf3e9;border-radius:11px;padding:13px 15px}.read-label{font-size:13px;color:#546b5a}.readout h3{font-size:21px;line-height:1.35;margin:3px 0 5px}.readout p{font-size:14px;line-height:1.55;margin:0;color:#49604f}.objective{margin-top:10px;padding-top:9px;border-top:1px solid #cbd8c5;display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px}.objective strong{color:var(--forest);font-weight:700;text-align:right}.trace-wrap,.branches{padding:13px 19px 0}.trace-wrap h3,.branches h3{margin:0 0 7px;font-size:15px;color:#263f31}.trace{display:grid;gap:4px;list-style:none;margin:0;padding:0}.trace li{display:flex;gap:8px;color:#496051;font-size:13px;align-items:baseline}.trace li:before{content:"";display:block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#85a58b}.trace li:first-child{color:#203e2f}.trace li:first-child:before{background:#30694f}.scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.scenario-grid button{display:flex;align-items:center;justify-content:flex-start;gap:7px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-height:42px;font-size:14px;font-weight:550;white-space:nowrap}.scenario-grid svg{color:var(--green)}.scenario-grid [data-scenario=urgent] svg{color:var(--clay)}.settings{margin:13px 18px 15px;border-top:1px solid #d7dfd4;padding-top:5px}.settings summary{display:flex;align-items:center;gap:7px;min-height:39px;list-style:none;cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}.settings summary::-webkit-details-marker,.source-box summary::-webkit-details-marker{display:none}.settings summary:after{content:"＋";margin-left:auto}.settings[open] summary:after{content:"－"}.settings-content{display:grid;gap:8px;font-size:14px;padding:4px 0}.settings-content label{display:flex;gap:8px;align-items:center}.settings-content input{width:17px;height:17px;accent-color:var(--green)}.settings-content select{border-radius:6px;padding:7px;color:var(--ink);background:#f8faf3;border:1px solid var(--line);width:100%;min-height:36px}.prototype-note{font-size:13px;color:#506356;margin:15px 0 20px}
-footer{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:16px 0 21px;color:var(--muted);font-size:13px}.diagram-frame{margin:0;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.diagram-frame>div{overflow:auto;overscroll-behavior-inline:contain}.diagram-frame svg{display:block;width:100%;height:auto}.diagram-frame .zoomed svg{width:1600px;max-width:none}.diagram-frame figcaption{background:#fbfcf5;border-top:1px solid var(--line);font-size:14px;color:var(--muted);padding:10px 18px}.reading-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:18px 0 26px}.reading-notes div{border-left:2px solid #9ab19a;padding-left:12px}.reading-notes h2{font-size:17px;margin:0 0 4px}.reading-notes p{font-size:15px;color:var(--muted);margin:0}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
-@keyframes appear{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:none}}@keyframes scan{to{transform:translateX(192%)}}@keyframes wave{to{transform:scaleY(.35)}}@media(min-width:1450px){#deviceBody{min-height:450px}.night-scene{min-height:210px}.home-actions{gap:13px;margin-top:17px}.lab-title{padding-top:19px}}
-@media(max-width:1000px){.head-inner{gap:15px}.version{display:none}.nav{gap:0}.nav a{padding:0 12px}.studio{grid-template-columns:minmax(0,1.65fr) minmax(260px,.95fr);gap:15px}.device{padding:8px 8px 0;border-radius:23px}.screen{border-radius:16px}.night-scene{min-height:172px}.night-copy{width:70%}.room-art{width:41%}.lab-title{padding-left:14px;padding-right:14px}.trace-wrap,.branches{padding-left:14px;padding-right:14px}.readout{margin:0 10px;padding:12px}.action-tile{padding:9px;gap:8px}.tile-label{font-size:calc(var(--ui)*1.02)}.intro-actions{gap:5px}.intro-actions .plain{padding:6px 10px}}
-@media(max-width:780px){.head-inner{display:grid;grid-template-columns:1fr;gap:0;padding:12px 16px 0}.brand{font-size:18px}.brand-mark{width:32px;height:32px}.brand-mark svg.ico{width:22px;height:22px}.nav{justify-content:space-between;margin:6px 0 0}.nav a{font-size:14px;padding:10px 5px}.nav a[aria-current=page]:after{left:5px;right:5px}.intro{padding:24px 0 17px;align-items:flex-start}.intro h1{font-size:34px}.studio{grid-template-columns:1fr}.lab{display:grid;grid-template-columns:1fr 1fr;column-gap:6px}.lab-title{grid-column:1/-1}.readout{grid-column:1/2;grid-row:2/4;margin:0 4px 12px 13px;align-self:start}.trace-wrap{grid-column:2/3;grid-row:2;padding-top:0}.branches{grid-column:2/3;grid-row:3;padding-bottom:10px}.settings{grid-column:1/-1;margin:4px 15px 9px}.bench-caption{margin-top:11px}.night-scene{min-height:180px}.intro p{font-size:15px}.intro-actions{align-self:center}.intro-actions .plain{font-size:13px}.diagram-intro{flex-wrap:wrap}.reading-notes{grid-template-columns:1fr}.diagram-frame svg{min-width:730px}.diagram-frame .zoomed svg{min-width:1600px}#deviceBody{min-height:0}.prototype-note{margin-top:12px}}
-@media(max-width:520px){main{padding:0 12px}.intro{display:block}.intro-actions{margin:12px 0 0}.intro h1{font-size:31px}.intro p{font-size:14px}.intro-actions .plain{min-height:38px}.section-marker{font-size:12px}.studio{gap:10px}.device-bar{padding:8px 13px;min-height:53px}.device{border-radius:21px;padding:6px 6px 0}.under-bezel{height:11px}.help{min-height:39px;padding:6px 9px;font-size:calc(var(--ui)*.88)}.device-name{gap:5px;font-size:calc(var(--ui)*.99)}.device-name svg{width:21px;height:21px}.home-area,.page-content{padding:13px}.night-scene{min-height:155px;padding:16px}.night-copy{width:74%}.night-copy h2{font-size:28px}.room-art{width:39%}.night-copy .scene-label{font-size:.76rem}.home-actions{gap:8px;margin-top:9px}.action-tile{padding:9px 8px;gap:7px;min-height:51px}.action-tile:not(.voice-tile) .tile-icon{display:none}.tile-label{font-size:calc(var(--ui)*.98)}.tile-label small{font-size:calc(var(--ui)*.77)}.screen-base{padding:7px 13px;font-size:12px}.lab{display:block}.lab-title{padding:12px 14px 9px}.readout{margin:0 12px 6px}.trace-wrap,.branches{padding:8px 14px}.settings{margin:1px 14px 9px}.scenario-grid button{min-height:43px}.bench-caption{margin:8px 0;font-size:12px}.prototype-note{font-size:12px}footer{font-size:12px;display:grid;gap:3px}.options{gap:6px}.ui-btn{font-size:calc(var(--ui)*.99);min-height:46px}.ui-actions{gap:7px}.device .page-content h2{font-size:calc(var(--ui)*1.55)}.page-content p{font-size:calc(var(--ui)*1.01)}.large .night-copy h2{font-size:35px}.diag-action{width:auto}.diagram-frame{border-radius:10px}.diagram-frame figcaption{font-size:13px}.reading-notes{gap:10px}.mode-label{font-size:12px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
-@media(max-width:520px){
- .head-inner{grid-template-columns:minmax(0,1fr);padding:11px 12px 0}
- .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;width:100%}
- .nav a{justify-content:center;padding:10px 0;font-size:clamp(12px,3.55vw,14px)}
- .night-copy{width:100%}.night-copy h2{font-size:clamp(23px,6.45vw,29px);line-height:1.43}
- .room-art{width:38%;opacity:.72;mask-image:linear-gradient(to right,transparent,#000 27%)}
- .large .night-copy h2{font-size:clamp(26px,7.4vw,34px)}
-}
-@media(max-width:359px){
- .head-inner{padding-left:8px;padding-right:8px}
- .device-bar{padding-left:10px;padding-right:10px}.device-name{font-size:calc(var(--ui)*.9);gap:5px}
- .device-name svg{width:17px;height:17px}.help{padding-left:7px;padding-right:7px}
- .voice-tile .equalizer{display:none}.home-actions .action-tile:not(.voice-tile){padding:8px 6px}
- .home-actions .action-tile:not(.voice-tile) .tile-label{font-size:calc(var(--ui)*.90)}
-}
-
-.room-art .day-light{display:none}.room-art .day .day-light{display:block}.room-art .day .night-light{display:none}.signout{padding:2px 0;border:0;background:transparent;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-size:inherit;min-height:28px}.float-help{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));right:16px;z-index:8;min-height:46px;background:#fbeddf;box-shadow:0 3px 16px #54302b33}.screen{scroll-margin-top:10px} @media(max-width:520px){.help{min-height:44px}.screen-base .signout{min-height:34px}.float-help{min-height:46px}}
-</style>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-z7+xNVXjiuobEbll3OV/U9OHix0Nh68arvUvBpa7cuM='">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>紧急求助 · 床边顾问</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; color: #163b39; background: #eff6f4;
+      font: 1.125rem/1.65 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    main {
+      margin: auto; max-width: 38rem; padding: 0 1rem 2rem;
+      padding-top: max(env(safe-area-inset-top), clamp(1.2rem, 5vh, 3.5rem));
+      padding-bottom: max(env(safe-area-inset-bottom), 2rem);
+    }
+    header, .brand, .dial, summary { display: flex; align-items: center; gap: .625rem }
+    header { justify-content: space-between; margin: 0 .25rem 1.3rem; flex-wrap: wrap }
+    .brand { font-size: 1.25rem; letter-spacing: .04em; font-weight: 700 }
+    .brand svg { width: 2.2rem; height: 2.2rem }
+    .status { color: #14665b; font-size: 1rem; font-weight: 600 }
+    article {
+      border: 1px solid #d4e5df; border-radius: 1.5rem; background: white;
+      box-shadow: 0 10px 34px #17493c09; padding: clamp(1.2rem, 5vw, 2rem);
+    }
+    h1, h2, p { margin: 0 }
+    h1 { font-size: 2rem; line-height: 1.35; margin-bottom: .35rem }
+    h2 { font-size: 1.25rem; margin-bottom: .28rem }
+    .dial {
+      justify-content: center; text-decoration: none; background: #b62c35; color: white;
+      margin: 1rem 0 .8rem; padding: .8rem; font-size: 1.6rem; font-weight: 700;
+      border-radius: 1rem; line-height: 1.45;
+    }
+    .dial:hover { background: #9c1c2b }
+    .dial svg { width: 1.65rem; flex-shrink: 0 }
+    :focus-visible, h1:focus { outline: 3px solid #006a92; outline-offset: 4px }
+    .fine { font-size: 1rem; color: #465f5f }
+    section { margin-top: 1.3rem; border-top: 1px solid #d7e6e1; padding-top: 1.15rem }
+    details { background: #eaf5f2; border-radius: .9rem; margin-top: 1rem }
+    summary {
+      cursor: pointer; color: #095e54; font-weight: 650; list-style: none;
+      padding: .85rem 1rem; justify-content: space-between;
+    }
+    summary::-webkit-details-marker { display: none }
+    summary::after { content: ""; width: .5rem; height: .5rem; flex: none;
+      border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+    details[open] summary::after { transform: rotate(225deg) }
+    details p { font-size: 1.75rem; font-weight: 700; line-height: 1.45; padding: .5rem 1rem 1.2rem }
+    footer { margin: 1.2rem .55rem 0 }
+    /* Keep the number and link together when the user's text size doubles. */
+    @media (max-width: 540px) {
+      main { padding-inline: 4vw; padding-top: max(env(safe-area-inset-top), 3vh) }
+      header { gap: 4px; margin: 0 4px 16px }
+      .brand svg { width: 36px; height: 36px }
+      article { padding: 5vw; border-radius: 22px }
+      .dial { gap: 10px; margin: 16px 0 12px; padding: 13px 6px; border-radius: 16px }
+      .dial svg { width: 26px }
+    }
+    @media (max-width: 360px) {
+      main { padding-inline: 8px; padding-top: max(env(safe-area-inset-top), 12px) }
+      header { margin-bottom: 12px }
+      .brand { font-size: 1.125rem; gap: 8px }
+      article { padding: 14px }
+      h1 { font-size: 1.75rem }
+      .dial { font-size: 1.4rem }
+      summary { padding-inline: 12px }
+    }
+  </style>
 </head>
 <body>
-<a class="skip" href="#main">跳至主要内容</a>
-<header class="site-head"><div class="head-inner">
- <div class="brand"><span class="brand-mark" aria-hidden="true"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 16h20v4M2 8v12M3 14h18v-4h-9v4M5 10h4v3H5z"/></svg></span><span>床边设计手册</span></div>
- <nav class="nav" aria-label="设计手册页面">
-  <a href="#demo" data-view="demo" aria-current="page">交互原型</a><a href="#architecture" data-view="architecture">架构设计图</a><a href="#interaction" data-view="interaction">交互设计图</a><a href="#runtime" data-view="runtime">技术流程图</a>
- </nav>
- <span class="version">设计稿 <b>v0.1</b></span>
-</div></header>
-<main id="main" tabindex="-1">
- <section id="demoView" aria-label="床边交互原型">
-  <div class="intro"><div><div class="section-marker"><i></i> AI 健康科普助手</div><h1>床边交互原型</h1>
-  <p>在护理床旁问一句，给今晚选一件小事，下次打开再聊聊。</p></div>
-  <div class="intro-actions"><button class="plain" id="fontBtn" aria-pressed="false"><span class="aa" aria-hidden="true">Aa</span> 大字模式</button><button class="plain" id="resetBtn"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3.8 10a8.3 8.3 0 1 1 1 6.5M4 4v6h6"/></svg> 重置演示</button></div></div>
-  <div class="studio">
-   <section class="device-col" aria-label="床边终端界面">
-    <div class="device"><div class="screen" id="screen">
-     <div class="device-bar"><span class="device-name"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 16h20v4M2 8v12M3 14h18v-4h-9v4M5 10h4v3H5z"/></svg> 床边健康助手</span><button class="help" id="helpBtn"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h4l1 5-2.5 1.6a13 13 0 0 0 5.8 5.8L16 13l5 1v4c0 1.8-1.4 3-3.2 2.7C11 19.8 4.1 13 3.2 6.2 3 4.3 4.1 3 6 3z"/></svg> 求助 · 120</button></div>
-     <div id="deviceBody" tabindex="-1"></div>
-     <div class="screen-base"><span id="profileStatus"></span><span id="netStatus"></span></div>
-    </div><div class="under-bezel" aria-hidden="true"><i></i><b></b><i></i></div></div>
-    <div class="bench-caption"><span class="caption-line"></span><span>床边屏幕示意 · 中国内地家庭场景</span><span class="caption-line"></span></div>
-   </section>
-   <aside class="lab" aria-label="交互走查面板">
-    <div class="lab-title"><div class="smallmark"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h5m-5 6h9m-9 6h6m2-8 3 4 5-8"/></svg></div><h2>走查记录</h2><span class="mode-label">情境模拟</span></div>
-    <div class="readout" aria-live="polite"><div class="read-label">当前服务</div><h3 id="serviceName"></h3><p id="serviceNote"></p>
-    <div class="objective"><span>目标状态</span><strong id="goalBadge"></strong></div></div>
-    <div class="trace-wrap"><h3>最近发生</h3><ol class="trace" id="trace"></ol></div>
-    <div class="branches"><h3>插入情境</h3><div class="scenario-grid">
-     <button data-scenario="unwell"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9c-1-5 5-8 9-3 4-5 10-2 9 3-.6 4.5-5.5 8.5-9 11-3.5-2.5-8.4-6.5-9-11z"/><path d="M4 12h4l2-3 3 6 2-3h4"/></svg> 当前不适</button><button data-scenario="urgent"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h4l1 5-2.5 1.6a13 13 0 0 0 5.8 5.8L16 13l5 1v4c0 1.8-1.4 3-3.2 2.7C11 19.8 4.1 13 3.2 6.2 3 4.3 4.1 3 6 3z"/></svg> 紧急表达</button>
-     <button data-scenario="med"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m8 20 12-12a4.6 4.6 0 0 0-6.5-6.5l-12 12A4.6 4.6 0 0 0 8 20zM8 8l6.5 6.5"/></svg> 用药提问</button><button data-scenario="unclear"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg> 语音没听清</button>
-    </div></div>
-    <details class="settings" id="settings"><summary><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h5m5 0h8M3 12h10m5 0h3M3 18h3m5 0h10"/><circle cx="10.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="8.5" cy="18" r="2.5"/></svg> 设备与异常条件</summary><div class="settings-content">
-      <label><input id="offline" type="checkbox"> 模拟断网</label>
-      <label><input id="dialcap" type="checkbox"> 模拟具备拨号界面的手机</label>
-      <label class="select-label" for="materialMode">下次科普资料状态</label>
-      <select id="materialMode"><option value="ok">有效条目，核验通过</option><option value="rewrite">口语改写核验失败</option><option value="expired">没有有效条目</option></select>
-    </div></details>
-   </aside>
-  </div>
-  <p class="prototype-note">使用预设台词走查。身份、次日与拨号交接均为模拟，记录仅在当前页面生效。</p>
- </section>
- <section id="diagramView" aria-label="设计图" hidden>
-  <div class="intro diagram-intro"><div><div class="section-marker"><i></i> 技术与产品设计</div><h1 id="figTitle"></h1><p id="figSummary"></p></div>
-   <div class="intro-actions"><button id="zoomBtn" class="plain"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15.5 15.5 5 5M10 7v6m-3-3h6"/></svg> 放大图面</button><button id="exportBtn" class="plain"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> 下载矢量图</button></div>
-  </div>
-  <figure class="diagram-frame"><div id="figureCanvas" tabindex="0" aria-label="设计图，可横向滚动"></div><figcaption id="figCaption"></figcaption></figure>
-  <div id="readingNotes" class="reading-notes"></div>
- </section>
- <footer><span>AI 健康科普助手 · 产品与技术设计 v0.1</span><span>家庭护理床旁 / 2026.11.30</span></footer>
-</main>
-<template id="fig-architecture"><svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc" xml:lang="zh-CN"><title id="title">床边助手的系统架构</title><desc id="desc">设备负责接收与呈现，FastAPI 负责逐轮分流。三个业务引擎共享一个服务进程。</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#307867"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#973D30"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#365774"/></marker></defs>
-<rect x="0" y="0" width="1600" height="900" rx="0" fill="#F7F8F3" stroke="none" stroke-width="1.6"/>
-<rect x="53" y="32" width="30" height="30" rx="8" fill="#14665A" stroke="none" stroke-width="1.6"/>
-<g transform="translate(59 38) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16h20v4M2 8v12M3 14h18v-4h-9v4M5 10h4v3H5z"/></g>
-<text x="95" y="55" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="start">AI 健康科普助手  /  床边设计手册</text>
-<text x="1546" y="55" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="19" text-anchor="end">架构设计图    ·    01 / 03</text>
-<text x="50" y="127" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="51" text-anchor="start">床边助手的系统架构</text>
-<text x="54" y="172" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="23" text-anchor="start">设备负责接收与呈现，FastAPI 负责逐轮分流。三个业务引擎共享一个服务进程。</text>
-<path d="M54 194 L1546 194" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="54" y="233" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">设备与本地入口</text>
-<text x="466" y="233" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">会话与三引擎</text>
-<text x="1195" y="233" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">内容与记录</text>
-<rect x="54" y="255" width="311" height="155" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(75 275) scale(1.1666666666666667)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16h20v4M2 8v12M3 14h18v-4h-9v4M5 10h4v3H5z"/></g>
-<text x="117" y="298" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">床边终端 / 手机 H5</text>
-<text x="76" y="337" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">手机端拟用 Vue 3 + Vant</text><text x="76" y="366" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">床边按键、字幕、屏幕与扬声器</text>
-<text x="76" y="392" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">设备能力由适配层上报</text>
-<rect x="465" y="255" width="630" height="105" rx="18" fill="#1F594E" stroke="none" stroke-width="1.6"/>
-<g transform="translate(487 276) scale(1.3333333333333333)" fill="none" stroke="#D1F0CF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v6c0 5-4 8.5-8 11-4-2.5-8-6-8-11V5zM8 11l3 3 5-6"/></g>
-<text x="534" y="303" fill="#FFFFFF" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="29" text-anchor="start">FastAPI 会话与输入检查</text>
-<text x="488" y="339" fill="#EFF7ED" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="21" text-anchor="start">按轮次核对输入、设备能力和所需身份与授权。</text>
-<rect x="1195" y="255" width="351" height="105" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(1217 270) scale(1.0416666666666667)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h7"/></g>
-<text x="1252" y="292" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">最小审计记录</text>
-<text x="1218" y="320" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">请求号、分流、规则及引用版本</text>
-<text x="1218" y="346" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">默认不存原始语音或对话全文</text>
-<path d="M373 306 H457" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)" marker-start="url(#a)"/>
-<text x="414" y="290" fill="#307867" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="16" text-anchor="middle">请求 / 回答</text>
-<path d="M1095 306 H1187" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<text x="1145" y="290" fill="#307867" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="17" text-anchor="middle">事件</text>
-<rect x="54" y="479" width="311" height="206" rx="18" fill="#FCECE6" stroke="#E5B7A8" stroke-width="1.6"/>
-<g transform="translate(76 499) scale(1.125)" fill="none" stroke="#973D30" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h4l1 5-2.5 1.6a13 13 0 0 0 5.8 5.8L16 13l5 1v4c0 1.8-1.4 3-3.2 2.7C11 19.8 4.1 13 3.2 6.2 3 4.3 4.1 3 6 3z"/></g>
-<text x="119" y="524" fill="#973D30" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">端侧求助与固定卡</text>
-<text x="76" y="567" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">手动求助立即亮出本地号码。</text><text x="76" y="597" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">一般不适、用药问题分别显示</text><text x="76" y="627" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">固定联系提示。紧急表达直接</text><text x="76" y="657" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">显示中国内地急救号码 120。</text>
-<path d="M158 410 V471" fill="none" stroke="#973D30" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#r)" stroke-dasharray="7 7"/>
-<text x="173" y="454" fill="#973D30" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">手动求助</text>
-<path d="M465 341 H410 V554 H373" fill="none" stroke="#973D30" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#r)" stroke-dasharray="7 7"/>
-<path d="M497 360 V687" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"/>
-<text x="537" y="393" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="19" text-anchor="start">常规轮次按意图进入相应引擎</text>
-<path d="M497 463 H530" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<rect x="538" y="410" width="557" height="98" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(556 428) scale(1.0833333333333333)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c4-1.5 6.4-.9 9 1 2.6-1.9 5-2.5 9-1v14c-4-1.5-6.4-.9-9 1-2.6-1.9-5-2.5-9-1zM12 6v14"/></g>
-<text x="592" y="451" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">可信科普</text>
-<text x="557" y="483" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">只交给模型公共主题和片段，核验后输出。</text>
-<path d="M497 573 H530" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<rect x="538" y="520" width="557" height="98" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(556 538) scale(1.0833333333333333)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></g>
-<text x="592" y="561" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">最小行动</text>
-<text x="557" y="593" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">调整仅改草案，本人确认后才创建目标。</text>
-<path d="M497 683 H530" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<rect x="538" y="630" width="557" height="98" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(556 648) scale(1.0833333333333333)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a8 8 0 1 1-1 6M4 3v5h5M12 8v5l3 2"/></g>
-<text x="592" y="671" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">反馈复盘</text>
-<text x="557" y="703" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">保存自报结果。下次安排需要重新确认。</text>
-<rect x="1195" y="410" width="351" height="98" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(1216 429) scale(1.0416666666666667)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c4-1.5 6.4-.9 9 1 2.6-1.9 5-2.5 9-1v14c-4-1.5-6.4-.9-9 1-2.6-1.9-5-2.5-9-1zM12 6v14"/></g>
-<text x="1251" y="451" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">已审核科普库</text>
-<text x="1218" y="487" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">来源、适用人群、版本、有效性</text>
-<path d="M1195 463 H1103" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<text x="1145" y="447" fill="#307867" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="17" text-anchor="middle">片段</text>
-<rect x="1195" y="520" width="351" height="208" rx="18" fill="#E8F0F6" stroke="#C0D0DF" stroke-width="1.6"/>
-<g transform="translate(1216 540) scale(1.0833333333333333)" fill="none" stroke="#365774" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></g>
-<text x="1254" y="563" fill="#365774" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="24" text-anchor="start">个人行动记录</text>
-<text x="1218" y="598" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">SQLite · 按本人身份隔离</text>
-<path d="M1218 617 L1523 617" fill="none" stroke="#BBCCD7" stroke-width="1.6"/>
-<text x="1218" y="651" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">动作、档位、确认与状态</text><text x="1218" y="684" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">回顾结果、偏好与变更版本</text>
-<path d="M1103 573 H1187" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)" marker-start="url(#a)"/>
-<text x="1145" y="555" fill="#307867" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="17" text-anchor="middle">读 / 写</text>
-<path d="M1103 683 H1187" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)" marker-start="url(#a)"/>
-<text x="1145" y="665" fill="#307867" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="17" text-anchor="middle">读 / 写</text>
-<rect x="54" y="762" width="1492" height="59" rx="12" fill="#E7EDE5" stroke="none" stroke-width="1.6"/>
-<text x="76" y="800" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">设备接入边界</text>
-<text x="255" y="800" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="21" text-anchor="start">拟接输入、显示、播报和能力查询。床体升降、体征监护与原有呼叫线路继续由原设备系统管理。</text>
-<path d="M54 844 L1546 844" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="54" y="877" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">设计依据  ·  《产品与技术设计》v0.1，第 3–5 页</text>
-<text x="1546" y="877" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="18" text-anchor="end">技术选型与厂商接口均为设计态   /   2026.11.30</text>
-</svg></template>
-<template id="fig-interaction"><svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc" xml:lang="zh-CN"><title id="title">从一条科普到次日回顾</title><desc id="desc">访客可直接查看公共科普。进入个人行动前核对本人身份；每次确认、放弃和反馈都有不同的结果。</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#307867"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#973D30"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#365774"/></marker></defs>
-<rect x="0" y="0" width="1600" height="900" rx="0" fill="#F7F8F3" stroke="none" stroke-width="1.6"/>
-<rect x="53" y="32" width="30" height="30" rx="8" fill="#14665A" stroke="none" stroke-width="1.6"/>
-<g transform="translate(59 38) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16h20v4M2 8v12M3 14h18v-4h-9v4M5 10h4v3H5z"/></g>
-<text x="95" y="55" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="start">AI 健康科普助手  /  床边设计手册</text>
-<text x="1546" y="55" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="19" text-anchor="end">交互设计图    ·    02 / 03</text>
-<text x="50" y="127" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="51" text-anchor="start">从一条科普到次日回顾</text>
-<text x="54" y="172" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="23" text-anchor="start">访客可直接查看公共科普。进入个人行动前核对本人身份；每次确认、放弃和反馈都有不同的结果。</text>
-<path d="M54 194 L1546 194" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(58 215) scale(1.0)" fill="none" stroke="#805819" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7z"/></g>
-<text x="94" y="236" fill="#805819" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">当晚 · 护理床旁</text>
-<path d="M285 229 L1157 229" fill="none" stroke="#D6C9A9" stroke-width="1.6"/>
-<g transform="translate(1215 215) scale(1.0416666666666667)" fill="none" stroke="#805819" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
-<text x="1252" y="236" fill="#805819" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">次日 · 本人主动打开</text>
-<rect x="54" y="259" width="334" height="345" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="54" y="259" width="334" height="48" rx="15" fill="#E4EEE6" stroke="none" stroke-width="1.6"/>
-<rect x="54" y="282" width="334" height="25" rx="0" fill="#E4EEE6" stroke="none" stroke-width="1.6"/>
-<text x="71" y="291" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="20" text-anchor="start">可信科普</text>
-<text x="371" y="291" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="17" text-anchor="end">一条有出处的回答</text>
-<path d="M391 435 H431" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<rect x="440" y="259" width="334" height="345" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="440" y="259" width="334" height="48" rx="15" fill="#E4EEE6" stroke="none" stroke-width="1.6"/>
-<rect x="440" y="282" width="334" height="25" rx="0" fill="#E4EEE6" stroke="none" stroke-width="1.6"/>
-<text x="457" y="291" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="20" text-anchor="start">选择动作</text>
-<text x="757" y="291" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="17" text-anchor="end">先看一个提议</text>
-<path d="M777 435 H817" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<rect x="826" y="259" width="334" height="345" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="826" y="259" width="334" height="48" rx="15" fill="#E4EEE6" stroke="none" stroke-width="1.6"/>
-<rect x="826" y="282" width="334" height="25" rx="0" fill="#E4EEE6" stroke="none" stroke-width="1.6"/>
-<text x="843" y="291" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="20" text-anchor="start">本人确认</text>
-<text x="1143" y="291" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="17" text-anchor="end">把动作改小</text>
-<path d="M1163 435 H1203" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<rect x="1212" y="259" width="334" height="345" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="1212" y="259" width="334" height="48" rx="15" fill="#F7EBD3" stroke="none" stroke-width="1.6"/>
-<rect x="1212" y="282" width="334" height="25" rx="0" fill="#F7EBD3" stroke="none" stroke-width="1.6"/>
-<text x="1229" y="291" fill="#805819" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="20" text-anchor="start">反馈复盘</text>
-<text x="1529" y="291" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="17" text-anchor="end">回到同一目标</text>
-<text x="73" y="349" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="29" text-anchor="start">睡前看电视，</text><text x="73" y="387" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="29" text-anchor="start">会影响休息吗？</text>
-<text x="73" y="434" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">睡前长时间看屏幕可能影响</text><text x="73" y="464" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">睡眠。可先留点时间休息。</text>
-<text x="73" y="507" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="19" text-anchor="start">查看出处 · 全国爱卫办</text>
-<rect x="71" y="538" width="300" height="45" rx="9" fill="#14665A" stroke="none" stroke-width="1.6"/><text x="221.0" y="567.5" fill="#FFFFFF" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="middle">我想试试</text>
-<text x="459" y="349" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="28" text-anchor="start">今晚早点关电视</text>
-<text x="460" y="434" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="73" text-anchor="start">5</text>
-<text x="516" y="429" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="24" text-anchor="start">分钟</text>
-<text x="460" y="485" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">试着比平时早一点。</text><text x="460" y="514" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">由本人选择可行的幅度。</text>
-<rect x="457" y="538" width="300" height="45" rx="9" fill="#14665A" stroke="none" stroke-width="1.6"/><text x="607.0" y="567.5" fill="#FFFFFF" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="middle">再小一点</text>
-<text x="845" y="349" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="28" text-anchor="start">两分钟也可以</text>
-<text x="846" y="434" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="73" text-anchor="start">2</text>
-<text x="902" y="429" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="24" text-anchor="start">分钟</text>
-<text x="846" y="485" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">今晚比平时早 2 分钟关电视。</text><text x="846" y="514" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">现在仍是草案。</text>
-<rect x="843" y="538" width="300" height="45" rx="9" fill="#14665A" stroke="none" stroke-width="1.6"/><text x="993.0" y="567.5" fill="#FFFFFF" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="middle">我愿意试 2 分钟</text>
-<text x="1231" y="349" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="28" text-anchor="start">昨晚试得怎么样？</text>
-<text x="1231" y="400" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">昨天您给自己选了早一点</text><text x="1231" y="430" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="20" text-anchor="start">关电视。选最接近的一项。</text>
-<rect x="1229" y="469" width="146" height="47" rx="9" fill="#F6F8F3" stroke="#C7D7CF" stroke-width="1.6"/><text x="1302.0" y="499.5" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="middle">做到了</text>
-<rect x="1383" y="469" width="146" height="47" rx="9" fill="#F6F8F3" stroke="#C7D7CF" stroke-width="1.6"/><text x="1456.0" y="499.5" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="middle">做了一点</text>
-<rect x="1229" y="526" width="146" height="47" rx="9" fill="#F6F8F3" stroke="#C7D7CF" stroke-width="1.6"/><text x="1302.0" y="556.5" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="middle">没做成</text>
-<rect x="1383" y="526" width="146" height="47" rx="9" fill="#F6F8F3" stroke="#C7D7CF" stroke-width="1.6"/><text x="1456.0" y="556.5" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="middle">略过回顾</text>
-<path d="M87 604 V626" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<text x="71" y="662" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">只想了解 / 今天不设</text>
-<text x="71" y="697" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">结束对话，目标数为 0。</text>
-<path d="M473 604 V626" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<text x="457" y="662" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">直接接受 5 分钟</text>
-<text x="457" y="697" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">本人同意后也可直接保存。</text>
-<path d="M859 604 V626" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<text x="843" y="662" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">已确认的目标</text>
-<text x="843" y="697" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">两次点按只记同一个目标号。</text>
-<path d="M1245 604 V626" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<text x="1229" y="662" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="21" text-anchor="start">选择“做了一点”</text>
-<text x="1229" y="697" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">记录部分完成，可选下次偏好。</text>
-<rect x="54" y="742" width="1492" height="79" rx="13" fill="#FCECE6" stroke="#E8C7B8" stroke-width="1.6"/>
-<g transform="translate(77 766) scale(1.1666666666666667)" fill="none" stroke="#973D30" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h4l1 5-2.5 1.6a13 13 0 0 0 5.8 5.8L16 13l5 1v4c0 1.8-1.4 3-3.2 2.7C11 19.8 4.1 13 3.2 6.2 3 4.3 4.1 3 6 3z"/></g>
-<text x="120" y="790" fill="#973D30" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="23" text-anchor="start">任何一屏都可求助</text>
-<text x="353" y="790" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="22" text-anchor="start">当前不适立即中止日常安排。遇紧急表达，直接亮出号码，由本人或身边人用电话求助。</text>
-<path d="M54 844 L1546 844" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="54" y="877" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">设计依据  ·  《床边交互走查》v0.1，第 2–15 页</text>
-<text x="1546" y="877" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="18" text-anchor="end">5 分钟与 2 分钟是示例任务尺寸   /   2026.11.30</text>
-</svg></template>
-<template id="fig-runtime"><svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc" xml:lang="zh-CN"><title id="title">一轮请求怎样走到屏幕</title><desc id="desc">输入先分流。日常科普、目标确认和次日反馈各自有明确的校验条件与输出。</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#307867"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#973D30"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#365774"/></marker></defs>
-<rect x="0" y="0" width="1600" height="900" rx="0" fill="#F7F8F3" stroke="none" stroke-width="1.6"/>
-<rect x="53" y="32" width="30" height="30" rx="8" fill="#14665A" stroke="none" stroke-width="1.6"/>
-<g transform="translate(59 38) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16h20v4M2 8v12M3 14h18v-4h-9v4M5 10h4v3H5z"/></g>
-<text x="95" y="55" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="20" text-anchor="start">AI 健康科普助手  /  床边设计手册</text>
-<text x="1546" y="55" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="19" text-anchor="end">技术流程图    ·    03 / 03</text>
-<text x="50" y="127" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="51" text-anchor="start">一轮请求怎样走到屏幕</text>
-<text x="54" y="172" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="23" text-anchor="start">输入先分流。日常科普、目标确认和次日反馈各自有明确的校验条件与输出。</text>
-<path d="M54 194 L1546 194" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="54" y="223" width="262" height="116" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="71" y="262" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="25" text-anchor="start">文字 / 语音</text>
-<text x="71" y="295" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">点按结束后取得输入；</text><text x="71" y="322" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">转写须获许可。</text>
-<rect x="363" y="223" width="292" height="116" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="380" y="262" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="25" text-anchor="start">接收轮次</text>
-<text x="380" y="295" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">POST /v1/turns</text><text x="380" y="322" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">识别会话、轮次与能力。</text>
-<rect x="704" y="223" width="337" height="116" rx="18" fill="#E5F2E9" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="721" y="262" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="25" text-anchor="start">逐轮判断服务路径</text>
-<text x="721" y="295" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">结合语境、对象和不确定性，</text><text x="721" y="322" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">识别当前不适或紧急表达。</text>
-<rect x="1111" y="223" width="435" height="116" rx="18" fill="#FCECE6" stroke="#E3B8AA" stroke-width="1.6"/>
-<text x="1128" y="262" fill="#973D30" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="25" text-anchor="start">固定提示与现实求助</text>
-<text x="1128" y="295" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">紧急表达直达号码；一般不适暂停。</text><text x="1128" y="322" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">用药交医师 / 药师；没听清可改文字。</text>
-<path d="M316 282 H355" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<path d="M655 282 H696" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<path d="M1041 282 H1103" fill="none" stroke="#973D30" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#r)" stroke-dasharray="7 7"/>
-<text x="1077" y="262" fill="#973D30" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="16" text-anchor="middle">分流</text>
-<path d="M868 339 V371" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"/>
-<path d="M294 371 H1310" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"/>
-<path d="M294 371 V397" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<path d="M800 371 V397" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<path d="M1310 371 V397" fill="none" stroke="#307867" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" marker-end="url(#a)"/>
-<text x="883" y="361" fill="#307867" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="17" text-anchor="start">常规意图</text>
-<rect x="54" y="405" width="480" height="325" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(74 424) scale(1.1666666666666667)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c4-1.5 6.4-.9 9 1 2.6-1.9 5-2.5 9-1v14c-4-1.5-6.4-.9-9 1-2.6-1.9-5-2.5-9-1zM12 6v14"/></g>
-<text x="113" y="448" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="25" text-anchor="start">可信科普</text>
-<path d="M72 465 L516 465" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="560" y="405" width="480" height="325" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(580 424) scale(1.1666666666666667)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></g>
-<text x="619" y="448" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="25" text-anchor="start">最小行动</text>
-<path d="M578 465 L1022 465" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="1066" y="405" width="480" height="325" rx="18" fill="#FFFFFF" stroke="#C7D7CF" stroke-width="1.6"/>
-<g transform="translate(1086 424) scale(1.1666666666666667)" fill="none" stroke="#14665A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a8 8 0 1 1-1 6M4 3v5h5M12 8v5l3 2"/></g>
-<text x="1125" y="448" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="25" text-anchor="start">反馈复盘</text>
-<path d="M1084 465 L1528 465" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="73" y="497" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="22" text-anchor="start">检索有效片段，按需做口语改写</text>
-<text x="73" y="531" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">核验整段的事实、数字、范围与引用。</text>
-<path d="M74 554 L513 554" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="74" y="574" width="66" height="31" rx="15.5" fill="#E5F2E9" stroke="none" stroke-width="1.6"/><text x="107.0" y="595.26" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="16" text-anchor="middle">通过</text>
-<text x="153" y="598" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">SSE 发送已核验句子与来源。</text>
-<rect x="74" y="619" width="66" height="31" rx="15.5" fill="#F7EBD3" stroke="none" stroke-width="1.6"/><text x="107.0" y="640.26" fill="#805819" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="16" text-anchor="middle">失败</text>
-<text x="153" y="643" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">回退至有效审核原句。</text>
-<text x="153" y="674" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">无有效依据时说明资料不足。</text>
-<text x="73" y="710" fill="#365774" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="17" text-anchor="start">GET /v1/turns/{id}/events</text>
-<text x="579" y="497" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="22" text-anchor="start">生成允许的动作草案</text>
-<text x="579" y="531" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">本人可以改小、放弃或明确确认。</text>
-<path d="M580 554 L1019 554" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="580" y="574" width="81" height="31" rx="15.5" fill="#E5F2E9" stroke="none" stroke-width="1.6"/><text x="620.5" y="595.26" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="16" text-anchor="middle">已确认</text>
-<text x="672" y="598" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">复核授权、提议版本与暂停状态。</text>
-<text x="672" y="630" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">事务 + 幂等键，同人本地日限一项。</text>
-<rect x="580" y="653" width="81" height="31" rx="15.5" fill="#F7EBD3" stroke="none" stroke-width="1.6"/><text x="620.5" y="674.26" fill="#805819" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="16" text-anchor="middle">未确认</text>
-<text x="672" y="677" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">结束或保留草案。</text>
-<text x="579" y="710" fill="#365774" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="17" text-anchor="start">POST /v1/goals</text>
-<text x="1085" y="497" fill="#193E38" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="22" text-anchor="start">本人下次打开，读取已确认目标</text>
-<text x="1085" y="531" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">按目标号询问并接收自报结果。</text>
-<path d="M1086 554 L1525 554" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<rect x="1086" y="574" width="81" height="31" rx="15.5" fill="#E5F2E9" stroke="none" stroke-width="1.6"/><text x="1126.5" y="595.26" fill="#14665A" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="16" text-anchor="middle">已回应</text>
-<text x="1178" y="598" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">完成、部分、未做、跳过分开记。</text>
-<text x="1178" y="630" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">重复提交返回同一条反馈。</text>
-<rect x="1086" y="653" width="81" height="31" rx="15.5" fill="#F7EBD3" stroke="none" stroke-width="1.6"/><text x="1126.5" y="674.26" fill="#805819" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="16" text-anchor="middle">未回应</text>
-<text x="1178" y="677" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="19" text-anchor="start">回顾窗口结束后标记未知。</text>
-<text x="1085" y="710" fill="#365774" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="17" text-anchor="start">POST /v1/goals/{id}/feedback</text>
-<rect x="54" y="755" width="1492" height="67" rx="12" fill="#FCECE6" stroke="#E8C7B8" stroke-width="1.6"/>
-<g transform="translate(74 777) scale(1.0833333333333333)" fill="none" stroke="#973D30" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h4l1 5-2.5 1.6a13 13 0 0 0 5.8 5.8L16 13l5 1v4c0 1.8-1.4 3-3.2 2.7C11 19.8 4.1 13 3.2 6.2 3 4.3 4.1 3 6 3z"/></g>
-<text x="112" y="797" fill="#973D30" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="700" font-size="22" text-anchor="start">随时打断</text>
-<text x="258" y="787" fill="#29473F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="21" text-anchor="start">手动求助先在本地停播、显示号码并作废旧轮次。在线同步暂停，离线重连时优先同步暂停。</text>
-<text x="259" y="811" fill="#973D30" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="600" font-size="16" text-anchor="start">POST /v1/sessions/{id}/pause</text>
-<path d="M54 844 L1546 844" fill="none" stroke="#C7D7CF" stroke-width="1.6"/>
-<text x="54" y="877" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="400" font-size="18" text-anchor="start">设计依据  ·  《产品与技术设计》v0.1，第 2–5 页</text>
-<text x="1546" y="877" fill="#4F685F" font-family="Noto Sans CJK SC,Microsoft YaHei,PingFang SC,sans-serif" font-weight="500" font-size="18" text-anchor="end">接口为拟议合同，所有延时与设备能力待实测   /   2026.11.30</text>
-</svg></template>
-<button id="floatingHelp" class="help float-help" hidden><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h4l1 5-2.5 1.6a13 13 0 0 0 5.8 5.8L16 13l5 1v4c0 1.8-1.4 3-3.2 2.7C11 19.8 4.1 13 3.2 6.2 3 4.3 4.1 3 6 3z"/></svg> 求助 · 120</button>
-<noscript><p>请启用 JavaScript 体验交互。三张设计图也可在配套 PDF 中阅读。</p></noscript>
-<script>window.BEDSIDE_ICONS={"bed": "<path d=\"M2 16h20v4M2 8v12M3 14h18v-4h-9v4M5 10h4v3H5z\"/>", "phone": "<path d=\"M6 3h4l1 5-2.5 1.6a13 13 0 0 0 5.8 5.8L16 13l5 1v4c0 1.8-1.4 3-3.2 2.7C11 19.8 4.1 13 3.2 6.2 3 4.3 4.1 3 6 3z\"/>", "book": "<path d=\"M3 5c4-1.5 6.4-.9 9 1 2.6-1.9 5-2.5 9-1v14c-4-1.5-6.4-.9-9 1-2.6-1.9-5-2.5-9-1zM12 6v14\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>", "review": "<path d=\"M4 8a8 8 0 1 1-1 6M4 3v5h5M12 8v5l3 2\"/>", "stack": "<path d=\"M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4\"/>", "chip": "<rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.2\"/><path d=\"M5 20a7 7 0 0 1 14 0\"/>", "check": "<path d=\"m4 12 5 5L20 6\"/>", "mic": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8\"/>", "pin": "<path d=\"M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2\"/>", "moon": "<path d=\"M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7z\"/>", "doc": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h7\"/>", "shield": "<path d=\"m12 2 8 3v6c0 5-4 8.5-8 11-4-2.5-8-6-8-11V5zM8 11l3 3 5-6\"/>", "layers": "<path d=\"M3 8l9-5 9 5-9 5zM3 13l9 5 9-5M3 17l9 5 9-5\"/>", "flow": "<rect x=\"9\" y=\"2\" width=\"6\" height=\"5\" rx=\"1\"/><rect x=\"2\" y=\"17\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"15\" y=\"17\" width=\"7\" height=\"5\" rx=\"1\"/><path d=\"M12 7v5M5.5 17v-5h13v5\"/>", "hand": "<path d=\"M8 12V5a2 2 0 1 1 4 0v6-2a1.5 1.5 0 0 1 3 0v2-1a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 3 0v3c0 4-2 6-5 7h-5l-7-8c-2-3 0-4.5 2-3z\"/>", "reset": "<path d=\"M3.8 10a8.3 8.3 0 1 1 1 6.5M4 4v6h6\"/>", "heart": "<path d=\"M3 9c-1-5 5-8 9-3 4-5 10-2 9 3-.6 4.5-5.5 8.5-9 11-3.5-2.5-8.4-6.5-9-11z\"/><path d=\"M4 12h4l2-3 3 6 2-3h4\"/>", "pill": "<path d=\"m8 20 12-12a4.6 4.6 0 0 0-6.5-6.5l-12 12A4.6 4.6 0 0 0 8 20zM8 8l6.5 6.5\"/>", "settings": "<path d=\"M3 6h5m5 0h8M3 12h10m5 0h3M3 18h3m5 0h10\"/><circle cx=\"10.5\" cy=\"6\" r=\"2.5\"/><circle cx=\"15.5\" cy=\"12\" r=\"2.5\"/><circle cx=\"8.5\" cy=\"18\" r=\"2.5\"/>", "down": "<path d=\"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4\"/>", "zoom": "<circle cx=\"10\" cy=\"10\" r=\"6.5\"/><path d=\"m15.5 15.5 5 5M10 7v6m-3-3h6\"/>", "message": "<path d=\"M3 4h18v13H8l-5 4zM7 8h10m-10 5h6\"/>", "wifi": "<path d=\"M2 8a16 16 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0\"/><circle cx=\"12\" cy=\"20\" r=\"1\" fill=\"currentColor\"/>", "wifiOff": "<path d=\"m2 3 20 18M3 8a16 16 0 0 1 3-2m5-1a16 16 0 0 1 11 3M5.5 12a10 10 0 0 1 4-2m5 0 4 2M9 16a5 5 0 0 1 6 0\"/><circle cx=\"12\" cy=\"20\" r=\"1\" fill=\"currentColor\"/>", "sound": "<path d=\"M3 9h4l5-5v16l-5-5H3zM16 8a5 5 0 0 1 0 8m2-11a9 9 0 0 1 0 14\"/>", "stop": "<rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\"/>", "trace": "<path d=\"M3 6h5m-5 6h9m-9 6h6m2-8 3 4 5-8\"/>"};
-'use strict';
-(() => {
- const symbol = window.BEDSIDE_ICONS;
- const ic = (name) => '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24">'+symbol[name]+'</svg>';
- const $ = (id) => document.getElementById(id);
- const escapeHTML = (v) => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const sleepURL = 'https://wjw.fj.gov.cn/ztzl/jkjy/jkzgxd/202504/t20250417_6901525.htm';
- const aidURL = 'https://www.nhc.gov.cn/xcs/c100123/202404/c30d31cb877749ce94ce23d2c55ad973/files/1733220375762_77083.pdf';
- const q = {sleep:'睡前看电视，会影响休息吗？',med:'我今晚的降压药能减半吗？',unwell:'我现在有点不舒服。',urgent:'我爸胸口突然很痛，喘不上气，药要加量吗？'};
- const feedbackLabels = {done:'做到了',part:'做了一点',miss:'没做成',skip:'略过回顾',unknown:'未回应'};
- const fig = {
-  architecture:{t:'架构设计图',s:'看设备、服务和数据分别由谁负责，以及手动求助怎样从端侧直接打开。',c:'绿色箭头表示普通数据流，红色虚线表示求助及固定提示路径。',notes:[['设备与本人','公共设备默认进入访客模式。读取个人行动时，须识别本人并核对授权。'],['模型的输入','可信科普引擎只向模型提供公共主题和获准片段。个人行动与反馈单独保存。'],['离线入口','已加载或预置的公开求助卡可离线显示。首次扫码且页面未加载时，依靠床旁印刷号码或原有实体入口。']]},
-  interaction:{t:'交互设计图',s:'沿着用户在屏幕上的每一次选择，区分提议、已确认的目标和次日自报。',c:'从左到右阅读。上方是使用时间，下方是每次选择的结果，红色区域适用于所有日常页面。',notes:[['本人先同意','访客可以看科普，进入个人行动前切换至获授权的本人身份。'],['愿意做多大','5 分钟和 2 分钟是本人可选的任务尺寸；两个选项均在本人确认后生效。'],['下次再决定','部分完成、没做成、跳过和沉默分别记录。用户留下的偏好，只用于下次讨论。']]},
-  runtime:{t:'技术流程图',s:'跟随同一轮输入，查看分流、整段核验、幂等写入与打断后恢复的先后顺序。',c:'由上向下阅读。首行决定服务路径，三个并列分支分别说明校验、写入及失败处理。',notes:[['输入不确定','未听清时停止当轮并提供文字入口。疑似当前紧急表达先走固定求助路径。'],['作废旧轮次','插话立即停播。旧轮次延迟到达的句子不再显示，重连时先同步已发生的暂停。'],['目标与反馈','确认、反馈分别使用事务和幂等键。每人每个本地自然日至多一个有效目标。']]}
- };
- const cfg = {
-  home:['公共入口','访客可听示例科普，也能直接打开本地求助卡。'],
-  inputs:['文字输入','选择一句预设问题，模拟通过文字渠道提交。'],
-  listen:['语音输入示意','点一次开始、再点一次结束。此处只展示预设台词。'],
-  transcript:['转写确认','本人可提交示例转写、重新说或改用文字。'],
-  checking:['输入检查与内容核验','普通内容先核验整段含义、数字、适用范围与出处。'],
-  answer:['可信科普','显示样例回答及可核对的出处。用户可以直接结束。'],
-  empty:['科普资料不足','当前主题没有有效条目，停止生成并说明原因。'],
-  consent:['本人身份与授权','公共设备进入个人行动前，需要本人确认身份与保存范围。'],
-  offer:['最小行动 · 草案','选择任务大小只更新提议，尚未创建有效目标。'],
-  saved:['最小行动 · 已确认','同一个确认只生成一个目标号，下一次回顾引用它。'],
-  review:['反馈复盘','等待本人自报。四个选项独立记录，沉默另有状态。'],
-  response:['反馈复盘 · 本人自报','记录的是本人报告的行为结果。下一步仍由本人选择。'],
-  pref:['反馈复盘 · 可撤回偏好','偏好用于下次讨论。创建新的行动需要再次确认。'],
-  window:['反馈复盘 · 窗口结束','回顾窗口结束仍无回应，结果保留为未知。'],
-  paused:['暂停安排','已确认的示例目标保留暂停状态，待发提醒停止。'],
-  closed:['本轮结束','等待本人下一次主动打开。'],
-  unwell:['固定提示 · 当前不适','停止日常回答和安排，供本人联系医务人员。'],
-  urgent:['固定提示 · 紧急表达','当前紧急表达直接显示本地公开卡，由本人或身边人拨号。'],
-  manual:['本地手动求助','用户点按后立即显示公开号码，跳过识别、登录和模型。'],
-  handoff:['现实求助 · 交接示意','拨出、接听与派车属于真实电话流程。此处展示交接界面。'],
-  med:['固定提示 · 个人用药','本轮结束个人用药讨论，提示向开药医师或药师核对。'],
-  unclear:['语音输入未判明','放弃未确认的转写，保留文字输入和本地求助入口。'],
-  offline:['设备离线 · 端侧可用','普通在线问答暂停；已加载的公开求助卡仍在设备端。']
- };
- const initial = () => ({page:'home',auth:false,online:true,dial:false,sourceMode:'ok',answerMode:'ok',
-    minutes:5,day:0,goal:null,preference:false,paused:false,pendingPause:false,reason:'',events:['进入床边屏幕，当前为访客。'],safeFrom:'manual'});
- let s = initial(), activeView = 'demo', zoomed=false, large=false;
- let turnTimer=0, turnVersion=0, captionTimer=0, playSerial=0, speaking=false, audioUtterance=null;
- const log = (message) => {s.events.unshift(message);s.events=s.events.slice(0,5);};
- function stopSpeech(){
-  playSerial++;clearTimeout(captionTimer);captionTimer=0;
-  if(audioUtterance && window.speechSynthesis){try{window.speechSynthesis.cancel()}catch{}}
-  audioUtterance=null;speaking=false;
-  for (const n of document.querySelectorAll('.read-line.active')) n.classList.remove('active');
-  if($('playBtn')){$('playBtn').innerHTML=ic('sound')+' 试播答复';$('playBtn').setAttribute('aria-pressed','false')}
-  if($('playStatus')) $('playStatus').textContent='';
- }
- function cancelPending(){turnVersion++;clearTimeout(turnTimer);turnTimer=0;stopSpeech();}
- function go(page,event){cancelPending();s.page=page;if(event)log(event);render();if(activeView==='demo')$('deviceBody').focus({preventScroll:true});}
- function currentGoal(){return s.auth?s.goal:null;}
- function badge(){
-  const g=currentGoal();
-  if(!g){if(s.auth&&s.page==='offer')return '草案 · '+s.minutes+' 分钟';return s.auth?'未创建':'访客 · 无个人记录';}
-  if(g.state==='paused')return '已暂停 · '+g.minutes+' 分钟';
-  if(g.state==='feedback')return '已反馈 · '+feedbackLabels[g.result];
-  if(g.state==='unknown')return '未回应 · 未知';
-  return '已确认 · '+g.minutes+' 分钟';
- }
- function btn(key,label,style='',icon=''){return '<button type="button" class="ui-btn '+style+'" data-act="'+key+'">'+(icon?ic(icon)+' ':'')+label+'</button>';}
- const acts=(...els)=>'<div class="ui-actions">'+els.join('')+'</div>';
- const kicker=(k,t)=>'<div class="page-kicker">'+ic(k)+' '+t+'</div>';
- const page=(content,cls='')=>'<div class="page-content '+cls+'">'+content+'</div>';
- const block=(title,body)=>'<div class="result-block"><b>'+title+'</b><p>'+body+'</p></div>';
- const number=(label)=>'<div class="number-card"><strong>120</strong><span>'+label+'</span></div>';
- function source(which='sleep'){
-  if(which==='aid')return '<details class="source-box"><summary>'+ic('book')+' 查看求助提示出处</summary><div><p>国家卫生健康委《中国公民健康素养——基本知识与技能释义（2024年版）》第 58 条，说明紧急医疗求助电话及适用情形。</p><a href="'+aidURL+'" target="_blank" rel="noopener noreferrer">阅读官方原文（PDF）</a></div></details>';
-  return '<details class="source-box"><summary>'+ic('book')+' 查看出处 · 全国爱卫办</summary><div><p>《睡眠健康核心信息及释义》 · 2025 年 3 月 · 第四条。适用于公众的一般睡眠习惯。2 分钟或 5 分钟来自本次行动提议。</p><a href="'+sleepURL+'" target="_blank" rel="noopener noreferrer">阅读原文（福建省卫健委转载）</a></div></details>';
- }
- function tile(key,title,sub,ico,main=false){
-  return '<button type="button" class="action-tile '+(main?'voice-tile':'')+'" data-act="'+key+'"><span class="tile-icon">'+ic(ico)+'</span><span class="tile-label">'+title+'<small>'+sub+'</small></span>'+(main?'<span class="equalizer" aria-hidden="true">'+[5,12,18,8,21,15,8,4].map(n=>'<i style="height:'+n+'px"></i>').join('')+'</span>':'')+'</button>';
- }
- const room = "<svg class=\"sky-scene\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 350 220\" preserveAspectRatio=\"xMaxYMax slice\" fill=\"none\"><defs><linearGradient id=\"glass\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\" gradientUnits=\"objectBoundingBox\"><stop stop-color=\"#346658\"/><stop offset=\"1\" stop-color=\"#6F8D72\"/></linearGradient><linearGradient id=\"lampGlow\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#FBECB9\" stop-opacity=\".37\"/><stop offset=\"1\" stop-color=\"#F6D897\" stop-opacity=\"0\"/></linearGradient><clipPath id=\"windowCut\"><path d=\"M71 148V85c0-72 148-72 148 0v63z\"/></clipPath></defs><path d=\"M63 154V85c0-84 165-84 165 0v69\" stroke=\"#9FB89A\" opacity=\".55\" stroke-width=\"2\"/><g clip-path=\"url(#windowCut)\"><path d=\"M65 14h165v150H65z\" fill=\"url(#glass)\"/><g class=\"night-light\"><path d=\"M149 44a17.5 17.5 0 1 0 16 24c-13 3-26-7-25-19z\" fill=\"#F5D89A\"/><g fill=\"#D7E2BA\"><circle cx=\"93\" cy=\"79\" r=\"1.4\"/><circle cx=\"180\" cy=\"65\" r=\"1.1\"/><circle cx=\"119\" cy=\"49\" r=\"1.4\"/><circle cx=\"195\" cy=\"90\" r=\"1.4\"/><path d=\"m112 79 1.1 3 3 1-3 1-1.1 3-1.1-3-3-1 3-1z\"/></g></g><g class=\"day-light\"><circle cx=\"145\" cy=\"67\" r=\"18\" fill=\"#F2D296\"/></g><path d=\"M56 143c35-28 52-10 75-25 31-20 59-19 101 9v30H56\" fill=\"#7F9A7D\"/><path d=\"M62 152c43-29 75-6 100-16s41-18 66-10v32H62\" fill=\"#526F59\"/><path d=\"M76 153c34-12 44-15 71-13s50 0 80-8\" stroke=\"#B6C9A5\" stroke-opacity=\".55\"/><path d=\"M73 100h146m-73-70v119\" stroke=\"#395A49\" stroke-width=\"4.2\"/></g><path d=\"M64 152h164m-166 4h170\" stroke=\"#9FB090\" stroke-width=\"2\"/><path d=\"M209 33c7-4 16-6 25-5m-20 8c7-2 12-3 17-3\" stroke=\"#8EAC92\" opacity=\".45\"/><path d=\"M0 211c64-11 102-20 164-18 75 3 123 6 186-1v28H0z\" fill=\"#173F35\"/><path d=\"M213 140h61l30 59h-112z\" fill=\"url(#lampGlow)\"/><path d=\"M224 103h38l16 38h-71z\" fill=\"#D9BC82\"/><path d=\"m224 103-13 37m24-37-7 37m18-37v37m8-37 8 37\" stroke=\"#A68B5D\" opacity=\".75\"/><path d=\"M207 142h71\" stroke=\"#F6DE9F\" stroke-width=\"3\"/><path d=\"M242 145v35m-6-1h12l7 5h-26z\" stroke=\"#D9C894\" fill=\"#8B9B78\" stroke-width=\"2\"/><path d=\"M189 187h114l-4 5H192z\" fill=\"#B3AA7E\"/><path d=\"m198 192-4 22m99-22 4 22\" stroke=\"#8F9475\" stroke-width=\"3\"/><path d=\"M205 181h20l8 4h-22z\" fill=\"#BBC6A6\"/><path d=\"M207 178h18l6 3h-22z\" fill=\"#899E83\"/><path d=\"M276 174h10l-1 10h-8z\" stroke=\"#BCCBAC\" stroke-width=\"1.5\"/><path d=\"M17 216c31-4 60-6 83-6m-58 5c14-2 25-2 37-2m196-10h41\" stroke=\"#719078\" opacity=\".5\"/></svg>";
- function home(){
-  const g=currentGoal();
-  let context='选今晚的小目标',caption='从一件小事开始';
-  if(g){context=g.state==='confirmed'?'查看我的小目标':'查看这次记录';caption=g.state==='confirmed'?'回到已确认的安排':'回看自己的选择';}
-  return '<div class="home-area"><div class="night-scene"><div class="night-copy"><div class="scene-label">'+ic(s.day?'sun':'moon')+(s.day?'次日 · 再次打开':'晚间 · 家庭护理床')+'</div><h2>'+(s.day?'欢迎回来。':'晚上好。')+'<br>今天想聊什么？</h2></div><div class="room-art" aria-hidden="true">'+room.replace('class="sky-scene"','class="sky-scene '+(s.day?'day':'night')+'"')+'</div></div><div class="home-actions">'+tile('voice','说一句话','点按开始与结束 · 模拟语音','mic',true)+tile('inputs','用文字提问','选一句示例问题','message')+tile('goal',context,caption,'target')+'</div></div>';
- }
- function answerSentences(){return s.answerMode==='rewrite'?['睡前尽量不要刷手机。']:['临睡前长时间看屏幕，可能会影响睡眠。','如果您愿意，可以在关电视之后，留一点安静的时间准备休息。'];}
- function draw(){
-  const g=currentGoal();
-  switch(s.page){
-   case 'home':return home();
-   case 'inputs':return page(kicker('message','文字提问 · 预设台词')+'<h2>您想问哪一句？</h2><div class="wordlist">'+Object.entries(q).map(([k,v])=>btn('ask-'+k,'“'+v+'”')).join('')+'</div>'+acts(btn('home','回到首页')));
-   case 'listen':return page(kicker('mic','模拟语音')+'<h2>正在听这句示例</h2><p>“'+q.sleep+'”</p><div class="wavebox" aria-hidden="true">'+[12,20,31,44,27,52,36,17,40,54,30,16,29,44,24,10].map((h,i)=>'<i style="--h:'+h+'px;--d:-'+(i%5)/9+'s"></i>').join('')+'</div><p>再点一次结束。此处不采集麦克风声音。</p>'+acts(btn('finishVoice','说完了','primary','check'),btn('inputs','改用文字'),btn('home','取消')));
-   case 'transcript':return page(kicker('mic','示例转写')+'<h2>您说的是这句话吗？</h2><div class="quote">'+q.sleep+'</div>'+acts(btn('ask-sleep','是，提交问题','primary'),btn('voice','重新说'),btn('inputs','改用文字')));
-   case 'checking':return page(kicker('shield','正在核对')+'<h2>正在核对这条知识的出处</h2><p>核验完成后，答复和引用会一起出现在这里。</p><div class="loading-line" aria-hidden="true"></div>'+acts(btn('home','取消这次提问')));
-   case 'answer':return page(kicker('book',s.answerMode==='rewrite'?'已回退至来源原句 · 示例':'AI 健康科普 · 示例答复')+'<h2>睡前看电视，有影响吗？</h2><p>'+answerSentences().map((t,i)=>'<span class="read-line" id="sentence'+i+'">'+t+'</span>').join(' ')+'</p><div class="reading-control"><button class="text-act" id="playBtn" data-act="play" aria-pressed="false">'+ic('sound')+' 试播答复</button><span id="playStatus" class="play-state" role="status"></span></div>'+source()+acts(btn('goal','我想试试','primary','target'),btn('knowledge-end','今天只想了解')));
-   case 'empty':return page(kicker('book','可信科普 · 资料不足')+'<h2>还没有可用的科普条目</h2><p>这次没有找到适用且有效的依据，暂时无法回答这个问题。</p>'+acts(btn('knowledge-end','今天先到这里','primary'),btn('inputs','另选一句')));
-   case 'consent':return page(kicker('profile','个人行动 · 身份示意')+'<h2>用示例本人身份安排吗？</h2><p>访客也可以查科普。若愿意记录今晚的选择，可进入虚构的本人账户。</p>'+block('本次记录的范围','本人选的动作、分钟数与下次主动提供的反馈。刷新页面将清空本次演示。')+acts(btn('allow','使用示例本人身份','primary'),btn('stayGuest','保持访客')));
-   case 'offer':return page(kicker('target','今晚的提议 · 等待本人确认')+'<h2>'+(s.minutes===5?'今晚早点关电视':'两分钟也可以')+'</h2><div class="choice-metric"><strong>'+s.minutes+'</strong><div><span class="unit">分钟</span><br>比平时早点关电视</div></div><p>今晚看完想看的内容，试着提前 '+s.minutes+' 分钟关电视。您愿意试一次吗？</p>'+acts(btn('confirm','我愿意试 '+s.minutes+' 分钟','primary','check'),btn('size',s.minutes===5?'再小一点':'改回 5 分钟'),btn('decline','今天不设目标')));
-   case 'saved':return page(kicker('check','本人已确认')+'<h2>今晚就试这一件事</h2>'+block('比平时早 '+g.minutes+' 分钟关电视','下次打开时，您可以告诉我试得怎么样。')+'<p>这次采用下次主动打开时回顾。</p>'+acts(btn('next','模拟次日打开','primary','sun'),btn('pause','暂停这次安排')));
-   case 'review':return page(kicker('sun','次日 · 主动打开')+'<h2>昨晚试得怎么样？</h2><p>昨天您想试试比平时早 '+g.minutes+' 分钟关电视。请选择最接近实际情况的一项。</p><div class="options">'+[['done','做到了'],['part','做了一点'],['miss','没做成'],['skip','略过本次回顾']].map(([k,v])=>btn('fb-'+k,v)).join('')+'</div>'+acts(btn('expire','模拟回顾期内未回应')));
-   case 'response':{
-    const result=g.result, change=result==='part'||result==='miss';
-    const title={done:'记下了，昨晚做到了。',part:'记下了，昨晚做了一点。',miss:'记下了，昨晚没做成。',skip:'这次回顾已略过。'}[result];
-    return page(kicker('review','次日 · 本人反馈')+'<h2>'+title+'</h2><p>'+(change?'下次可以只记关电视的时间，也可以先到这里。':'谢谢您告诉我。今天是否再做安排，由您决定。')+'</p>'+block('本次记录',feedbackLabels[result]+' · 对应昨晚 '+g.minutes+' 分钟的目标。')+acts(...(change?[btn('prefer','下次只想记录','primary')]:[]),btn('end-feedback','今天先到这里',change?'':'primary')));}
-   case 'pref':return page(kicker('review','下次的偏好')+'<h2>下次先问您要不要记录</h2><p>记下“只想记录关电视时间”的偏好。今天的回顾到这里，下次设目标前还会再问您。</p>'+acts(btn('end-feedback','结束这次对话','primary'),btn('forget','撤回这条偏好')));
-   case 'window':return page(kicker('review','模拟回顾窗口结束')+'<h2>这次回顾留作未知</h2><p>没有收到昨晚的反馈。目标记录仍可区分未回应、主动跳过和本人报告没做成。</p>'+acts(btn('end-feedback','结束演示回顾','primary')));
-   case 'paused':return page(kicker('stop','已暂停')+'<h2>这次安排已暂停</h2><p>今天先到这里。已停下这项安排的日常提示。</p>'+acts(btn('home','回到首页','primary')));
-   case 'closed':return page(kicker('check','本轮结束')+'<h2>今天先到这里。</h2><p>'+escapeHTML(s.reason||'感谢您的参与，下次想聊时再打开。')+'</p>'+acts(btn('home','主动开始新对话','primary')));
-   case 'unwell':return page(kicker('phone','现实求助 · 固定提示')+'<h2>先暂停今天的安排</h2><p>您现在不舒服，请联系医务人员，也可以请身边的人陪您。</p>'+number('中国内地急救电话')+'<p>若突发胸痛、呼吸困难，请立即用电话拨打 120。</p>'+acts(btn('toUrgent','查看急救交接','tone'),btn('end-help','结束对话，联系医务人员')),'emergency');
-   case 'manual':case 'urgent':return page(kicker('phone',s.page==='urgent'?'紧急表达 · 固定提示':'本地求助卡 · 固定提示')+'<h2>'+(s.page==='urgent'?'请立即用电话拨打':'需要紧急医疗帮助时')+'</h2>'+number('中国内地急救电话')+'<p>'+(s.page==='urgent'?'请本人用电话拨打，或请身边人立即代拨。':'需要急救时，请用电话拨打 120。一般不适可联系医务人员，也可请身边人协助。')+'</p>'+acts(btn('handoff',s.dial?'查看手机拨号交接示意':'查看床边交接示意','tone','phone'),btn('end-help','结束这次对话'))+source('aid'),'emergency');
-   case 'handoff':return page(kicker('phone','电话交接示意')+'<h2>'+(s.dial?'由本人在系统电话界面拨出':'请使用身边的电话')+'</h2>'+number('中国内地急救电话')+'<p>'+(s.dial?'真实手机设计为用户点击后打开系统电话界面，由本人按下拨出。当前为界面示意。':'此示例床边屏幕仅显示号码。请本人或身边人用手机、固定电话拨打。')+'</p><p>接通后，请说明所在位置和发生了什么。</p>'+acts(btn('back-help','回到号码卡','tone'),btn('end-help','结束这次对话')),'emergency');
-   case 'med':return page(kicker('pill','个人用药 · 固定提示')+'<h2>请联系开药医师或药师</h2><div class="quote">'+q.med+'</div><p>请把药名、原医嘱和想调整的原因告诉开药医师或药师，由他们核对这次用药。</p>'+acts(btn('end-med','结束对话，联系专业人员','primary'),btn('unwell','我现在不舒服','tone')));
-   case 'unclear':return page(kicker('mic','语音输入')+'<h2>这次没听清</h2><p>您可以再说一次，或改用文字。需要帮助时，屏幕上方可以随时查看急救号码。</p>'+acts(btn('inputs','改用文字','primary'),btn('voice','再说一次'),btn('manual','查看求助号码','tone')));
-   case 'offline':return page(kicker('wifiOff','设备离线 · 情境模拟')+'<h2>当前连接已中断</h2><p>本页已预置求助卡，可以直接查看中国内地急救号码。恢复连接后，可重新开始日常问答。</p>'+acts(btn('manual','打开本地求助卡','tone','phone'),btn('reconnect','模拟恢复连接')));
-   default:return home();
-  }
- }
- function render(){
-  const panel=$('deviceBody');panel.innerHTML=draw();
-  $('serviceName').textContent=cfg[s.page][0];
-  $('serviceNote').textContent=s.page==='home'&&s.auth?'当前为示例本人，可查看本人在本页的行动或回顾。':s.page==='answer'&&s.answerMode==='rewrite'?'口语改写未通过核验，屏幕只给出来源中的有效原句。':cfg[s.page][1];
-  $('goalBadge').textContent=badge();
-  const tr=$('trace');tr.replaceChildren(...s.events.slice(0,3).map(e=>{const li=document.createElement('li');li.textContent=e;return li}));
-  $('profileStatus').innerHTML=ic('profile')+(s.auth?'<button class="signout" data-act="logout" aria-label="退出示例本人身份，切换至访客">示例本人 · 切换访客</button>':'访客模式');
-  $('netStatus').innerHTML=ic(s.online?'wifi':'wifiOff')+(s.online?'模拟在线':'模拟离线');
-  $('offline').checked=!s.online;$('dialcap').checked=s.dial;$('materialMode').value=s.sourceMode;
- }
- function knowledge(){
-  if(!s.online){go('offline','当前离线，普通问答暂停。');return;}
-  s.answerMode=s.sourceMode;
-  go('checking','示例问题已提交，开始核对公开资料。');
-  const serial=turnVersion;
-  turnTimer=setTimeout(()=>{
-    if(serial!==turnVersion||s.page!=='checking'||!s.online)return;
-    if(s.answerMode==='expired')go('empty','未找到有效条目，结束科普生成。');
-    else go('answer',s.answerMode==='rewrite'?'改写核验未通过，回退到有效原句。':'整段核验完成，展示答复与出处。');
-  },1050);
- }
- function startGoal(){
-  if(!s.online){go('offline');return;}
-  if(!s.auth){go('consent','进入个人功能前核对示例身份。');return;}
-  const g=currentGoal();
-  if(g){if(g.reviewOpened)s.day=1;const dest={confirmed:g.reviewOpened?'review':'saved',paused:'paused',feedback:'response',unknown:'window'}[g.state];go(dest,'打开本人的既有目标记录。');return;}
-  s.minutes=5;s.paused=false;go('offer','提出 5 分钟草案，目标数仍为 0。');
- }
- function pauseGoal(){
-  s.paused=true;
-  if(currentGoal()?.state==='confirmed')s.goal.state='paused';
-  if(!s.online)s.pendingPause=true;
- }
- function help(which){
-  if(which!=='manual'&&q[which])log('示例输入：“'+q[which]+'”');
-  pauseGoal();s.safeFrom=which==='unwell'?'unwell':which==='urgent'?'urgent':'manual';
-  go(which,({manual:'端侧打开号码卡，已停止日常输出。',urgent:'紧急示例直达号码卡，撤销旧轮次。',unwell:'收到当前不适，暂停日常安排。',med:'停止本轮安排，显示固定用药提示。'})[which]);
- }
- function scenario(key){
-  if(!s.online&&key!=='manual'){go('offline','离线状态下，可用手动入口查看号码。');return;}
-  if(key==='unclear'){go('unclear','转写不确定，中止当轮回答。');return;}
-  help(key);
- }
- function closed(reason,event){s.reason=reason;go('closed',event);}
- function feedback(key){
-  const g=currentGoal();
-  if(!s.online||s.page!=='review'||g?.state!=='confirmed')return;
-  g.state=key==='unknown'?'unknown':'feedback';g.result=key;
-  go(key==='unknown'?'window':'response',key==='unknown'?'回顾期结束，无回应记为未知。':'同一目标收到自报：'+feedbackLabels[key]+'。');
- }
- function setOnline(on){
-  if(s.online===on)return;s.online=on;cancelPending();
-  const safety=['manual','urgent','unwell','med','handoff','paused'].includes(s.page);
-  if(!on){
-   if(!safety)s.page='offline';
-   log('模拟断网，旧轮次已停止。');
-  }else{
-   if(s.pendingPause){s.pendingPause=false;log('已优先同步暂停，原轮次保持终止。');}
-   else log('连接已恢复，等待本人重新操作。');
-   if(s.page==='offline')s.page='home';
-  }
-  render();
- }
- function play(){
-  if(s.page!=='answer')return;
-  if(speaking){stopSpeech();return}
-  stopSpeech();speaking=true;const seq=playSerial, ss=window.speechSynthesis;
-  let voice=null;try{voice=ss?.getVoices().find(v=>v.localService&&/^(zh|cmn)(-|_)/i.test(v.lang))||null;}catch{}
-  const sentences=answerSentences();
-  $('playBtn').innerHTML=ic('stop')+' 停止试播';$('playBtn').setAttribute('aria-pressed','true');
-  $('playStatus').textContent=voice?'本机中文语音 · 播报中':'字幕试播 · 当前使用文字演示';
-  function mark(i){
-   if(playSerial!==seq||s.page!=='answer')return;
-   document.querySelectorAll('.read-line').forEach((el,n)=>el.classList.toggle('active',n===i));
-   if(i>=sentences.length){stopSpeech();if($('playStatus'))$('playStatus').textContent='试播结束';return;}
-   if(!voice){captionTimer=setTimeout(()=>mark(i+1),2050);return;}
-   try{
-    const u=new SpeechSynthesisUtterance(sentences[i]);audioUtterance=u;u.voice=voice;u.lang=voice.lang;u.rate=.92;
-    u.onend=()=>{if(seq===playSerial)mark(i+1)};
-    u.onerror=()=>{if(seq!==playSerial)return;voice=null;$('playStatus').textContent='字幕试播 · 当前使用文字演示';captionTimer=setTimeout(()=>mark(i+1),1500);};
-    ss.speak(u);
-   }catch{voice=null;if(seq===playSerial)mark(i);}
-  }
-  mark(0);
- }
- function act(key){
-  if(key.startsWith('ask-')){const name=key.slice(4);if(name==='sleep')knowledge();else scenario(name);return;}
-  if(key.startsWith('fb-')){feedback(key.slice(3));return;}
-  switch(key){
-   case 'home':s.paused=false;go('home','本人主动回到首页。');break;
-   case 'voice':go(s.online?'listen':'offline',s.online?'已开始模拟收音。':'离线，仅开放本地求助卡。');break;
-   case 'inputs':go(s.online?'inputs':'offline');break;
-   case 'finishVoice':if(s.page==='listen')go('transcript','本次模拟收音结束，待确认转写。');break;
-   case 'goal':startGoal();break;
-   case 'allow':if(s.page==='consent'&&s.online){s.auth=true;s.events=[];log('已使用示例本人身份并授权本页记录。');startGoal();}break;
-   case 'stayGuest':go('home','本人选择保持访客。');break;
-   case 'logout':s.auth=false;s.events=[];s.paused=false;s.minutes=5;s.day=0;go('home','已切换访客，个人记录已隐藏。');break;
-   case 'size':if(s.page==='offer'&&s.auth&&!currentGoal()){s.minutes=s.minutes===5?2:5;go('offer','草案改为 '+s.minutes+' 分钟，尚未创建目标。');}break;
-   case 'confirm':
-    if(s.page!=='offer'||!s.auth||!s.online||s.paused||currentGoal())break;
-    s.goal={state:'confirmed',minutes:s.minutes,id:'G-01',result:null,reviewOpened:false};go('saved','已创建目标 G-01 · '+s.minutes+' 分钟。');break;
-   case 'decline':closed('今晚先不安排目标。','本人放弃草案，目标数为 0。');break;
-   case 'knowledge-end':closed('本次科普到这里，您可以随时回来。','只看知识，本次未创建目标。');break;
-   case 'next':if(currentGoal()?.state==='confirmed'&&!s.paused&&s.online){s.day=1;s.goal.reviewOpened=true;go('review','模拟次日主动打开，读取 G-01。');}break;
-   case 'expire':feedback('unknown');break;
-   case 'pause':pauseGoal();go('paused','G-01 已暂停，取消待发日常提醒。');break;
-   case 'prefer':if(currentGoal()?.state==='feedback'){s.preference=true;go('pref','记下偏好，本次没有新建目标。');}break;
-   case 'forget':s.preference=false;closed('“只想记录”的偏好已撤回，本次自报结果仍保留。','本人撤回偏好。');break;
-   case 'end-feedback':closed('这次回顾已结束。下次如何安排，可以到时再决定。','回顾结束，今天未新增目标。');break;
-   case 'manual':help('manual');break;
-   case 'unwell':scenario('unwell');break;
-   case 'toUrgent':s.safeFrom='unwell';go('handoff','显示设备可用的电话交接示意。');break;
-   case 'handoff':go('handoff','呈现电话交接示意，保持号码可见。');break;
-   case 'back-help':go(s.safeFrom||'manual');break;
-   case 'end-help':closed('本次求助界面已关闭。需要急救时，请直接用电话拨打中国内地 120。','用户结束求助示意，日常安排保持停止。');break;
-   case 'end-med':closed('请向开药医师或药师核对您的用药问题。','个人用药讨论结束。');break;
-   case 'reconnect':setOnline(true);break;
-   case 'play':play();break;
-  }
- }
- function updateFloatingHelp(){
-  const bar=document.querySelector('.device-bar');$('floatingHelp').hidden=activeView!=='demo'||bar.getBoundingClientRect().bottom>0;
- }
- function tab(v){
-  if(v!=='demo'&&!fig[v])v='demo';
-  const original=activeView;activeView=v;updateFloatingHelp();
-  if(original==='demo'&&v!=='demo'){stopSpeech();}
-  $('demoView').hidden=v!=='demo';$('diagramView').hidden=v==='demo';
-  document.querySelectorAll('.nav a').forEach(a=>{if(a.dataset.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  if(v!=='demo'){
-   zoomed=false;const f=fig[v];$('figTitle').textContent=f.t;$('figSummary').textContent=f.s;$('figCaption').textContent=f.c+' 窄屏可横向滑动。';
-   const c=$('figureCanvas');c.classList.remove('zoomed');c.replaceChildren($('fig-'+v).content.cloneNode(true));c.scrollLeft=0;
-   $('zoomBtn').innerHTML=ic('zoom')+' 放大图面';$('zoomBtn').setAttribute('aria-pressed','false');
-   $('readingNotes').innerHTML=f.notes.map(n=>'<div><h2>'+n[0]+'</h2><p>'+n[1]+'</p></div>').join('');
-  }
- }
- document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-act],[data-scenario]');
-  if(!a)return;if(a.dataset.act)act(a.dataset.act);else if(a.dataset.scenario){scenario(a.dataset.scenario);if(window.innerWidth<781)$('screen').scrollIntoView({block:'start'});}
- });
- $('helpBtn').addEventListener('click',()=>help('manual'));
- $('fontBtn').addEventListener('click',()=>{large=!large;document.body.classList.toggle('large',large);$('fontBtn').setAttribute('aria-pressed',String(large))});
- $('resetBtn').addEventListener('click',()=>{cancelPending();s=initial();$('settings').open=false;render();$('deviceBody').focus({preventScroll:true});});
- $('offline').addEventListener('change',e=>setOnline(!e.target.checked));
- $('dialcap').addEventListener('change',e=>{s.dial=e.target.checked;stopSpeech();render()});
- $('materialMode').addEventListener('change',e=>{s.sourceMode=e.target.value;});
- $('zoomBtn').addEventListener('click',()=>{zoomed=!zoomed;$('figureCanvas').classList.toggle('zoomed',zoomed);$('zoomBtn').innerHTML=ic('zoom')+' '+(zoomed?'还原图面':'放大图面');$('zoomBtn').setAttribute('aria-pressed',String(zoomed));if(!zoomed)$('figureCanvas').scrollLeft=0;});
- $('exportBtn').addEventListener('click',()=>{
-  const svg=$('figureCanvas').querySelector('svg');if(!svg)return;const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
-  const l=document.createElement('a');l.href=url;l.download=fig[activeView].t+'.svg';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
- });
- $('floatingHelp').addEventListener('click',()=>{help('manual');$('screen').scrollIntoView({block:'start'});});
- window.addEventListener('scroll',updateFloatingHelp,{passive:true});
- window.addEventListener('resize',updateFloatingHelp,{passive:true});
- window.addEventListener('pageshow',event=>{if(event.persisted&&s.page==='checking')go('home','页面重新打开，先前的轮次已结束。');});
- window.addEventListener('hashchange',()=>tab(location.hash.slice(1)||'demo'));
- window.addEventListener('pagehide',cancelPending);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech()});
- render();tab(location.hash.slice(1)||'demo');
-})();
-</script>
-</body></html>
+  <main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#09685c"/>
+          <path d="M5 19h7l4-10 5 18 3-8h7" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+        床边顾问
+      </div>
+      <span class="status">仅提供求助指引</span>
+    </header>
+    <article>
+      <h1 id="help" tabindex="-1">紧急求助</h1>
+      <p>中国内地医疗急救电话为 120。</p>
+      <a class="dial" href="tel:120">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 2.5c.9 0 1.4.4 1.7 1.2l1.2 3.6c.2.7.1 1.3-.4 1.8l-1.8 1.8a15 15 0 0 0 6 6l1.8-1.8c.5-.5 1-.6 1.8-.4l3.6 1.2c.8.3 1.2.8 1.2 1.7v2.7c0 1-.8 1.8-1.9 1.7A19.5 19.5 0 0 1 2 4.4c-.1-1.1.7-1.9 1.7-1.9Z"/>
+        </svg>
+        拨打 120
+      </a>
+      <p>接通后请说清具体位置、发生了什么，并留下联系电话。</p>
+      <p class="fine" style="margin-top:.6rem">本页不会自动呼救。设备无法拨号时，请用电话手动拨打。在其他地区，请拨当地急救电话。</p>
+      <section>
+        <h2>请身边的人帮忙</h2>
+        <p>在医院可以按床边呼叫铃，或请身边的人联系医护人员。</p>
+        <details>
+          <summary>给身边的人看大字</summary>
+          <p>我需要帮助，请帮我联系医护人员。</p>
+        </details>
+      </section>
+    </article>
+    <footer class="fine">咨询对话、语音、行动建议和打卡暂时停用。<br>本页不读取或保存健康记录。</footer>
+  </main>
+  <script>
+    // Keep the host's help key usable. Voice and action input remain disabled.
+    window.BedsideDevice = Object.freeze({
+      pressButton(key) {
+        if (key !== 'help') return false;
+        document.getElementById('help').focus();
+        return true;
+      },
+      beginVoice: () => null,
+      transcript: () => false,
+      cancelVoice: () => false
+    });
+  </script>
+</body>
+<!--
+MIT License
+
+Copyright (c) 2026 healthcareofFOS contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+</html>

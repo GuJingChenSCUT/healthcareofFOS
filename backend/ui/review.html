@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>床边顾问 · 就做这一件</title>
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#154f41"/><g fill="none" stroke="#ffe2a3" stroke-linecap="round" stroke-width="2.1"><path d="M8 26h24M12 31h16M11 22a9 9 0 0 1 18 0M20 6v3M8 11l2 2m22-2-2 2"/></g></svg>床边顾问</div>
+  <button class="alert" id="sos" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M6 12h12"/></svg>紧急求助</button>
+</header>
+<section id="help" class="panel" hidden>
+<h2 tabindex="-1" id="urgent">紧急求助</h2>
+<p>在中国内地如需医疗急救，请拨打 120。在其他地区，请拨当地急救电话。</p>
+<a class="alert" href="tel:120">拨打 120</a>
+<p>在医院可按床边呼叫铃。也可以请身边的人联系医护人员。</p>
+<p class="note">不会自动拨号或通知他人。设备无法拨号时，请用电话手动拨打。</p>
+<details><summary>给身边的人看大字</summary><p>我需要帮助，请帮我联系医护人员。</p></details>
+</section>
+<p id="status" role="status" aria-live="polite">等待授权。未连接时仅提供求助。</p>
+<div id="app"></div>
+<noscript><p>无法启动交互。请用电话联系当地急救服务，或请身边的人帮忙。在中国内地，医疗急救电话为 120。</p></noscript>
+</main>
+<script>/*__APP__*/</script>
+</body>
+</html>

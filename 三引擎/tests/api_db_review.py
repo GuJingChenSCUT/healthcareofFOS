@@ -15,7 +15,8 @@ from unittest.mock import patch
 import httpx
 
 from .. import records
-from ..app import app, lifespan
+from .._reference import app, lifespan
+from backend._offline_fixture import in_process
 from ..intelligence import model_router
 from ..rules import ROOT
 from . import flows
@@ -178,7 +179,7 @@ async def main():
         (scratch/rel).parent.mkdir(parents=True)
         shutil.copyfile(ROOT/rel, scratch/rel)
         stack.enter_context(patch.object(flows,"ROOT",scratch))
-        async with lifespan(app), httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test") as client:
+        async with lifespan(app), httpx.AsyncClient(transport=httpx.ASGITransport(app=in_process(app)),base_url="http://test") as client:
             await flows.check(client)
             print(json.dumps(await probe(client, db_file), ensure_ascii=False, indent=2))
 

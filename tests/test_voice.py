@@ -5,7 +5,8 @@ from unittest.mock import patch
 
 import httpx
 
-from backend.app import app
+from backend._dev_reference import app
+from backend._offline_fixture import in_process
 from backend import voice
 
 
@@ -22,7 +23,7 @@ def recording(seconds=1, silent=False):
 class VoiceTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.client = await self.enterAsyncContext(httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test",
+            transport=httpx.ASGITransport(app=in_process(app)), base_url="http://test",
             headers={"Content-Type": "application/octet-stream"}))
         self.config = "/bedside/prototype/voice-config.js"
         self.url = "/api/voice/transcribe"

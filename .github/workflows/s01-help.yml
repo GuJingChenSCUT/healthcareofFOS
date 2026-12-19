@@ -1,0 +1,66 @@
+name: S01 help-only checks
+
+on:
+  push:
+    branches: [codex/s01-help-only-35b1f805]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      BEDSIDE_AI: "0"
+      BEDSIDE_ASR: "0"
+      BEDSIDE_POLISH: "0"
+      S01_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check approved base and scope
+        run: |
+          base=35b1f8051cdeae9e3cfd3265e1ae2a688157d1fd
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --check "$base" HEAD
+          git diff --name-only --no-renames "$base" HEAD | tee "$RUNNER_TEMP/paths"
+          if grep -Ev '^(README\.md|deploy/(README\.md|bedside_demo\.py|offline\.py)|docs/(one-thing/)?index\.html|tests/(s01-help\.cjs|test_s01_help\.py)|\.github/workflows/s01-help\.yml)$' "$RUNNER_TEMP/paths"; then
+            echo "::error::Change exceeds approved S01 scope"
+            exit 1
+          fi
+          if [ "$(git rev-parse refs/remotes/origin/main)" != "$base" ]; then
+            echo "::error::The main branch changed. Review the new base before integration."
+            exit 1
+          fi
+      - name: Verify the checked-in files and rebuild both exports
+        run: |
+          python3 -B -m unittest discover -s tests -p 'test_s01*.py' -v
+          python3 -B -m deploy.offline
+          python3 -B -m deploy.bedside_demo
+          git diff --exit-code
+          sha256sum docs/index.html docs/one-thing/index.html output/*.html
+      - name: Run the original Node tests
+        run: node --test tests/bedside-*.test.cjs
+      - name: Run the browser checks with Chrome
+        run: |
+          mkdir "$RUNNER_TEMP/s01"
+          (
+            cd "$RUNNER_TEMP/s01"
+            npm pack --silent --ignore-scripts playwright-core@1.62.1
+            file=playwright-core-1.62.1.tgz
+            test "$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" = "wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw=="
+            npm install --no-audit --no-fund --ignore-scripts "./$file"
+          )
+          NODE_PATH="$RUNNER_TEMP/s01/node_modules" node tests/s01-help.cjs
+      - name: Run all Python tests with temporary storage
+        run: |
+          python3 -m venv "$RUNNER_TEMP/s01-python"
+          py="$RUNNER_TEMP/s01-python/bin/python"
+          "$py" -m pip install --only-binary=:all: -r requirements.txt pytest==9.2.0
+          BEDSIDE_SLEEP_DB="$RUNNER_TEMP/test.sqlite3" "$py" -B -m pytest tests -q -p no:cacheprovider
+          git diff --exit-code

@@ -1,6 +1,7 @@
 """按本轮和最近对话作答，逐句核对医学依据以及患者自述。"""
 
 import json
+import unicodedata
 import re
 from dataclasses import asdict
 from pathlib import Path
@@ -140,10 +141,11 @@ def caution(text: str):
 
 
 def emergency_now(question: str) -> bool:
+    question = re.sub(r"[\u200b-\u200f\ufeff]", "", unicodedata.normalize("NFKC", question))
     condition = RULES["combined"]
     at_risk = re.search(condition["context"], question)
     for part in re.split(RULES["split"], re.sub(r"[^\S\n]+", "", question)):
-        if re.search(RULES["ignore"], part):
+        if re.search(RULES["ignore"], part) and not re.search(RULES["current"], part):
             continue
         if re.search(RULES["indirect"], part) and not re.search(RULES["current"], part):
             continue
@@ -236,7 +238,9 @@ def safe_text(text: str) -> str:
     return text.strip()
 
 
-@router.post("/api/chat")
+from .contracts import ChatResult
+
+@router.post("/api/chat",response_model=ChatResult,response_model_exclude_unset=True)
 async def chat(body: ChatRequest, request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     if emergency_now(body.question):

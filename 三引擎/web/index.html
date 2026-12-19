@@ -1,26 +1,145 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fdfbf5">
-<meta name="color-scheme" content="light">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="/web/paper.css">
-<title>就这一件 · 家庭主动健康伙伴</title>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-z7+xNVXjiuobEbll3OV/U9OHix0Nh68arvUvBpa7cuM='">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>紧急求助 · 床边顾问</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; color: #163b39; background: #eff6f4;
+      font: 1.125rem/1.65 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    main {
+      margin: auto; max-width: 38rem; padding: 0 1rem 2rem;
+      padding-top: max(env(safe-area-inset-top), clamp(1.2rem, 5vh, 3.5rem));
+      padding-bottom: max(env(safe-area-inset-bottom), 2rem);
+    }
+    header, .brand, .dial, summary { display: flex; align-items: center; gap: .625rem }
+    header { justify-content: space-between; margin: 0 .25rem 1.3rem; flex-wrap: wrap }
+    .brand { font-size: 1.25rem; letter-spacing: .04em; font-weight: 700 }
+    .brand svg { width: 2.2rem; height: 2.2rem }
+    .status { color: #14665b; font-size: 1rem; font-weight: 600 }
+    article {
+      border: 1px solid #d4e5df; border-radius: 1.5rem; background: white;
+      box-shadow: 0 10px 34px #17493c09; padding: clamp(1.2rem, 5vw, 2rem);
+    }
+    h1, h2, p { margin: 0 }
+    h1 { font-size: 2rem; line-height: 1.35; margin-bottom: .35rem }
+    h2 { font-size: 1.25rem; margin-bottom: .28rem }
+    .dial {
+      justify-content: center; text-decoration: none; background: #b62c35; color: white;
+      margin: 1rem 0 .8rem; padding: .8rem; font-size: 1.6rem; font-weight: 700;
+      border-radius: 1rem; line-height: 1.45;
+    }
+    .dial:hover { background: #9c1c2b }
+    .dial svg { width: 1.65rem; flex-shrink: 0 }
+    :focus-visible, h1:focus { outline: 3px solid #006a92; outline-offset: 4px }
+    .fine { font-size: 1rem; color: #465f5f }
+    section { margin-top: 1.3rem; border-top: 1px solid #d7e6e1; padding-top: 1.15rem }
+    details { background: #eaf5f2; border-radius: .9rem; margin-top: 1rem }
+    summary {
+      cursor: pointer; color: #095e54; font-weight: 650; list-style: none;
+      padding: .85rem 1rem; justify-content: space-between;
+    }
+    summary::-webkit-details-marker { display: none }
+    summary::after { content: ""; width: .5rem; height: .5rem; flex: none;
+      border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+    details[open] summary::after { transform: rotate(225deg) }
+    details p { font-size: 1.75rem; font-weight: 700; line-height: 1.45; padding: .5rem 1rem 1.2rem }
+    footer { margin: 1.2rem .55rem 0 }
+    /* Keep the number and link together when the user's text size doubles. */
+    @media (max-width: 540px) {
+      main { padding-inline: 4vw; padding-top: max(env(safe-area-inset-top), 3vh) }
+      header { gap: 4px; margin: 0 4px 16px }
+      .brand svg { width: 36px; height: 36px }
+      article { padding: 5vw; border-radius: 22px }
+      .dial { gap: 10px; margin: 16px 0 12px; padding: 13px 6px; border-radius: 16px }
+      .dial svg { width: 26px }
+    }
+    @media (max-width: 360px) {
+      main { padding-inline: 8px; padding-top: max(env(safe-area-inset-top), 12px) }
+      header { margin-bottom: 12px }
+      .brand { font-size: 1.125rem; gap: 8px }
+      article { padding: 14px }
+      h1 { font-size: 1.75rem }
+      .dial { font-size: 1.4rem }
+      summary { padding-inline: 12px }
+    }
+  </style>
 </head>
 <body>
-<div class="device">
- <div class="paper">
-  <header id="header"></header>
-  <main id="screen" tabindex="-1"><p class="sub">正在打开就这一件…</p></main>
-  <nav aria-label="主导航" id="nav"></nav>
-  <div id="toast" role="status" hidden></div>
- </div>
-</div>
-<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
-<script src="/bedside/prototype/voice-config.js"></script>
-<script src="/voice.js"></script>
-<script type="module" src="/web/app.js"></script>
+  <main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#09685c"/>
+          <path d="M5 19h7l4-10 5 18 3-8h7" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+        床边顾问
+      </div>
+      <span class="status">仅提供求助指引</span>
+    </header>
+    <article>
+      <h1 id="help" tabindex="-1">紧急求助</h1>
+      <p>中国内地医疗急救电话为 120。</p>
+      <a class="dial" href="tel:120">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 2.5c.9 0 1.4.4 1.7 1.2l1.2 3.6c.2.7.1 1.3-.4 1.8l-1.8 1.8a15 15 0 0 0 6 6l1.8-1.8c.5-.5 1-.6 1.8-.4l3.6 1.2c.8.3 1.2.8 1.2 1.7v2.7c0 1-.8 1.8-1.9 1.7A19.5 19.5 0 0 1 2 4.4c-.1-1.1.7-1.9 1.7-1.9Z"/>
+        </svg>
+        拨打 120
+      </a>
+      <p>接通后请说清具体位置、发生了什么，并留下联系电话。</p>
+      <p class="fine" style="margin-top:.6rem">本页不会自动呼救。设备无法拨号时，请用电话手动拨打。在其他地区，请拨当地急救电话。</p>
+      <section>
+        <h2>请身边的人帮忙</h2>
+        <p>在医院可以按床边呼叫铃，或请身边的人联系医护人员。</p>
+        <details>
+          <summary>给身边的人看大字</summary>
+          <p>我需要帮助，请帮我联系医护人员。</p>
+        </details>
+      </section>
+    </article>
+    <footer class="fine">咨询对话、语音、行动建议和打卡暂时停用。<br>本页不读取或保存健康记录。</footer>
+  </main>
+  <script>
+    // Keep the host's help key usable. Voice and action input remain disabled.
+    window.BedsideDevice = Object.freeze({
+      pressButton(key) {
+        if (key !== 'help') return false;
+        document.getElementById('help').focus();
+        return true;
+      },
+      beginVoice: () => null,
+      transcript: () => false,
+      cancelVoice: () => false
+    });
+  </script>
 </body>
+<!--
+MIT License
+
+Copyright (c) 2026 healthcareofFOS contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
 </html>

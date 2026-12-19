@@ -6,8 +6,9 @@ from unittest.mock import AsyncMock, patch
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
+from backend._offline_fixture import in_process
 
-from backend import actions, phrasing, public_api
+from backend import actions, phrasing, _public_reference as public_api
 
 HEADERS = {"Origin":public_api.SITE, "X-Bedside-Consent":"trial-v1"}
 BASE = "/bedside-api"
@@ -16,7 +17,7 @@ BASE = "/bedside-api"
 class TrialTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {"BEDSIDE_AI":"0","BEDSIDE_ASR":"0","BEDSIDE_REQUIRE_PRIVATE":"0"}))
-        self.client = self.enterContext(TestClient(public_api.app))
+        self.client = self.enterContext(TestClient(in_process(public_api.app)))
 
     def post(self, path, data, headers=HEADERS):
         return self.client.post(BASE+path, json=data, headers=headers)
@@ -81,5 +82,5 @@ class TrialTests(unittest.TestCase):
     def test_missing_private_rules_fail_closed(self):
         with patch.object(actions,"PRIVATE",()),patch.dict(os.environ,{"BEDSIDE_REQUIRE_PRIVATE":"1"}):
             with self.assertRaises(RuntimeError):
-                with TestClient(public_api.app):
+                with TestClient(in_process(public_api.app)):
                     pass
