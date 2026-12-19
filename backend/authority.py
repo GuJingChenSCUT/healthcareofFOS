@@ -324,8 +324,14 @@ class Store:
         with self.transaction() as db:
             s = self.auth(db, token, device)
             self._invalidate(db, s["owner"])
+            # A held user may receive a stop acknowledgement, never an active
+            # action session. This must also be true at a backup boundary.
+            if s["blocked"]:
+                active, phase = None, "blocked" if kind == "cancel" else "held"
+            else:
+                active, phase = s["sid"], "idle" if kind == "cancel" else "open"
             db.execute("UPDATE people SET turn=turn+1, active_session=?, phase=? WHERE owner=?",
-                       (s["sid"], "idle" if kind == "cancel" else "open", s["owner"]))
+                       (active, phase, s["owner"]))
             self.record(db, s["owner"], "begin:" + kind)
             return Ack(turn=s["turn"]+1, revoked=True, blocked=s["blocked"])
 
@@ -444,7 +450,13 @@ class Store:
         # First authenticate without holding a write lock during rule evaluation.
         def check(db):
             s = self.auth(db, token, device)
-            if (s["active_session"] != s["sid"] or request.turn != s["turn"] or s["phase"] != "open"):
+            if request.turn != s["turn"]:
+                fail()
+            if s["blocked"]:
+                # This turn can only acknowledge a hold or make it stronger.
+                if s["phase"] != "held" or s["active_session"] is not None:
+                    fail()
+            elif s["active_session"] != s["sid"] or s["phase"] != "open":
                 fail()
             return s
 
@@ -460,9 +472,12 @@ class Store:
         with self.transaction() as db:
             s = check(db)
             owner = s["owner"]
+            if s["blocked"]:
+                db.execute("UPDATE people SET phase='blocked' WHERE owner=?", (owner,))
+                return wire.Block(turn=turn, status=s["blocked"])
             db.execute("UPDATE people SET phase='answered' WHERE owner=?", (owner,))
-            if s["blocked"] or status != "card":
-                return wire.Block(turn=turn, status=s["blocked"] or status)
+            if status != "card":
+                return wire.Block(turn=turn, status=status)
             self.require_profile(db)
             visible = actions.present(candidate, actions.DISPLAY)
             ref = candidate.get("rule_id")

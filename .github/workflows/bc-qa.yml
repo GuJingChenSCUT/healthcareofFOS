@@ -68,7 +68,7 @@ jobs:
       - name: Validate closed defaults, frozen bundle and session journeys
         run: |
           py="$RUNNER_TEMP/s01-python/bin/python"
-          echo "0db5fa78654a72b2e035ddee760a6d6d7fcf5cf0b03ee7876481411b429a300c  output/isolated-review.zip" > "$RUNNER_TEMP/expected.sha256"
+          echo "b23f5414215803c7f5b2909a1592a095004b5eb1fb407b507f990dbc0c45a999  output/isolated-review.zip" > "$RUNNER_TEMP/expected.sha256"
           "$py" -B -m deploy.qa_bundle
           sha256sum --check "$RUNNER_TEMP/expected.sha256"
           NODE_PATH="$RUNNER_TEMP/s01/node_modules" "$py" -B tests/bc_journey.py "$RUNNER_TEMP/cases"
