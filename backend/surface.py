@@ -11,8 +11,8 @@ FILES = (
     ("docs/prototype/guard.js", "aa418a05ebec22900ed997419f240f93aa00daa77ab5e41553e0e2e83d62a932"),
     ("backend/ui/gate.js", "ffa64a058b96d34a12768dd5c4e398597f2ff477ba8a60b2b0c34dc2c313218b"),
     ("backend/ui/controller.js", "565368df43c817082c177a1013135b73cc16261b662beaa6af25d264bbc4ed4b"),
-    ("backend/ui/generated/flow.js", "b2ab71140c0674b2212bd06d1c93eb498726ddc872ca8cf6d9dd7096fe07b908"),
-    ("backend/ui/generated/flow.css", "b22181171fd3d560dafbd716225b4e23cac27bbd6695ae08f0f337543105bc40"),
+    ("backend/ui/generated/flow.js", "5606b87cd562e74ae1c6cb70252e1e95eb2f7d3d714c70f809dbf17f7d15785c"),
+    ("backend/ui/generated/flow.css", "01a06bf7d3e5e65d1f1b443e41141dc5349e57b2c6f95ad7ff7201b9685a4fb5"),
 )
 
 

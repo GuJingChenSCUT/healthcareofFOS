@@ -198,3 +198,27 @@ def test_neither_stale_measurement_nor_late_followup(lab):
             assert issue(c, a["key"]).status_code == 409
         else:
             assert c.post("/assessment", json=survey(event)).status_code == 409
+
+
+def test_multi_day_personal_analysis_with_two_distinct_nutrition_actions(tmp_path):
+    now = [100000]
+    store = Store(tmp_path/"multi.db", clock=lambda: now[0])
+    for day in range(3):
+        now[0] += 86400
+        with connect(store) as client:
+            for text, answers in [("我总忘记喝水", [3, 3, 4, 4, 3, 3]),
+                                  ("我今天吃了外卖", [2, 2, 4, 4, 3, 3])]:
+                b = survey()
+                save(client, b)
+                event = record(client, b["key"], text)
+                report = save(client, survey(event, answers))
+            chosen = [m for m in report["methods"] if m["highlight"]]
+            if day < 2:
+                assert not chosen
+            else:
+                assert len(chosen) == 1
+                assert chosen[0]["median"] == 3 and chosen[0]["days"] == 3
+                assert "杯" in chosen[0]["title"] and chosen[0]["engine"] == "nut"
+                assert client.get("/progress").json()["count"] == 6
+    with connect(store, "other") as client:
+        assert client.get("/assessment").json()["methods"] == []

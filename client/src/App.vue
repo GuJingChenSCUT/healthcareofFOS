@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { Button as VButton } from 'vant'
+import StatePanel from './StatePanel.vue'
+let assessment
+const pairedEvent=ref('')
 const props=defineProps({session:Function})
 let [token,device]=props.session()
 const names={nut:'营养',mov:'运动',rec:'恢复'}
@@ -63,7 +66,7 @@ function valid(r){
 }
 const api={
   start:kind=>call('/turn',{kind}),valid,
-  decide:(turn,original,edited,self_confirmed)=>call('/decision',{turn,original,edited,self_confirmed}),
+  decide:(turn,original,edited,self_confirmed)=>call('/decision',{turn,original,edited,self_confirmed,assessment}),
   restrict:(status,text)=>call('/interrupt',{status,text:text.slice(0,1600)}),
   finish:async decision=>{
     if(!events.has(decision))events.set(decision,crypto.randomUUID().replaceAll('-',''))
@@ -148,6 +151,10 @@ function paint(view){
   card.value=null
   ledger.value=null
   state.value=s
+  if(['closed','offline-closed','pause','urgent','clarify','refused','cancelled','unavailable','sleep'].includes(s)){
+    assessment=undefined
+    pairedEvent.value=''
+  }
   el('status').textContent=(labels[s]||'')+(view.unsynced?' 服务端尚未确认，请勿继续操作。':'')
   if(s==='closed'||s==='offline-closed'){
     closed.value=true
@@ -173,6 +180,8 @@ function paint(view){
   }
   if(s==='credited'){
     meter(view)
+    pairedEvent.value=assessment?view.event:''
+    assessment=undefined
     step.value=4
     refresh()
     heading()
@@ -190,6 +199,14 @@ function type(text){
   if(['urgent','pause'].includes(window.bedsideGate(text))){control.edit(text);return}
   if(!locked.value&&step.value<=2){draft.value=text;control.edit(text)}
 }
+function remember(key){
+  if(step.value===1&&!closed.value&&!barrier.value)assessment=key
+}
+function useTopic(text){
+  if(draft.value||locked.value||step.value!==1)return
+  type(text)
+  nextTick(()=>el('draft')?.focus())
+}
 function review(){
   if(step.value!==1||locked.value||!draft.value.trim())return
   if(!control.review(draft.value))return
@@ -201,7 +218,7 @@ function confirmText(){
 }
 function again(){
   const prior=step.value
-  if(prior===4){step.value=1;draft.value='';ledger.value=null;state.value='initial';el('status').textContent='';++epoch}
+  if(prior===4){pairedEvent.value='';step.value=1;draft.value='';ledger.value=null;state.value='initial';el('status').textContent='';++epoch}
   else control.cancel()
   heading()
 }
@@ -231,6 +248,7 @@ defineExpose({help:()=>control.help()})
   <span v-for="(name,i) in steps" :key="name" :class="{current:i+1===step,past:i+1<step}" :aria-current="i+1===step?'step':undefined">
     <b>{{i+1<step?'✓':i+1}}</b>{{name}}</span>
  </nav>
+ <p v-if="!barrier" class="operation">本机隔离体验 · 规则判断 · 大模型未连接</p>
  <section v-show="!barrier && step<=2" id="entry">
   <div class="hero">
    <span class="index">0{{step}} — 04　/　{{steps[step-1]}}</span>
@@ -243,6 +261,8 @@ defineExpose({help:()=>control.help()})
     <g fill="none" stroke="#215848" stroke-width="1.6" stroke-linecap="round"><path d="M124 66q10-25 0-44M121 53q-7-15-18-18M125 48q5-10 14-15"/><path d="M119 13q-4 16 8 21q5-14-8-21M97 32q0 14 20 17q-5-16-20-17M143 28q-16 4-15 18q16-3 15-18" fill="#245f4c"/></g>
    </svg>
   </div>
+  <StatePanel v-if="step===1&&!barrier&&!busy" :call="call" :names="names" :examples="examples"
+    :has-text="!!draft" @saved="remember" @topic="useTopic" />
   <div class="paper">
    <label for="draft">{{step===1?'说一句':'核对这句话'}}</label>
    <textarea id="draft" rows="3" :value="draft" :disabled="busy||barrier" @input="type($event.target.value)" autocomplete="off" maxlength="1600" placeholder="写下今天的一个小烦恼…" />
@@ -285,6 +305,8 @@ defineExpose({help:()=>control.help()})
    <h1 tabindex="-1" :hidden="step!==4">今日三引擎 · 记录格</h1><p>能量 +1 · 集三件亮一格</p></div>
   <template v-if="ledger">
    <div class="engine-totals"><div v-for="(name,k) in names" :key="k" :class="k"><span>{{name}}</span><strong>{{ledger.today[k]}}</strong> 件</div></div>
+   <StatePanel v-if="pairedEvent" :event="pairedEvent" :call="call" :names="names" :examples="examples" />
+   <p v-else class="note">这次没有行动前自评，只记录完成次数。</p>
    <div class="paper summary"><h2>健康账本 <span>已点亮 {{ledger.cells}} 格</span></h2>
     <div class="earned" v-if="ledger.cells" aria-label="已点亮的记录格">
      <b v-for="n in Math.min(ledger.cells,9)" :key="n" aria-hidden="true">✦</b>
@@ -309,6 +331,6 @@ defineExpose({help:()=>control.help()})
   <span id="progress">{{progress?'已完成 '+progress.count+' 件 · 点亮 '+progress.cells+' 格':''}}</span>
   <button id="exit" @click="leave">离席并退出</button>
  </footer>
- <p class="notice">隔离体验 · 仅用虚构示例 · AI 辅助，不作诊断<br>持续不适请就医。请勿试拨急救电话。</p>
+ <p class="notice">隔离体验 · 仅用虚构示例 · 自评不作诊断<br>持续不适请就医。请勿试拨急救电话。</p>
 </div>
 </template>
